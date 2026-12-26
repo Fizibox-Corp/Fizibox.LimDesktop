@@ -1,0 +1,129 @@
+# Hướng dẫn sử dụng Fizibox Lim Desktop
+
+Tài liệu này hướng dẫn cách cài đặt, thiết lập và sử dụng **Fizibox Lim Desktop** hằng ngày trên Windows 10/11.
+
+---
+
+## 1. Cài đặt & Khởi động lần đầu
+
+1. Tải bản phát hành mới nhất hoặc tự build từ mã nguồn:
+   ```bash
+   dotnet run --project src/Lim.Desktop.App
+   ```
+2. Khi khởi động, **Lim** sẽ xuất hiện nhẹ nhàng ở góc màn hình (và biểu tượng dưới **System Tray** ở góc phải thanh tác vụ) mà không tự bật cửa sổ lớn che khuất công việc của bạn.
+3. Nhấn vào **Lim** (hoặc biểu tượng dưới khay hệ thống) để mở cửa sổ chính **Fizibox Lim Desktop**.
+
+---
+
+## 2. Kết nối AI
+
+Vào mục **Kết nối AI** ở cột điều hướng bên trái và chọn một trong hai cách:
+
+### Cách A — Kết nối Fizibox Luna Copilot
+- Nhập **Địa chỉ máy chủ Luna** (`https://…`) và **Mã tổ chức (Tenant)**.
+- Chọn **Ghép nối bằng mã** (từ ứng dụng quản trị Luna) hoặc đăng nhập bằng **Email OTP**.
+- Phiên đăng nhập được bảo vệ bằng **DPoP** và mã hoá cục bộ theo tài khoản Windows của bạn.
+
+### Cách B — Tự kết nối model AI của bạn
+- Chọn hoặc thêm hồ sơ kết nối mới (**OpenAI-compatible**, **Anthropic**, **Google Gemini**, **Azure OpenAI**, hoặc **Ollama / LM Studio** chạy cục bộ).
+- Nhập **Endpoint** (`https://…`, hoặc `http://localhost:…` cho model chạy trên máy), **Model ID** và **API Key** (nếu cần), sau đó nhấn **Lưu & Kiểm tra**.
+- Toàn bộ API Key được mã hoá bằng **Windows DPAPI** và lưu riêng trên máy của bạn.
+
+---
+
+## 3. Linh vật nổi Lim & Vòng nút nhanh
+
+Di chuột qua **Lim** để hiện vòng 4 nút thao tác nhanh:
+- **CC** — Mở/đóng **Overlay phụ đề họp** song ngữ.
+- **A文** — Mở bảng **Hỗ trợ nhanh** (dịch, tóm tắt, viết lại).
+- **Quay vùng** — Chọn vùng màn hình cần quay lại để gửi cho Lim phân tích.
+- **Micro (Nói trực tiếp)** — Nhấn để nói chuyện ngay với Lim; nếu Lim đang đọc phản hồi, nhấn nút này sẽ ngắt lời ngay để nghe bạn (**Barge-In**).
+
+Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình, hoặc ẩn/hiện Lim từ cửa sổ chính hay menu chuột phải ở **System Tray**.
+
+---
+
+## 4. Trò chuyện, Đính kèm tệp/ảnh & Quản lý phiên chat
+
+- Nhấn nút **đính kèm** ở ô soạn tin để gửi tệp văn bản/mã nguồn hoặc hình ảnh (hỗ trợ các model Vision).
+- Sử dụng ô **Tìm kiếm** ở cột lịch sử để lọc nhanh hội thoại cũ (hỗ trợ gõ không dấu tiếng Việt).
+- Nhấn biểu tượng **Thùng rác** trên từng phiên chat (hoặc nút xoá trên thanh tiêu đề) để xoá phiên không còn cần thiết.
+- Nhấn **Dừng** bất cứ lúc nào để ngắt câu trả lời hoặc tác vụ đang chạy.
+
+---
+
+## 5. Giọng nói tiếng Việt offline & Đọc phản hồi
+
+1. Vào mục **Giọng nói** ở cột bên trái và nhấn **Tải mô hình giọng nói** để cài đặt bộ nhận diện & giọng đọc tiếng Việt chạy trực tiếp trên máy (không cần mạng).
+2. **Gọi Lim bằng giọng nói**: nói **"Lim ơi"** (có thể tuỳ chỉnh cụm từ đánh thức) rồi nói tiếp yêu cầu của bạn.
+3. **Bảo vệ bằng giọng chủ (Voiceprint)**: nếu muốn chỉ giọng nói của bạn mới kích hoạt được Lim, bật **Chỉ nghe giọng chủ** và làm theo hướng dẫn ghi mẫu giọng ngắn. Mẫu giọng được mã hoá cục bộ bằng Windows DPAPI.
+4. **Đọc phản hồi**: khi bạn hỏi bằng giọng nói, Lim sẽ tự động đọc câu trả lời theo từng câu (tự bỏ qua ký tự định dạng Markdown, biểu tượng cảm xúc và đường dẫn).
+
+---
+
+## 6. Phụ đề họp trực tiếp 2 kênh
+
+- Nhấn nút **CC** quanh Lim hoặc bấm `Ctrl + Alt + M` để mở khung phụ đề nổi trong suốt.
+- Khung phụ đề luôn nằm trên Zoom, Microsoft Teams, Google Meet mà **không cướp tiêu điểm chuột/bàn phím**.
+- Nhấn **▶ Nghe họp (Máy + Mic)** để tách riêng hai kênh:
+  - **Đối phương**: lấy trực tiếp từ âm thanh hệ thống.
+  - **Bạn**: lấy từ micro (có bộ lọc chống vọng loa).
+- Chọn ngôn ngữ dịch mong muốn trên thanh công cụ phụ đề. Khi ẩn bằng `Ctrl + Alt + M` hoặc đóng khung, ứng dụng tự động dừng thu âm ngay lập tức.
+
+---
+
+## 7. Hỗ trợ nhanh, Chụp vùng & Quay vùng màn hình
+
+- **Sao chép 2 lần (Double `Ctrl + C`)**: bôi đen đoạn văn bản ở bất kỳ ứng dụng nào rồi bấm nhanh `Ctrl + C` hai lần — bảng **Hỗ trợ nhanh** sẽ mở ra với đoạn văn bản đã điền sẵn để bạn chọn **Dịch**, **Tóm tắt**, **Viết lại** hoặc **Giải thích**, sau đó bấm **Dán thay thế** để đưa kết quả về đúng cửa sổ cũ.
+  - *Riêng tư*: nội dung từ trình quản lý mật khẩu (có cờ loại trừ clipboard) được tự động bỏ qua và ứng dụng không bao giờ tự gửi clipboard lên AI khi bạn chưa bấm chọn tác vụ.
+- **Chụp vùng (`Ctrl + Alt + S`)**: kéo chọn vùng bất kỳ trên màn hình để đưa thẳng vào Hỗ trợ nhanh hoặc cuộc trò chuyện.
+
+---
+
+## 8. Quyền công cụ cục bộ, Tự động hoá màn hình & An toàn
+
+Vào mục **Công cụ & Bảo mật** để kiểm soát mọi quyền của Lim:
+
+- **Thư mục được phép (Path Sandbox)**: mặc định Lim chỉ được thao tác trong thư mục làm việc riêng. Bạn có thể cấp thêm thư mục con cụ thể; hệ thống tự động chặn ổ đĩa gốc (`C:\`), thư mục hệ thống (`Windows`, `Program Files`), `C:\Users`, `AppData` và các thư mục chứa khoá/chứng thực (`.ssh`, `.aws`, `.gnupg`, `Credentials`, `Vault`).
+- **4 mức quyền rõ ràng**:
+  - **Tự động (`Auto`)**: chỉ áp dụng cho thao tác đọc an toàn hoặc mở ứng dụng trong danh sách an toàn cố định.
+  - **Hỏi xác nhận (`Ask`)**: hiện đầy đủ nội dung sắp thực hiện để bạn duyệt (ghi tệp, đóng tiến trình, nhấp chuột / gõ phím / nhấn phím tắt tự động hoá màn hình).
+  - **Windows Hello (`Passkey`)**: hiện chi tiết nội dung và yêu cầu xác thực **Windows Hello** từng lần (xoá tệp vào Thùng rác, chạy lệnh, chạy Python, quét mạng nội bộ, kiểm tra/bật bảo vệ Defender).
+  - **Cấm cứng (`Denied`)**: tuyệt đối không cho phép tắt diệt virus, mở khoá Windows hoặc vượt rào kiểm duyệt.
+- **Công cụ rủi ro tắt mặc định**: các công cụ nâng cao (chạy lệnh/Python, quét mạng LAN, Defender/Firewall, Voiceprint) đều **tắt sẵn**, chỉ bật khi bạn chủ động kích hoạt bằng Windows Hello, luôn hiển thị thanh cảnh báo khi chạy (có nút **Dừng ngay**), tự động dừng khi bạn khoá màn hình (`Win + L`) và ghi đầy đủ nhật ký trong mục **Nhật ký**.
+
+### Kiểm soát cho quản trị viên doanh nghiệp (Registry / GPO)
+Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại khoá Registry:
+`HKLM\SOFTWARE\Policies\Fizibox\LimDesktop\Tools`
+
+| Tên giá trị | Kiểu | Tác dụng |
+| --- | --- | --- |
+| `DisableAllRiskyTools` | `REG_DWORD` (`1`) | Khoá toàn bộ công cụ rủi ro |
+| `DisableShellExec` | `REG_DWORD` (`1`) | Khoá chạy cmd / PowerShell / Python |
+| `DisableNetworkScan` | `REG_DWORD` (`1`) | Khoá quét mạng nội bộ |
+| `DisableSecurityRemediate` | `REG_DWORD` (`1`) | Khoá thao tác Firewall / Defender |
+| `DisableVoiceprint` | `REG_DWORD` (`1`) | Khoá đăng ký giọng chủ |
+| `DisableByomMode` | `REG_DWORD` (`1`) | Chỉ cho phép dùng Fizibox Luna Copilot |
+| `AllowedDirectories` | `REG_MULTI_SZ` | Ghi đè danh sách thư mục được phép truy cập |
+
+---
+
+## 9. Bảng phím tắt toàn cục
+
+| Phím tắt | Chức năng |
+| --- | --- |
+| `Ctrl + Alt + Q` | Mở bảng **Hỗ trợ nhanh** |
+| `Ctrl + Alt + S` | Chụp vùng màn hình để phân tích nhanh |
+| `Ctrl + Alt + M` | Bật / tắt **Overlay phụ đề họp** (tắt sẽ dừng thu âm) |
+| Nhấn nhanh `Ctrl + C` 2 lần | Mở **Hỗ trợ nhanh** với đoạn văn bản vừa sao chép |
+
+---
+
+## 10. Câu hỏi thường gặp
+
+- **Dữ liệu của tôi được lưu ở đâu?**
+  Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá DPAPI, nhật ký và model giọng nói offline nằm hoàn toàn trên máy của bạn tại `%LocalAppData%\LimDesktop\`.
+- **Nếu mở ứng dụng lần thứ hai thì sao?**
+  Ứng dụng chỉ chạy một phiên bản duy nhất (Single-Instance); lần mở sau sẽ tự đánh thức cửa sổ đang chạy.
+- **Lim có tự gửi ảnh chụp hay clipboard của tôi đi khi chưa hỏi không?**
+  Không. Mọi thao tác chụp vùng, ghi hình, sao chép 2 lần hay chạy công cụ có tác động đều chờ bạn xác nhận rõ ràng trước khi thực hiện.

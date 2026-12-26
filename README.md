@@ -35,7 +35,7 @@
 - **Bảo mật theo nguyên tắc Permission & Sandbox First**:
   - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello**), `Denied`.
   - **Path Sandbox** chặn truy cập thư mục hệ thống và kho chứng thực nhạy cảm.
-  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [docs/risky-tools-policy.md](./docs/risky-tools-policy.md).
+  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#8-quyền-công-cụ-cục-bộ-tự-động-hoá-màn-hình--an-toàn).
 
 ### 6. Cập nhật an toàn & Đơn thể (Single Instance)
 - **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
@@ -94,9 +94,7 @@ Lim.Desktop/
 │   ├── Lim.Desktop.Core.Tests/
 │   ├── Lim.Desktop.Providers.Tests/
 │   └── Lim.Desktop.Updater.Tests/
-└── docs/
-    ├── architecture-and-plan.md
-    └── risky-tools-policy.md
+└── USER_GUIDE.md
 ```
 
 ### Dữ liệu cục bộ trên máy người dùng
@@ -111,8 +109,7 @@ Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá và model gi�
 
 ## Tài liệu
 
-- [Kiến trúc & Kế hoạch triển khai (Phase 1 → Phase 4)](./docs/architecture-and-plan.md)
-- [Chính sách kiểm soát & tắt công cụ rủi ro (Registry / GPO)](./docs/risky-tools-policy.md)
+- [Hướng dẫn sử dụng (User Guide)](./USER_GUIDE.md)
 - [Chính sách bảo mật](./SECURITY.md)
 - [Hướng dẫn đóng góp & DCO](./CONTRIBUTING.md)
 - [Chính sách nhãn hiệu (Trademarks)](./TRADEMARKS.md)
