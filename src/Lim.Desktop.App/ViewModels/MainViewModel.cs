@@ -1,0 +1,1520 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Interop;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Lim.Desktop.Core.Ai;
+using Lim.Desktop.Core.Config;
+using Lim.Desktop.Core.Security;
+using Lim.Desktop.Core.Storage;
+using Lim.Desktop.Providers.Byom;
+using Lim.Desktop.Providers.Luna;
+using Lim.Desktop.Tools.Catalog;
+using Lim.Desktop.Tools.Execution;
+using Lim.Desktop.Tools.Policy;
+using Lim.Desktop.Tools.Sandbox;
+using Lim.Desktop.Tools.Security;
+using Lim.Desktop.Updater;
+using Lim.Desktop.Voice;
+
+namespace Lim.Desktop.App.ViewModels;
+
+public enum MascotMood
+{
+    Idle,
+    Thinking,
+    Happy,
+    Alert
+}
+
+public sealed partial class ChatBubbleItem : ObservableObject
+{
+    public bool IsUser { get; }
+    public bool IsAssistant => !IsUser;
+    public string SenderLabel => IsUser ? "Bạn" : "Lim";
+    public DateTimeOffset Timestamp { get; }
+    public string TimeText => Timestamp.ToLocalTime().ToString("HH:mm");
+
+    [ObservableProperty]
+    private string _content;
+
+    public ChatBubbleItem(bool isUser, string content, DateTimeOffset? timestamp = null)
+    {
+        IsUser = isUser;
+        _content = content;
+        Timestamp = timestamp ?? DateTimeOffset.Now;
+    }
+}
+
+public sealed partial class ToolRowItem : ObservableObject
+{
+    public ToolDescriptor Descriptor { get; }
+    public string Id => Descriptor.Id;
+    public string Category => Descriptor.Category;
+    public string DisplayName => Descriptor.DisplayNameVi;
+    public string Description => Descriptor.DescriptionVi;
+    public bool IsRisky => Descriptor.RiskTier == ToolRiskTier.Risky;
+    public bool IsHardDenied => Descriptor.RiskTier == ToolRiskTier.HardDenied;
+    public bool CanToggleRisky => IsRisky && !IsLockedByPolicy;
+    public string ToggleLabel => IsEnabled ? "Tắt" : "Bật (Hello)";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToggleLabel))]
+    private bool _isEnabled;
+
+    [ObservableProperty]
+    private string _statusBadge;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanToggleRisky))]
+    private bool _isLockedByPolicy;
+
+    public ToolRowItem(ToolDescriptor descriptor, bool isEnabled, string statusBadge, bool isLockedByPolicy)
+    {
+        Descriptor = descriptor;
+        _isEnabled = isEnabled;
+        _statusBadge = statusBadge;
+        _isLockedByPolicy = isLockedByPolicy;
+    }
+}
+
+public sealed record AuditRowItem(string TimeText, string Category, string Action, string Outcome, string Detail);
+
+public sealed record ChatAttachmentItem(string FilePath, string FileName, string SizeText);
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly AppSettingsStore _settingsStore;
+    private readonly ISecretStore _secretStore;
+    private readonly IConversationStore _conversationStore;
+    private readonly ILocalAuditLogger _auditLogger;
+    private readonly IEnterprisePolicyReader _policyReader;
+    private readonly ToolPolicyEngine _policyEngine;
+    private readonly PathSandbox _sandbox;
+    private readonly ActiveToolRegistry _activeTools;
+    private readonly IUserConsentVerifier _consentVerifier;
+    private readonly LocalToolExecutor _toolExecutor;
+    private readonly VoiceModelManager _voiceModels;
+    private readonly VoiceprintStore _voiceprintStore;
+    private readonly SherpaSpeechEngine _speechEngine;
+    private readonly AppSettings _settings;
+    private readonly List<ConversationRecord> _allConversations = [];
+    private CancellationTokenSource? _streamCts;
+
+    public Func<nint>? OwnerHwndProvider { get; set; }
+    public Action? QuickAssistRequested { get; set; }
+    public Action? RegionCaptureRequested { get; set; }
+    public Action? RegionRecordRequested { get; set; }
+    public Action? SubtitleOverlayToggleRequested { get; set; }
+
+    public IAiProvider BuildActiveProvider() => CreateActiveProvider();
+    public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
+
+    [RelayCommand]
+    private void OpenQuickAssist() => QuickAssistRequested?.Invoke();
+
+    [RelayCommand]
+    private void CaptureRegion() => RegionCaptureRequested?.Invoke();
+
+    [RelayCommand]
+    private void RecordRegion() => RegionRecordRequested?.Invoke();
+
+    [RelayCommand]
+    private void ToggleSubtitleOverlay() => SubtitleOverlayToggleRequested?.Invoke();
+
+    public void AddCapturedAttachments(IEnumerable<string> filePaths, string? suggestedPrompt = null)
+    {
+        foreach (string path in filePaths)
+        {
+            if (!File.Exists(path) || PendingAttachments.Any(a => string.Equals(a.FilePath, path, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            FileInfo fi = new(path);
+            string sizeText = fi.Length < 1024 ? $"{fi.Length} B" : $"{fi.Length / 1024.0:F0} KB";
+            PendingAttachments.Add(new ChatAttachmentItem(path, fi.Name, sizeText));
+        }
+
+        OnPropertyChanged(nameof(HasPendingAttachments));
+        if (!string.IsNullOrWhiteSpace(suggestedPrompt) && string.IsNullOrWhiteSpace(ComposerText))
+        {
+            ComposerText = suggestedPrompt;
+        }
+        ActiveSection = "chat";
+    }
+
+    public Action<string>? SpeakReplyRequested { get; set; }
+    public Action<string>? EnqueueSpeakSentenceRequested { get; set; }
+    public Action? StopSpeakRequested { get; set; }
+
+    public event Action<MascotMood>? MascotMoodChanged;
+    public event Action<bool>? MascotVisibilityRequested;
+    public event Action<string, MascotMood, int>? MascotSpeechRequested;
+    public event Action? ChatScrollRequested;
+
+    private bool _pendingVoiceReply;
+
+    public ObservableCollection<ConversationRecord> Conversations { get; } = [];
+    public ObservableCollection<ChatBubbleItem> Messages { get; } = [];
+    public ObservableCollection<ToolRowItem> ToolRows { get; } = [];
+    public ObservableCollection<ByomProfile> ByomProfiles { get; } = [];
+    public ObservableCollection<string> AllowedDirectories { get; } = [];
+    public ObservableCollection<AuditRowItem> AuditRows { get; } = [];
+    public ObservableCollection<ChatAttachmentItem> PendingAttachments { get; } = [];
+
+    public bool HasPendingAttachments => PendingAttachments.Count > 0;
+
+    [ObservableProperty]
+    private ConversationRecord? _selectedConversation;
+
+    [ObservableProperty]
+    private string _composerText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isSending;
+
+    [ObservableProperty]
+    private bool _isLunaMode;
+
+    [ObservableProperty]
+    private bool _isMascotVisible = true;
+
+    [ObservableProperty]
+    private string _statusSummary = "Sẵn sàng";
+
+    [ObservableProperty]
+    private string _activeModeLabel = "Mô hình AI tự chọn";
+
+    [ObservableProperty]
+    private string _appVersionText = "v0.1.0";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowChat))]
+    [NotifyPropertyChangedFor(nameof(ShowConnections))]
+    [NotifyPropertyChangedFor(nameof(ShowTools))]
+    [NotifyPropertyChangedFor(nameof(ShowAudit))]
+    [NotifyPropertyChangedFor(nameof(ShowVoice))]
+    private string _activeSection = "chat";
+
+    public bool ShowChat => ActiveSection == "chat";
+    public bool ShowConnections => ActiveSection == "connections";
+    public bool ShowTools => ActiveSection == "tools";
+    public bool ShowAudit => ActiveSection == "audit";
+    public bool ShowVoice => ActiveSection == "voice";
+
+    [ObservableProperty]
+    private string _conversationSearch = string.Empty;
+
+    // Voice & Voiceprint state
+    [ObservableProperty]
+    private string _voiceModelsStatus = string.Empty;
+
+    [ObservableProperty]
+    private double _voiceDownloadProgress;
+
+    [ObservableProperty]
+    private bool _isDownloadingModels;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VoiceDownloadButtonText))]
+    private bool _canDownloadVoiceModels = true;
+
+    public string VoiceDownloadButtonText =>
+        IsDownloadingModels ? "Đang tải mô hình…"
+        : CanDownloadVoiceModels ? "Tải mô hình giọng nói (~85 MB)"
+        : "Đã cài đặt đầy đủ";
+
+    [ObservableProperty]
+    private string _voiceprintStatus = string.Empty;
+
+    [ObservableProperty]
+    private string _wakePhraseInput = "lim ơi";
+
+    [ObservableProperty]
+    private bool _requireOwnerVoiceprint;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VoiceListenButtonText))]
+    private bool _isVoiceListening;
+
+    public string VoiceListenButtonText => IsVoiceListening ? "Dừng nghe giọng nói" : "Bắt đầu nghe giọng nói";
+
+    [ObservableProperty]
+    private double _micLevelPercent;
+
+    [ObservableProperty]
+    private string _voicePartialTranscript = string.Empty;
+
+    [ObservableProperty]
+    private string _voiceStatusText = "Sẵn sàng cấu hình giọng nói offline.";
+
+    partial void OnConversationSearchChanged(string value) => ApplyConversationFilter();
+
+    partial void OnWakePhraseInputChanged(string value)
+    {
+        _speechEngine.WakePhrase = value;
+        _settings.WakePhrase = value;
+        _settingsStore.Save(_settings);
+    }
+
+    partial void OnRequireOwnerVoiceprintChanged(bool value)
+    {
+        _speechEngine.RequireOwnerVoiceprint = value;
+        _settings.RequireOwnerVoiceprint = value;
+        _settingsStore.Save(_settings);
+    }
+
+    [ObservableProperty]
+    private string _enabledToolsSummary = "13/22 công cụ sẵn sàng";
+
+    [ObservableProperty]
+    private bool _hasActiveTools;
+
+    [ObservableProperty]
+    private string _activeToolBannerText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasUpdateAvailable;
+
+    [ObservableProperty]
+    private string _updateBannerText = string.Empty;
+
+    [RelayCommand]
+    private void DismissUpdateBanner() => HasUpdateAvailable = false;
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.UpdateCatalogUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            using UpdateCheckerService checker = new();
+            UpdatePlan plan = await checker.CheckAsync(_settings.UpdateCatalogUrl, "0.1.0");
+            if (plan.Kind is UpdatePlanKind.DeltaChain or UpdatePlanKind.FullPackage && !string.IsNullOrWhiteSpace(plan.TargetVersion))
+            {
+                string modeText = plan.Kind == UpdatePlanKind.DeltaChain ? $"delta ({plan.Steps.Count} gói)" : "bản đầy đủ";
+                UpdateBannerText = $"Đã có phiên bản Lim Desktop mới: v{plan.TargetVersion} ({modeText}).";
+                HasUpdateAvailable = true;
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [ObservableProperty]
+    private string _newSandboxFolderInput = string.Empty;
+
+    [ObservableProperty]
+    private string _securityNoticeText = string.Empty;
+
+    [RelayCommand]
+    private void NavigateSection(string section)
+    {
+        ActiveSection = section;
+        if (section == "audit")
+        {
+            RefreshAuditLog();
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleMascot() => IsMascotVisible = !IsMascotVisible;
+
+    [RelayCommand]
+    private void UseLunaCopilot()
+    {
+        IsLunaMode = true;
+        StatusSummary = "Đang dùng Luna Copilot";
+    }
+
+    [RelayCommand]
+    private void UseCustomModel()
+    {
+        IsLunaMode = false;
+        StatusSummary = $"Đang dùng {_settings.GetActiveByomProfile().Name}";
+    }
+
+    [RelayCommand]
+    private void AttachFiles()
+    {
+        Microsoft.Win32.OpenFileDialog dlg = new()
+        {
+            Title = "Chọn tệp đính kèm cho Lim",
+            Multiselect = true,
+            Filter = "Tất cả tệp được hỗ trợ|*.txt;*.md;*.json;*.csv;*.xml;*.cs;*.py;*.js;*.ts;*.html;*.pdf;*.png;*.jpg;*.jpeg;*.webp;*.docx;*.xlsx|Tất cả tệp|*.*"
+        };
+
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        foreach (string file in dlg.FileNames)
+        {
+            if (PendingAttachments.Any(a => string.Equals(a.FilePath, file, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            FileInfo fi = new(file);
+            string sizeText = fi.Length < 1024 ? $"{fi.Length} B"
+                : fi.Length < 1024 * 1024 ? $"{fi.Length / 1024.0:F0} KB"
+                : $"{fi.Length / (1024.0 * 1024.0):F1} MB";
+            PendingAttachments.Add(new ChatAttachmentItem(file, fi.Name, sizeText));
+        }
+
+        OnPropertyChanged(nameof(HasPendingAttachments));
+    }
+
+    [RelayCommand]
+    private void RemoveAttachment(ChatAttachmentItem? item)
+    {
+        if (item is not null && PendingAttachments.Remove(item))
+        {
+            OnPropertyChanged(nameof(HasPendingAttachments));
+        }
+    }
+
+    [RelayCommand]
+    private void KillAllTools()
+    {
+        int canceled = _activeTools.CancelAll();
+        _auditLogger.Record("security", "kill_switch", "triggered", $"Canceled {canceled} running tool(s).");
+        StatusSummary = canceled > 0 ? $"Đã dừng khẩn cấp {canceled} tác vụ" : "Không có công cụ nào đang chạy";
+        MascotMoodChanged?.Invoke(MascotMood.Idle);
+        RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private async Task ToggleRiskyToolAsync(ToolRowItem? row)
+    {
+        if (row is null || !row.CanToggleRisky)
+        {
+            return;
+        }
+
+        if (row.IsEnabled)
+        {
+            _settings.EnabledRiskyTools[row.Id] = false;
+            _settingsStore.Save(_settings);
+            _auditLogger.Record("security", $"risky_tool.disable.{row.Id}", "succeeded");
+            SecurityNoticeText = $"Đã tắt công cụ rủi ro '{row.DisplayName}'.";
+            RefreshToolRows();
+            RefreshAuditLog();
+            return;
+        }
+
+        MessageBoxResult warn = System.Windows.MessageBox.Show(
+            $"Bạn đang bật công cụ rủi ro: {row.DisplayName} ({row.Id}).\n\n" +
+            $"Mô tả: {row.Description}\n\n" +
+            "Khi công cụ chạy, Lim Desktop luôn hiển thị dấu báo hoạt động, ghi nhật ký cục bộ và tự dừng khi khoá màn hình.\n" +
+            "Bước tiếp theo yêu cầu xác thực Windows Hello. Bạn có muốn tiếp tục?",
+            "Cảnh báo bật công cụ rủi ro — Lim Desktop",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (warn != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        nint hwnd = OwnerHwndProvider?.Invoke() ?? 0;
+        ConsentVerificationResult consent = await _consentVerifier.VerifyAsync(
+            hwnd,
+            $"Xác thực Windows Hello để bật công cụ rủi ro: {row.DisplayName}");
+
+        if (!consent.Verified)
+        {
+            SecurityNoticeText = consent.ErrorMessage ?? "Xác thực Windows Hello không thành công.";
+            _auditLogger.Record("security", $"risky_tool.enable.{row.Id}", "passkey_failed", SecurityNoticeText);
+            RefreshAuditLog();
+            return;
+        }
+
+        _settings.EnabledRiskyTools[row.Id] = true;
+        _settingsStore.Save(_settings);
+        _auditLogger.Record("security", $"risky_tool.enable.{row.Id}", "succeeded");
+        SecurityNoticeText = $"Đã bật công cụ rủi ro '{row.DisplayName}' sau khi xác thực Windows Hello.";
+        RefreshToolRows();
+        RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private void DisableAllRiskyTools()
+    {
+        _settings.EnabledRiskyTools.Clear();
+        _settingsStore.Save(_settings);
+        _auditLogger.Record("security", "safe_mode.enable", "succeeded", "Disabled all risky tools.");
+        SecurityNoticeText = "Đã bật Chế độ An toàn: toàn bộ 5 công cụ rủi ro đã được tắt.";
+        RefreshToolRows();
+        RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private void AddSandboxFolder()
+    {
+        string path = NewSandboxFolderInput.Trim();
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        if (!_sandbox.TryAddAllowedDirectory(path, out string? reason))
+        {
+            SecurityNoticeText = reason ?? "Thư mục không hợp lệ.";
+            _auditLogger.Record("sandbox", "folder.add", "denied", SecurityNoticeText);
+            RefreshAuditLog();
+            return;
+        }
+
+        if (!_settings.AllowedDirectories.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            _settings.AllowedDirectories.Add(path);
+            _settingsStore.Save(_settings);
+        }
+
+        if (!AllowedDirectories.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            AllowedDirectories.Add(path);
+        }
+
+        NewSandboxFolderInput = string.Empty;
+        SecurityNoticeText = $"Đã cấp quyền thư mục Sandbox: {path}";
+        _auditLogger.Record("sandbox", "folder.add", "succeeded", path);
+        RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private async Task RunQuickDiagnosticAsync()
+    {
+        using JsonDocument empty = JsonDocument.Parse("{}");
+        ToolExecutionContext ctx = new(_settings.EnabledRiskyTools, OwnerHwnd: OwnerHwndProvider?.Invoke() ?? 0);
+        ToolExecutionResult res = await _toolExecutor.ExecuteAsync("system.resources", empty.RootElement, ctx);
+        SecurityNoticeText = res.Succeeded
+            ? "Đã chạy thử công cụ 'system.resources' thành công (đã ghi vào Nhật ký cục bộ)."
+            : $"Chạy thử thất bại: {res.Error}";
+        RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private void RefreshAuditLog()
+    {
+        AuditRows.Clear();
+        try
+        {
+            string file = Path.Combine(AppPaths.LogsDirectory, $"audit-{DateTime.UtcNow:yyyyMMdd}.jsonl");
+            if (!File.Exists(file))
+            {
+                return;
+            }
+
+            foreach (string line in File.ReadLines(file).Reverse().Take(120))
+            {
+                try
+                {
+                    using JsonDocument doc = JsonDocument.Parse(line);
+                    JsonElement r = doc.RootElement;
+                    string ts = r.TryGetProperty("timestamp", out JsonElement t) && DateTimeOffset.TryParse(t.GetString(), out DateTimeOffset dto)
+                        ? dto.ToLocalTime().ToString("HH:mm:ss")
+                        : "";
+                    string cat = r.TryGetProperty("category", out JsonElement c) ? c.GetString() ?? "" : "";
+                    string act = r.TryGetProperty("action", out JsonElement a) ? a.GetString() ?? "" : "";
+                    string outc = r.TryGetProperty("outcome", out JsonElement o) ? o.GetString() ?? "" : "";
+                    string det = r.TryGetProperty("detail", out JsonElement d) ? d.GetString() ?? "" : "";
+                    AuditRows.Add(new AuditRowItem(ts, cat, act, outc, det));
+                }
+                catch
+                {
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    // Mode A (Luna) inputs
+    [ObservableProperty]
+    private string _lunaBaseUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _lunaTenantSlug = string.Empty;
+
+    [ObservableProperty]
+    private string _lunaPairCode = string.Empty;
+
+    [ObservableProperty]
+    private string _lunaEmail = string.Empty;
+
+    [ObservableProperty]
+    private string _lunaOtpCode = string.Empty;
+
+    [ObservableProperty]
+    private string _lunaAuthStatus = "Chưa kết nối Luna Copilot";
+
+    // Mode B (BYOM) inputs
+    [ObservableProperty]
+    private ByomProfile? _selectedByomProfile;
+
+    [ObservableProperty]
+    private string _byomApiKeyInput = string.Empty;
+
+    [ObservableProperty]
+    private string _byomHealthText = "Chưa kiểm tra";
+
+    [ObservableProperty]
+    private string _sandboxWorkspacePath = AppPaths.WorkspaceDirectory;
+
+    public MainViewModel(
+        AppSettingsStore settingsStore,
+        ISecretStore secretStore,
+        IConversationStore conversationStore,
+        ILocalAuditLogger auditLogger,
+        IEnterprisePolicyReader policyReader,
+        ToolPolicyEngine policyEngine,
+        PathSandbox sandbox,
+        ActiveToolRegistry activeTools,
+        IUserConsentVerifier consentVerifier,
+        LocalToolExecutor toolExecutor)
+    {
+        _settingsStore = settingsStore;
+        _secretStore = secretStore;
+        _conversationStore = conversationStore;
+        _auditLogger = auditLogger;
+        _policyReader = policyReader;
+        _policyEngine = policyEngine;
+        _sandbox = sandbox;
+        _activeTools = activeTools;
+        _consentVerifier = consentVerifier;
+        _toolExecutor = toolExecutor;
+        _settings = _settingsStore.Load();
+        _voiceModels = new VoiceModelManager();
+        _voiceprintStore = new VoiceprintStore(_secretStore);
+        _wakePhraseInput = string.IsNullOrWhiteSpace(_settings.WakePhrase) ? "lim ơi" : _settings.WakePhrase;
+        _requireOwnerVoiceprint = _settings.RequireOwnerVoiceprint;
+        _speechEngine = new SherpaSpeechEngine(_voiceModels, _voiceprintStore, _wakePhraseInput)
+        {
+            RequireOwnerVoiceprint = _requireOwnerVoiceprint
+        };
+
+        _speechEngine.AudioLevelChanged += rms =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MicLevelPercent = Math.Min(100.0, rms * 450.0));
+        _speechEngine.PartialTranscriptChanged += partial =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => VoicePartialTranscript = partial);
+        _speechEngine.StatusChanged += status =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => VoiceStatusText = status);
+        _speechEngine.WakeWordTriggered += () =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                StopSpeakRequested?.Invoke();
+                _streamCts?.Cancel();
+                System.Media.SystemSounds.Asterisk.Play();
+                StatusSummary = "Lim đang nghe bạn nói…";
+                MascotSpeechRequested?.Invoke("Dạ, Lim đang nghe nè! Bạn nói đi…", MascotMood.Happy, 8);
+            });
+        _speechEngine.CommandRecognized += cmd =>
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                VoiceStatusText = cmd.SpeakerSimilarity.HasValue
+                    ? $"Đã nhận lệnh (khớp giọng chủ {cmd.SpeakerSimilarity.Value:P0}): \"{cmd.CommandText}\""
+                    : $"Đã nhận lệnh: \"{cmd.CommandText}\"";
+                MascotSpeechRequested?.Invoke($"Đang xử lý: \"{cmd.CommandText}\"…", MascotMood.Thinking, 12);
+                if (!IsSending)
+                {
+                    _pendingVoiceReply = true;
+                    ComposerText = cmd.CommandText;
+                    _ = SendMessageAsync();
+                }
+            });
+
+        RefreshVoiceStatus();
+
+        _isLunaMode = _settings.ActiveMode == AiConnectionMode.LunaCopilot;
+        _lunaBaseUrl = _settings.Luna.BaseUrl;
+        _lunaTenantSlug = _settings.Luna.TenantSlug;
+
+        foreach (string dir in _settings.AllowedDirectories)
+        {
+            if (_sandbox.TryAddAllowedDirectory(dir, out _))
+            {
+                AllowedDirectories.Add(dir);
+            }
+        }
+
+        _activeTools.ActiveRunsChanged += runs =>
+        {
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                HasActiveTools = runs.Count > 0;
+                ActiveToolBannerText = runs.Count > 0
+                    ? $"Đang chạy {runs.Count} công cụ: {string.Join(", ", runs.Select(r => r.ToolId))}"
+                    : string.Empty;
+                if (runs.Any(r => r.RequiresVisibleIndicator))
+                {
+                    MascotMoodChanged?.Invoke(MascotMood.Alert);
+                }
+            });
+        };
+
+        foreach (ByomProfile profile in _settings.ByomProfiles)
+        {
+            ByomProfiles.Add(profile);
+        }
+
+        _selectedByomProfile = _settings.GetActiveByomProfile();
+        UpdateModeLabel();
+        RefreshToolRows();
+        RefreshAuditLog();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _conversationStore.InitializeAsync();
+        await ReloadConversationsAsync();
+        if (Conversations.Count == 0)
+        {
+            await CreateNewConversationAsync();
+        }
+        else
+        {
+            SelectedConversation = Conversations[0];
+        }
+
+        if (_settings.VoiceListeningEnabled && _voiceModels.HasVietnameseSttModel && _voiceModels.HasVadModel && !IsVoiceListening)
+        {
+            try
+            {
+                _speechEngine.StartListening();
+                IsVoiceListening = true;
+            }
+            catch (Exception ex)
+            {
+                VoiceStatusText = $"Không tự bật được micro: {ex.Message}";
+            }
+        }
+
+        _ = CheckForUpdatesAsync();
+    }
+
+    partial void OnIsLunaModeChanged(bool value)
+    {
+        _settings.ActiveMode = value ? AiConnectionMode.LunaCopilot : AiConnectionMode.Byom;
+        _settingsStore.Save(_settings);
+        UpdateModeLabel();
+    }
+
+    partial void OnIsMascotVisibleChanged(bool value)
+    {
+        MascotVisibilityRequested?.Invoke(value);
+    }
+
+    partial void OnSelectedByomProfileChanged(ByomProfile? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        _settings.ActiveByomProfileId = value.Id;
+        _settingsStore.Save(_settings);
+        ByomApiKeyInput = _secretStore.Get(ByomAiProvider.ApiKeySecretName(value.Id)) ?? string.Empty;
+        UpdateModeLabel();
+    }
+
+    partial void OnSelectedConversationChanged(ConversationRecord? value)
+    {
+        if (value is not null)
+        {
+            _ = LoadMessagesAsync(value.Id);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateNewConversationAsync()
+    {
+        string providerId = IsLunaMode ? "luna" : $"byom:{_settings.GetActiveByomProfile().Id}";
+        string modelId = IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
+        ConversationRecord created = await _conversationStore.CreateConversationAsync("Cuộc trò chuyện mới", providerId, modelId);
+        _allConversations.Insert(0, created);
+        Conversations.Insert(0, created);
+        SelectedConversation = created;
+        Messages.Clear();
+    }
+
+    [RelayCommand]
+    private async Task DeleteConversationAsync(ConversationRecord? target)
+    {
+        ConversationRecord? toDelete = target ?? SelectedConversation;
+        if (toDelete is null)
+        {
+            return;
+        }
+
+        MessageBoxResult confirm = System.Windows.MessageBox.Show(
+            $"Bạn có chắc muốn xoá phiên chat \"{toDelete.Title}\" không?",
+            "Xoá phiên chat — Lim Desktop",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        bool wasSelected = SelectedConversation?.Id == toDelete.Id;
+        await _conversationStore.DeleteConversationAsync(toDelete.Id);
+        _allConversations.RemoveAll(c => c.Id == toDelete.Id);
+        Conversations.Remove(toDelete);
+
+        if (wasSelected)
+        {
+            if (Conversations.Count > 0)
+            {
+                SelectedConversation = Conversations[0];
+            }
+            else
+            {
+                await CreateNewConversationAsync();
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task SendMessageAsync()
+    {
+        string prompt = ComposerText.Trim();
+        if ((string.IsNullOrEmpty(prompt) && PendingAttachments.Count == 0) || IsSending)
+        {
+            return;
+        }
+
+        if (SelectedConversation is null)
+        {
+            await CreateNewConversationAsync();
+        }
+
+        string conversationId = SelectedConversation!.Id;
+        ComposerText = string.Empty;
+
+        List<ChatAttachmentItem> attachments = [.. PendingAttachments];
+        PendingAttachments.Clear();
+        OnPropertyChanged(nameof(HasPendingAttachments));
+
+        string displayUserText = attachments.Count == 0
+            ? prompt
+            : string.IsNullOrEmpty(prompt)
+                ? $"[Đính kèm: {string.Join(", ", attachments.Select(a => a.FileName))}]"
+                : $"{prompt}\n\n[Đính kèm: {string.Join(", ", attachments.Select(a => a.FileName))}]";
+
+        string enrichedPrompt = BuildPromptWithAttachments(prompt, attachments);
+
+        bool replyByVoice = _pendingVoiceReply;
+        _pendingVoiceReply = false;
+
+        ChatBubbleItem userBubble = new(isUser: true, displayUserText);
+        Messages.Add(userBubble);
+        ChatScrollRequested?.Invoke();
+        await _conversationStore.AppendMessageAsync(conversationId, new AiChatMessage(AiRole.User, enrichedPrompt));
+
+        if (Messages.Count == 1)
+        {
+            string autoTitle = prompt.Length > 48 ? prompt[..48] + "…" : prompt;
+            await _conversationStore.RenameConversationAsync(conversationId, autoTitle);
+            await ReloadConversationsAsync(conversationId);
+        }
+
+        ChatBubbleItem assistantBubble = new(isUser: false, "Đang suy nghĩ…");
+        Messages.Add(assistantBubble);
+        ChatScrollRequested?.Invoke();
+
+        IsSending = true;
+        StatusSummary = "Lim đang suy nghĩ…";
+        MascotMoodChanged?.Invoke(MascotMood.Thinking);
+
+        _streamCts?.Cancel();
+        _streamCts = new CancellationTokenSource();
+
+        try
+        {
+            IAiProvider provider = CreateActiveProvider();
+            List<AiChatMessage> history = (await _conversationStore.GetMessagesAsync(conversationId, _streamCts.Token)).ToList();
+            List<string> imagePaths = attachments
+                .Where(a => Path.GetExtension(a.FilePath).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif")
+                .Select(a => a.FilePath)
+                .ToList();
+            if (imagePaths.Count > 0 && history.Count > 0)
+            {
+                history[^1] = history[^1] with { ImagePaths = imagePaths };
+            }
+
+            List<string>? lunaAttachmentIds = null;
+            if (provider is LunaMobileV1Provider lunaProvider && attachments.Count > 0)
+            {
+                lunaAttachmentIds = [];
+                foreach (ChatAttachmentItem att in attachments)
+                {
+                    string uploadedId = await lunaProvider.UploadFileAsync(att.FilePath, _streamCts.Token);
+                    lunaAttachmentIds.Add(uploadedId);
+                }
+            }
+
+            string modelId = IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
+            IReadOnlyList<AiToolDefinition>? enabledTools = provider.Capabilities.SupportsLocalTools
+                ? BuildEnabledToolDefinitions()
+                : null;
+
+            List<AiChatMessage> workingHistory = history.TakeLast(12).ToList();
+            if (provider.Capabilities.SupportsLocalTools && workingHistory.All(m => m.Role != AiRole.System))
+            {
+                workingHistory.Insert(0, new AiChatMessage(
+                    AiRole.System,
+                    "Bạn là Lim, trợ lý AI tiếng Việt trên Windows của người dùng. Luôn trả lời ngắn gọn, tự nhiên bằng tiếng Việt thuần (tuyệt đối không trộn chữ Trung Quốc). " +
+                    "BẠN CÓ ĐẦY ĐỦ QUYỀN ĐIỀU KHIỂN TRỰC TIẾP MỌI ỨNG DỤNG WINDOWS (Chrome, Edge, TikTok, Notepad, Calculator…) qua các công cụ computer_*: " +
+                    "computer_focus_window, computer_observe, computer_click, computer_type, computer_hotkey, computer_scroll và app_launch. " +
+                    "KHÔNG BAO GIỜ nói 'không lướt web được' hay 'không điều khiển được Chrome' — khi người dùng bảo lướt web/TikTok, hãy gọi computer_focus_window(\"TikTok\" hoặc \"Chrome\" hoặc \"Edge\") rồi gọi computer_hotkey(keys: \"Down\", repeat: 3, delayMs: 1500) hoặc computer_scroll(delta: -600, repeat: 3, delayMs: 1000). " +
+                    "QUAN TRỌNG: Chỉ báo 'đã làm xong' sau khi đã thực sự gọi công cụ trong lượt này và nhận kết quả thành công."));
+            }
+
+            bool hasRealText = false;
+            int thinkingChars = 0;
+            StringBuilder speechSentenceBuf = new();
+            if (replyByVoice)
+            {
+                StopSpeakRequested?.Invoke();
+            }
+
+            for (int turn = 0; turn < 10; turn++)
+            {
+                List<AiToolCall> roundToolCalls = [];
+                StringBuilder roundText = new();
+
+                AiChatRequest req = new(
+                    ConversationId: IsLunaMode ? null : conversationId,
+                    ModelId: modelId,
+                    Messages: workingHistory,
+                    Tools: enabledTools,
+                    AttachmentIds: turn == 0 ? lunaAttachmentIds : null);
+
+                await foreach (AiStreamEvent evt in provider.StreamAsync(req, _streamCts.Token))
+                {
+                    if (evt.Kind == AiStreamEventKind.ThinkingDelta && !string.IsNullOrEmpty(evt.Text))
+                    {
+                        thinkingChars += evt.Text.Length;
+                        if (!hasRealText)
+                        {
+                            StatusSummary = $"Lim đang suy nghĩ… ({thinkingChars} ký tự)";
+                        }
+                    }
+                    else if (evt.Kind == AiStreamEventKind.TextDelta && !string.IsNullOrEmpty(evt.Text))
+                    {
+                        if (!hasRealText)
+                        {
+                            assistantBubble.Content = string.Empty;
+                            hasRealText = true;
+                            StatusSummary = "Lim đang trả lời…";
+                        }
+                        roundText.Append(evt.Text);
+                        assistantBubble.Content += evt.Text;
+                        ChatScrollRequested?.Invoke();
+
+                        if (replyByVoice)
+                        {
+                            speechSentenceBuf.Append(evt.Text);
+                            FlushCompleteSentences(speechSentenceBuf, s => EnqueueSpeakSentenceRequested?.Invoke(s));
+                        }
+                    }
+                    else if (evt.Kind == AiStreamEventKind.ToolCall && evt.ToolCall is not null)
+                    {
+                        roundToolCalls.Add(evt.ToolCall);
+                    }
+                    else if (evt.Kind == AiStreamEventKind.Error)
+                    {
+                        assistantBubble.Content = $"[Lỗi] {evt.ErrorMessage ?? evt.ErrorCode ?? "Không rõ nguyên nhân"}";
+                        hasRealText = true;
+                        StatusSummary = "Lỗi kết nối AI";
+                        MascotMoodChanged?.Invoke(MascotMood.Alert);
+                        roundToolCalls.Clear();
+                        break;
+                    }
+                }
+
+                if (roundToolCalls.Count == 0)
+                {
+                    break;
+                }
+
+                workingHistory.Add(new AiChatMessage(AiRole.Assistant, roundText.ToString(), ToolCalls: roundToolCalls));
+
+                ToolExecutionContext toolCtx = new(
+                    EnabledRiskyTools: _settings.EnabledRiskyTools,
+                    OwnerHwnd: OwnerHwndProvider?.Invoke() ?? 0,
+                    ConfirmAsync: (desc, argsPreview) =>
+                    {
+                        bool approved = false;
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            MessageBoxResult r = System.Windows.MessageBox.Show(
+                                $"Lim muốn chạy công cụ: {desc.DisplayNameVi} ({desc.Id})\n\nTham số: {argsPreview}\n\nBạn có đồng ý không?",
+                                "Xác nhận chạy công cụ — Lim Desktop",
+                                MessageBoxButton.YesNo,
+                                MessageBoxImage.Question);
+                            approved = r == MessageBoxResult.Yes;
+                        });
+                        return Task.FromResult(approved);
+                    });
+
+                foreach (AiToolCall call in roundToolCalls)
+                {
+                    string toolId = MapFunctionNameToToolId(call.Name);
+                    StatusSummary = $"Đang chạy công cụ {toolId}…";
+                    if (!hasRealText)
+                    {
+                        assistantBubble.Content = $"Đang chạy: {toolId}…";
+                        ChatScrollRequested?.Invoke();
+                    }
+                    MascotSpeechRequested?.Invoke($"Đang chạy: {toolId}…", MascotMood.Thinking, 10);
+
+                    JsonElement argsEl;
+                    try
+                    {
+                        using JsonDocument parsed = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson);
+                        argsEl = parsed.RootElement.Clone();
+                    }
+                    catch
+                    {
+                        using JsonDocument empty = JsonDocument.Parse("{}");
+                        argsEl = empty.RootElement.Clone();
+                    }
+
+                    ToolExecutionResult res = await _toolExecutor.ExecuteAsync(toolId, argsEl, toolCtx, _streamCts.Token);
+                    string toolOutput = res.Succeeded ? res.Output : $"[Lỗi công cụ] {res.Error}";
+                    workingHistory.Add(new AiChatMessage(AiRole.Tool, toolOutput, ToolCallId: call.Id, ToolName: call.Name));
+                }
+
+                RefreshAuditLog();
+            }
+
+            if (!hasRealText)
+            {
+                assistantBubble.Content = "[Thông báo] Mô hình không trả về nội dung văn bản.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(assistantBubble.Content))
+            {
+                await _conversationStore.AppendMessageAsync(conversationId, new AiChatMessage(AiRole.Assistant, assistantBubble.Content));
+            }
+
+            if (!assistantBubble.Content.StartsWith("[Lỗi]", StringComparison.Ordinal))
+            {
+                StatusSummary = "Sẵn sàng";
+                string preview = TextToSpeechService.StripMarkdownForSpeech(assistantBubble.Content);
+                if (preview.Length > 220)
+                {
+                    preview = preview[..220] + "…";
+                }
+                if (!string.IsNullOrWhiteSpace(preview))
+                {
+                    MascotSpeechRequested?.Invoke(preview, MascotMood.Happy, 12);
+                    if (replyByVoice && speechSentenceBuf.Length > 0)
+                    {
+                        string tail = speechSentenceBuf.ToString().Trim();
+                        speechSentenceBuf.Clear();
+                        if (!string.IsNullOrWhiteSpace(tail))
+                        {
+                            EnqueueSpeakSentenceRequested?.Invoke(tail);
+                        }
+                    }
+                }
+                else
+                {
+                    MascotMoodChanged?.Invoke(MascotMood.Happy);
+                }
+            }
+
+            if (provider is IDisposable disp)
+            {
+                disp.Dispose();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (assistantBubble.Content.StartsWith("Đang ", StringComparison.Ordinal))
+            {
+                assistantBubble.Content = "[Đã dừng]";
+            }
+            StatusSummary = "Đã dừng phản hồi";
+            MascotMoodChanged?.Invoke(MascotMood.Idle);
+        }
+        catch (Exception ex)
+        {
+            assistantBubble.Content = $"[Lỗi] {ex.Message}";
+            StatusSummary = "Lỗi kết nối AI";
+            MascotMoodChanged?.Invoke(MascotMood.Alert);
+        }
+        finally
+        {
+            IsSending = false;
+        }
+    }
+
+    [RelayCommand]
+    private void StopStreaming()
+    {
+        _streamCts?.Cancel();
+        StopSpeakRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private async Task PairLunaAsync()
+    {
+        SaveLunaConfig();
+        if (string.IsNullOrWhiteSpace(LunaBaseUrl) || string.IsNullOrWhiteSpace(LunaPairCode))
+        {
+            LunaAuthStatus = "Vui lòng nhập địa chỉ máy chủ Luna và mã ghép nối 8 ký tự.";
+            return;
+        }
+
+        try
+        {
+            using LunaMobileV1Provider provider = new(_settings.Luna, _secretStore);
+            await provider.PairAsync(LunaPairCode);
+            LunaMeSummary me = await provider.GetMeAsync();
+            LunaPairCode = string.Empty;
+            LunaAuthStatus = $"Đã kết nối {me.TenantName} — {me.MemberName} ({me.MemberEmail})";
+            StatusSummary = $"Luna · {me.TenantName}";
+            _auditLogger.Record("auth", "luna.pair", "succeeded", me.TenantSlug);
+            MascotMoodChanged?.Invoke(MascotMood.Happy);
+        }
+        catch (Exception ex)
+        {
+            LunaAuthStatus = $"Ghép nối thất bại: {ex.Message}";
+            _auditLogger.Record("auth", "luna.pair", "failed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RequestLunaOtpAsync()
+    {
+        SaveLunaConfig();
+        if (string.IsNullOrWhiteSpace(LunaBaseUrl) || string.IsNullOrWhiteSpace(LunaTenantSlug) || string.IsNullOrWhiteSpace(LunaEmail))
+        {
+            LunaAuthStatus = "Nhập đủ BaseUrl, Tenant Slug và Email để nhận OTP.";
+            return;
+        }
+
+        try
+        {
+            using LunaMobileV1Provider provider = new(_settings.Luna, _secretStore);
+            await provider.RequestOtpAsync(LunaTenantSlug, LunaEmail);
+            LunaAuthStatus = "Đã gửi mã OTP tới email của bạn.";
+        }
+        catch (Exception ex)
+        {
+            LunaAuthStatus = $"Gửi OTP thất bại: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task VerifyLunaOtpAsync()
+    {
+        SaveLunaConfig();
+        try
+        {
+            using LunaMobileV1Provider provider = new(_settings.Luna, _secretStore);
+            await provider.VerifyOtpAsync(LunaTenantSlug, LunaEmail, LunaOtpCode);
+            LunaMeSummary me = await provider.GetMeAsync();
+            LunaOtpCode = string.Empty;
+            LunaAuthStatus = $"Đã đăng nhập {me.TenantName} — {me.MemberName}";
+            StatusSummary = $"Luna · {me.TenantName}";
+            _auditLogger.Record("auth", "luna.otp_verify", "succeeded", me.TenantSlug);
+        }
+        catch (Exception ex)
+        {
+            LunaAuthStatus = $"Xác thực OTP thất bại: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAndCheckByomAsync()
+    {
+        if (SelectedByomProfile is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ByomApiKeyInput))
+        {
+            _secretStore.Set(ByomAiProvider.ApiKeySecretName(SelectedByomProfile.Id), ByomApiKeyInput.Trim());
+        }
+
+        _settingsStore.Save(_settings);
+        UpdateModeLabel();
+
+        using ByomAiProvider provider = new(SelectedByomProfile, _secretStore);
+        AiHealthStatus health = await provider.CheckHealthAsync();
+        ByomHealthText = health.IsHealthy ? $"{health.Summary} — {health.Detail}" : $"{health.Summary}: {health.Detail}";
+        StatusSummary = health.IsHealthy ? $"{SelectedByomProfile.Name} · {SelectedByomProfile.ModelId}" : "Kết nối AI chưa sẵn sàng";
+    }
+
+    private static string BuildPromptWithAttachments(string prompt, List<ChatAttachmentItem> attachments)
+    {
+        if (attachments.Count == 0)
+        {
+            return prompt;
+        }
+
+        System.Text.StringBuilder sb = new();
+        if (!string.IsNullOrWhiteSpace(prompt))
+        {
+            sb.AppendLine(prompt);
+            sb.AppendLine();
+        }
+
+        foreach (ChatAttachmentItem att in attachments)
+        {
+            string ext = Path.GetExtension(att.FilePath).ToLowerInvariant();
+            bool isText = ext is ".txt" or ".md" or ".json" or ".csv" or ".xml" or ".cs" or ".py" or ".js" or ".ts" or ".html" or ".yaml" or ".yml" or ".log";
+            if (isText && File.Exists(att.FilePath) && new FileInfo(att.FilePath).Length <= 128 * 1024)
+            {
+                sb.AppendLine($"--- Tệp đính kèm: {att.FileName} ---");
+                sb.AppendLine(File.ReadAllText(att.FilePath));
+                sb.AppendLine($"--- Hết tệp: {att.FileName} ---");
+            }
+            else
+            {
+                sb.AppendLine($"[Tệp đính kèm: {att.FileName} ({att.SizeText}) — đường dẫn: {att.FilePath}]");
+            }
+        }
+
+        return sb.ToString().Trim();
+    }
+
+    private static void FlushCompleteSentences(StringBuilder buffer, Action<string> emit)
+    {
+        while (true)
+        {
+            string current = buffer.ToString();
+            int cut = -1;
+            for (int i = 0; i < current.Length; i++)
+            {
+                char ch = current[i];
+                if ((ch is '.' or '!' or '?' or '\n') && i >= 35)
+                {
+                    // Avoid splitting decimals or file extensions like "1.5" or "screen.png"
+                    if (ch == '.' && i + 1 < current.Length && char.IsLetterOrDigit(current[i + 1]))
+                    {
+                        continue;
+                    }
+                    cut = i + 1;
+                    break;
+                }
+            }
+
+            if (cut < 0)
+            {
+                break;
+            }
+
+            string sentence = current[..cut].Trim();
+            buffer.Remove(0, cut);
+            if (!string.IsNullOrWhiteSpace(sentence))
+            {
+                emit(sentence);
+            }
+        }
+    }
+
+    private static string MapFunctionNameToToolId(string functionName)
+    {
+        int idx = functionName.IndexOf('_');
+        return idx > 0 ? $"{functionName[..idx]}.{functionName[(idx + 1)..]}" : functionName;
+    }
+
+    private IReadOnlyList<AiToolDefinition> BuildEnabledToolDefinitions()
+    {
+        List<AiToolDefinition> list = [];
+
+        void AddIfAllowed(string toolId, string description, string schemaJson)
+        {
+            ToolPolicyDecision dec = _policyEngine.Evaluate(toolId, _settings.EnabledRiskyTools);
+            if (dec.Outcome == ToolDecisionOutcome.Denied)
+            {
+                return;
+            }
+            using JsonDocument doc = JsonDocument.Parse(schemaJson);
+            list.Add(new AiToolDefinition(toolId.Replace('.', '_'), description, doc.RootElement.Clone()));
+        }
+
+        AddIfAllowed("system.resources", "Đọc CPU, ổ đĩa và top tiến trình đang chạy trên máy Windows.", """{"type":"object","properties":{}}""");
+        AddIfAllowed("network.ports", "Xem các cổng TCP đang lắng nghe trên máy Windows.", """{"type":"object","properties":{}}""");
+        AddIfAllowed("security.status", "Kiểm tra trạng thái Windows Defender và Tường lửa.", """{"type":"object","properties":{}}""");
+        AddIfAllowed("device.screenshot", "Chụp toàn màn hình Windows và lưu vào workspace/captures.", """{"type":"object","properties":{}}""");
+        AddIfAllowed("file.read", "Đọc tệp hoặc liệt kê thư mục trong workspace / thư mục được cấp phép.", """{"type":"object","properties":{"path":{"type":"string","description":"Đường dẫn tệp hoặc thư mục (để trống = workspace gốc)"}}}""");
+        AddIfAllowed("file.write", "Tạo hoặc sửa tệp trong thư mục được cấp phép (tự sao lưu .lim-bak).", """{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}""");
+        AddIfAllowed("file.delete", "Đưa tệp trong thư mục được cấp phép vào Thùng rác.", """{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}""");
+        AddIfAllowed("app.launch", "Mở ứng dụng hoặc đường dẫn URL trên máy người dùng.", """{"type":"object","properties":{"target":{"type":"string"}},"required":["target"]}""");
+        AddIfAllowed("shell.exec", "Chạy lệnh cmd hoặc PowerShell (yêu cầu Windows Hello).", """{"type":"object","properties":{"command":{"type":"string"},"powershell":{"type":"boolean"}},"required":["command"]}""");
+        AddIfAllowed("shell.python", "Chạy đoạn mã Python tạm (yêu cầu Windows Hello).", """{"type":"object","properties":{"code":{"type":"string"}},"required":["code"]}""");
+        AddIfAllowed("network.scan", "Quét các thiết bị đang hoạt động trong mạng LAN nội bộ (yêu cầu Windows Hello).", """{"type":"object","properties":{"subnetPrefix":{"type":"string"}}}""");
+
+        AddIfAllowed("computer.observe", "Quan sát cửa sổ đang mở và liệt kê các phần tử UI có thể bấm/gõ được đánh số #1..#80 kèm toạ độ.", """{"type":"object","properties":{"annotateScreenshot":{"type":"boolean","description":"true để chụp ảnh Set-of-Marks có đánh số"}}}""");
+        AddIfAllowed("computer.focus_window", "Chuyển tiêu điểm sang một cửa sổ đang mở theo tên (vd: Calculator, Notepad, Chrome).", """{"type":"object","properties":{"title":{"type":"string"}},"required":["title"]}""");
+        AddIfAllowed("computer.click", "Nhấp chuột vào phần tử UI theo số elementId từ computer_observe hoặc toạ độ x, y.", """{"type":"object","properties":{"elementId":{"type":"integer"},"x":{"type":"integer"},"y":{"type":"integer"},"button":{"type":"string","enum":["left","right"]},"doubleClick":{"type":"boolean"}}}""");
+        AddIfAllowed("computer.type", "Gõ văn bản Unicode (tiếng Việt/Anh) vào ô đang chọn trên màn hình.", """{"type":"object","properties":{"text":{"type":"string"},"pressEnter":{"type":"boolean"}},"required":["text"]}""");
+        AddIfAllowed("computer.hotkey", "Nhấn tổ hợp phím tắt trên Windows (vd: Down, Ctrl+C, Ctrl+V, Enter, Alt+F4). Hỗ trợ repeat (1-10) và delayMs.", """{"type":"object","properties":{"keys":{"type":"string"},"repeat":{"type":"integer"},"delayMs":{"type":"integer"}},"required":["keys"]}""");
+        AddIfAllowed("computer.scroll", "Cuộn chuột lên (delta dương) hoặc xuống (delta âm, vd -600 để lướt trang/TikTok). Hỗ trợ repeat (1-10) và delayMs.", """{"type":"object","properties":{"delta":{"type":"integer"},"x":{"type":"integer"},"y":{"type":"integer"},"repeat":{"type":"integer"},"delayMs":{"type":"integer"}},"required":["delta"]}""");
+
+        return list;
+    }
+
+    private IAiProvider CreateActiveProvider()
+    {
+        if (IsLunaMode)
+        {
+            SaveLunaConfig();
+            return new LunaMobileV1Provider(_settings.Luna, _secretStore);
+        }
+
+        return new ByomAiProvider(_settings.GetActiveByomProfile(), _secretStore);
+    }
+
+    private void SaveLunaConfig()
+    {
+        _settings.Luna.BaseUrl = LunaBaseUrl.Trim();
+        _settings.Luna.TenantSlug = LunaTenantSlug.Trim();
+        _settingsStore.Save(_settings);
+    }
+
+    private void UpdateModeLabel()
+    {
+        ActiveModeLabel = IsLunaMode
+            ? "Luna Copilot"
+            : _settings.GetActiveByomProfile().ModelId;
+    }
+
+    private void RefreshToolRows()
+    {
+        ToolRows.Clear();
+        foreach (ToolDescriptor tool in LimToolCatalog.All)
+        {
+            ToolPolicyDecision decision = _policyEngine.Evaluate(tool.Id, _settings.EnabledRiskyTools);
+            bool enabled = decision.Outcome != ToolDecisionOutcome.Denied;
+            string badge = decision.LockedByEnterprisePolicy
+                ? "Khoá bởi GPO"
+                : tool.RiskTier switch
+                {
+                    ToolRiskTier.HardDenied => "Cấm cứng",
+                    ToolRiskTier.Risky => enabled ? "Rủi ro · Đang bật" : "Rủi ro · Tắt mặc định",
+                    _ => tool.DefaultPermission switch
+                    {
+                        ToolPermissionLevel.Auto => "Tự động",
+                        ToolPermissionLevel.Ask => "Hỏi xác nhận",
+                        ToolPermissionLevel.Passkey => "Windows Hello",
+                        _ => "Tắt"
+                    }
+                };
+
+            ToolRows.Add(new ToolRowItem(tool, enabled, badge, decision.LockedByEnterprisePolicy));
+        }
+
+        int enabledCount = ToolRows.Count(r => r.IsEnabled);
+        EnabledToolsSummary = $"{enabledCount}/{ToolRows.Count} công cụ sẵn sàng";
+    }
+
+    [RelayCommand]
+    private async Task DownloadVoiceModelsAsync()
+    {
+        if (IsDownloadingModels)
+        {
+            return;
+        }
+
+        IsDownloadingModels = true;
+        VoiceDownloadProgress = 0;
+        try
+        {
+            Progress<VoiceModelProgress> prog = new(p =>
+            {
+                VoiceDownloadProgress = p.Percent;
+                VoiceStatusText = p.StatusMessage;
+            });
+            await _voiceModels.DownloadMissingModelsAsync(prog);
+            _auditLogger.Record("voice", "models.download", "succeeded", _voiceModels.ModelsRoot);
+            RefreshVoiceStatus();
+        }
+        catch (Exception ex)
+        {
+            VoiceStatusText = $"Tải mô hình thất bại: {ex.Message}";
+            _auditLogger.Record("voice", "models.download", "failed", ex.Message);
+        }
+        finally
+        {
+            IsDownloadingModels = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task EnrollVoiceprintAsync()
+    {
+        ToolPolicyDecision decision = _policyEngine.Evaluate("voice.voiceprint", _settings.EnabledRiskyTools);
+        if (decision.LockedByEnterprisePolicy)
+        {
+            VoiceStatusText = "Tính năng dấu vân tay giọng chủ bị khoá bởi chính sách tổ chức (Registry/GPO).";
+            return;
+        }
+
+        if (decision.Outcome == ToolDecisionOutcome.Denied)
+        {
+            MessageBoxResult warn = System.Windows.MessageBox.Show(
+                "Đăng ký dấu vân tay giọng chủ sẽ lưu đặc trưng sinh trắc học giọng nói (mã hoá DPAPI cục bộ trên máy này).\n\n" +
+                "Bước tiếp theo yêu cầu xác thực Windows Hello. Bạn có muốn bật và ghi mẫu giọng chủ (4 giây) không?",
+                "Đăng ký dấu vân tay giọng chủ — Lim Desktop",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (warn != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        nint hwnd = OwnerHwndProvider?.Invoke() ?? 0;
+        ConsentVerificationResult consent = await _consentVerifier.VerifyAsync(
+            hwnd,
+            "Xác thực Windows Hello để đăng ký dấu vân tay giọng chủ trong Lim Desktop");
+
+        if (!consent.Verified)
+        {
+            VoiceStatusText = consent.ErrorMessage ?? "Xác thực Windows Hello không thành công.";
+            _auditLogger.Record("voice", "voiceprint.enroll", "passkey_failed", VoiceStatusText);
+            return;
+        }
+
+        _settings.EnabledRiskyTools["voice.voiceprint"] = true;
+        _settingsStore.Save(_settings);
+        RefreshToolRows();
+
+        var (ok, msg) = await _speechEngine.EnrollOwnerAsync(4);
+        VoiceStatusText = msg;
+        _auditLogger.Record("voice", "voiceprint.enroll", ok ? "succeeded" : "failed", msg);
+        RefreshVoiceStatus();
+    }
+
+    [RelayCommand]
+    private void ClearVoiceprint()
+    {
+        _voiceprintStore.Clear();
+        RequireOwnerVoiceprint = false;
+        VoiceStatusText = "Đã xoá dấu vân tay giọng chủ khỏi máy.";
+        _auditLogger.Record("voice", "voiceprint.clear", "succeeded");
+        RefreshVoiceStatus();
+    }
+
+    [RelayCommand]
+    private void ToggleVoiceListening()
+    {
+        try
+        {
+            if (IsVoiceListening)
+            {
+                _speechEngine.StopListening();
+                IsVoiceListening = false;
+                MicLevelPercent = 0;
+                _settings.VoiceListeningEnabled = false;
+                _settingsStore.Save(_settings);
+            }
+            else
+            {
+                _speechEngine.WakePhrase = WakePhraseInput;
+                _speechEngine.RequireOwnerVoiceprint = RequireOwnerVoiceprint;
+                _speechEngine.StartListening();
+                IsVoiceListening = true;
+                _settings.VoiceListeningEnabled = true;
+                _settingsStore.Save(_settings);
+            }
+        }
+        catch (Exception ex)
+        {
+            IsVoiceListening = false;
+            VoiceStatusText = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void ListenForCommandNow()
+    {
+        try
+        {
+            StopSpeakRequested?.Invoke();
+            _streamCts?.Cancel();
+            _speechEngine.ListenForCommandNow(10);
+            IsVoiceListening = true;
+        }
+        catch (Exception ex)
+        {
+            MascotSpeechRequested?.Invoke(ex.Message, MascotMood.Alert, 6);
+        }
+    }
+
+    public void ShutdownVoice() => _speechEngine.Dispose();
+
+    private void RefreshVoiceStatus()
+    {
+        string stt = _voiceModels.HasVietnameseSttModel ? "VietASR 68M: Đã cài" : "VietASR 68M: Chưa tải";
+        string vad = _voiceModels.HasVadModel ? "Silero VAD: Đã cài" : "Silero VAD: Chưa tải";
+        string spk = _voiceModels.HasSpeakerModel ? "3D-Speaker: Đã cài" : "3D-Speaker: Chưa tải";
+        string tts = _voiceModels.HasVietnameseTtsModel ? "Giọng đọc VN: Đã cài" : "Giọng đọc VN: Chưa tải";
+        VoiceModelsStatus = $"{stt}  ·  {vad}  ·  {spk}  ·  {tts}";
+        CanDownloadVoiceModels = !_voiceModels.AreAllModelsInstalled;
+        VoiceprintStatus = _voiceprintStore.IsEnrolled
+            ? "Đã đăng ký dấu vân tay giọng chủ (mã hoá DPAPI)"
+            : "Chưa đăng ký dấu vân tay giọng chủ";
+    }
+
+    private async Task ReloadConversationsAsync(string? selectId = null)
+    {
+        IReadOnlyList<ConversationRecord> list = await _conversationStore.ListConversationsAsync();
+        _allConversations.Clear();
+        _allConversations.AddRange(list);
+        ApplyConversationFilter(selectId);
+    }
+
+    private void ApplyConversationFilter(string? selectId = null)
+    {
+        string query = WakeWordDetector.Normalize(ConversationSearch);
+        Conversations.Clear();
+        foreach (ConversationRecord item in _allConversations)
+        {
+            if (string.IsNullOrEmpty(query) ||
+                WakeWordDetector.Normalize(item.Title).Contains(query, StringComparison.Ordinal) ||
+                WakeWordDetector.Normalize(item.ModelId).Contains(query, StringComparison.Ordinal))
+            {
+                Conversations.Add(item);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(selectId))
+        {
+            SelectedConversation = Conversations.FirstOrDefault(c => c.Id == selectId);
+        }
+    }
+
+    private async Task LoadMessagesAsync(string conversationId)
+    {
+        IReadOnlyList<AiChatMessage> msgs = await _conversationStore.GetMessagesAsync(conversationId);
+        Messages.Clear();
+        foreach (AiChatMessage m in msgs)
+        {
+            Messages.Add(new ChatBubbleItem(m.Role == AiRole.User, m.Content, m.Timestamp));
+        }
+        ChatScrollRequested?.Invoke();
+    }
+}

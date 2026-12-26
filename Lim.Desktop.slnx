@@ -1,0 +1,15 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lim.Desktop.Core/Lim.Desktop.Core.csproj" />
+    <Project Path="src/Lim.Desktop.Providers/Lim.Desktop.Providers.csproj" />
+    <Project Path="src/Lim.Desktop.Tools/Lim.Desktop.Tools.csproj" />
+    <Project Path="src/Lim.Desktop.Voice/Lim.Desktop.Voice.csproj" />
+    <Project Path="src/Lim.Desktop.Updater/Lim.Desktop.Updater.csproj" />
+    <Project Path="src/Lim.Desktop.App/Lim.Desktop.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lim.Desktop.Core.Tests/Lim.Desktop.Core.Tests.csproj" />
+    <Project Path="tests/Lim.Desktop.Providers.Tests/Lim.Desktop.Providers.Tests.csproj" />
+    <Project Path="tests/Lim.Desktop.Updater.Tests/Lim.Desktop.Updater.Tests.csproj" />
+  </Folder>
+</Solution>

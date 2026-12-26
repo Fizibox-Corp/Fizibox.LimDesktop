@@ -1,0 +1,497 @@
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows;
+using System.Windows.Automation;
+
+namespace Lim.Desktop.Tools.ComputerUse;
+
+public sealed record UiElementTarget(
+    int Id,
+    string Name,
+    string ControlType,
+    int CenterX,
+    int CenterY,
+    Rectangle Bounds);
+
+public sealed record DesktopObservation(
+    string ForegroundWindowTitle,
+    IReadOnlyList<string> OpenWindows,
+    IReadOnlyList<UiElementTarget> Elements,
+    string? AnnotatedScreenshotPath);
+
+public sealed class DesktopAutomationEngine
+{
+    private const uint InputMouse = 0;
+    private const uint InputKeyboard = 1;
+    private const uint MouseEventFLeftDown = 0x0002;
+    private const uint MouseEventFLeftUp = 0x0004;
+    private const uint MouseEventFRightDown = 0x0008;
+    private const uint MouseEventFRightUp = 0x0010;
+    private const uint MouseEventFWheel = 0x0800;
+    private const uint KeyEventFKeyUp = 0x0002;
+    private const uint KeyEventFUnicode = 0x0004;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Input
+    {
+        public uint Type;
+        public InputUnion Union;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputUnion
+    {
+        [FieldOffset(0)] public MouseInput Mouse;
+        [FieldOffset(0)] public KeyboardInput Keyboard;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInput
+    {
+        public int Dx;
+        public int Dy;
+        public uint MouseData;
+        public uint DwFlags;
+        public uint Time;
+        public nuint DwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput
+    {
+        public ushort WVk;
+        public ushort WScan;
+        public uint DwFlags;
+        public uint Time;
+        public nuint DwExtraInfo;
+    }
+
+    private delegate bool EnumWindowsProc(nint hWnd, nint lParam);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(nint hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, nint lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint nInputs, Input[] pInputs, int cbSize);
+
+    private readonly object _gate = new();
+    private Dictionary<int, UiElementTarget> _lastElements = [];
+
+    public DesktopObservation Observe(string? annotatedOutputDir = null, int maxElements = 80)
+    {
+        nint fg = GetForegroundWindow();
+        string fgTitle = ReadWindowTitle(fg);
+        List<string> openWindows = ListOpenWindowTitles();
+        List<UiElementTarget> targets = [];
+
+        if (fg != 0)
+        {
+            try
+            {
+                AutomationElement root = AutomationElement.FromHandle(fg);
+                System.Windows.Automation.Condition interactiveCond = new OrCondition(
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.MenuItem),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.RadioButton),
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document));
+
+                AutomationElementCollection found = root.FindAll(TreeScope.Descendants, interactiveCond);
+                int id = 1;
+                foreach (AutomationElement el in found)
+                {
+                    if (id > maxElements)
+                    {
+                        break;
+                    }
+
+                    try
+                    {
+                        if (el.Current.IsOffscreen || !el.Current.IsEnabled)
+                        {
+                            continue;
+                        }
+
+                        Rect rect = el.Current.BoundingRectangle;
+                        if (rect.IsEmpty || rect.Width < 4 || rect.Height < 4)
+                        {
+                            continue;
+                        }
+
+                        string name = (el.Current.Name ?? string.Empty).Trim();
+                        string typeName = el.Current.ControlType?.ProgrammaticName?.Replace("ControlType.", "") ?? "Control";
+                        if (string.IsNullOrEmpty(name) && typeName != "Edit" && typeName != "Document")
+                        {
+                            continue;
+                        }
+
+                        Rectangle b = new((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height);
+                        targets.Add(new UiElementTarget(id++, name, typeName, b.X + b.Width / 2, b.Y + b.Height / 2, b));
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        lock (_gate)
+        {
+            _lastElements = targets.ToDictionary(t => t.Id);
+        }
+
+        string? somPath = null;
+        if (!string.IsNullOrWhiteSpace(annotatedOutputDir))
+        {
+            somPath = CaptureSetOfMarksScreenshot(annotatedOutputDir, targets);
+        }
+
+        return new DesktopObservation(fgTitle, openWindows, targets, somPath);
+    }
+
+    public string FormatObservationForAi(DesktopObservation obs)
+    {
+        StringBuilder sb = new();
+        sb.AppendLine($"Cửa sổ đang mở tiêu điểm: \"{obs.ForegroundWindowTitle}\"");
+        sb.AppendLine($"Các cửa sổ đang mở ({obs.OpenWindows.Count}): {string.Join(" | ", obs.OpenWindows.Take(12))}");
+        if (!string.IsNullOrEmpty(obs.AnnotatedScreenshotPath))
+        {
+            sb.AppendLine($"Ảnh Set-of-Marks: {obs.AnnotatedScreenshotPath}");
+        }
+
+        sb.AppendLine($"Phần tử tương tác ({obs.Elements.Count}):");
+        foreach (UiElementTarget el in obs.Elements)
+        {
+            sb.AppendLine($"  #{el.Id} [{el.ControlType}] \"{el.Name}\" @ ({el.CenterX}, {el.CenterY})");
+        }
+
+        return sb.ToString();
+    }
+
+    public (bool Ok, string Message) Click(int? elementId, int? x, int? y, string button = "left", bool doubleClick = false)
+    {
+        int targetX;
+        int targetY;
+        string desc;
+
+        if (elementId.HasValue)
+        {
+            UiElementTarget? el;
+            lock (_gate)
+            {
+                _lastElements.TryGetValue(elementId.Value, out el);
+            }
+
+            if (el is null)
+            {
+                return (false, $"Không tìm thấy phần tử #{elementId.Value}. Hãy gọi computer.observe trước.");
+            }
+
+            targetX = el.CenterX;
+            targetY = el.CenterY;
+            desc = $"#{el.Id} [{el.ControlType}] \"{el.Name}\" @ ({targetX}, {targetY})";
+        }
+        else if (x.HasValue && y.HasValue)
+        {
+            targetX = x.Value;
+            targetY = y.Value;
+            desc = $"({targetX}, {targetY})";
+        }
+        else
+        {
+            return (false, "Cần cung cấp elementId hoặc toạ độ x, y.");
+        }
+
+        SetCursorPos(targetX, targetY);
+        Thread.Sleep(25);
+
+        bool right = string.Equals(button, "right", StringComparison.OrdinalIgnoreCase);
+        uint down = right ? MouseEventFRightDown : MouseEventFLeftDown;
+        uint up = right ? MouseEventFRightUp : MouseEventFLeftUp;
+
+        int clicks = doubleClick ? 2 : 1;
+        for (int i = 0; i < clicks; i++)
+        {
+            Input[] inputs =
+            [
+                new Input { Type = InputMouse, Union = new InputUnion { Mouse = new MouseInput { DwFlags = down } } },
+                new Input { Type = InputMouse, Union = new InputUnion { Mouse = new MouseInput { DwFlags = up } } }
+            ];
+            SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>());
+            if (i + 1 < clicks)
+            {
+                Thread.Sleep(40);
+            }
+        }
+
+        return (true, $"Đã {(doubleClick ? "double-click" : "click")} {(right ? "chuột phải" : "chuột trái")} vào {desc}.");
+    }
+
+    public (bool Ok, string Message) TypeText(string text, bool pressEnter = false)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return (false, "Nội dung cần gõ đang trống.");
+        }
+
+        List<Input> inputs = new(text.Length * 2 + 2);
+        foreach (char ch in text)
+        {
+            inputs.Add(new Input
+            {
+                Type = InputKeyboard,
+                Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode } }
+            });
+            inputs.Add(new Input
+            {
+                Type = InputKeyboard,
+                Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode | KeyEventFKeyUp } }
+            });
+        }
+
+        if (pressEnter)
+        {
+            inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D } } });
+            inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D, DwFlags = KeyEventFKeyUp } } });
+        }
+
+        SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+        return (true, $"Đã gõ {text.Length} ký tự{(pressEnter ? " + Enter" : "")}.");
+    }
+
+    public (bool Ok, string Message) PressHotkey(string hotkey, int repeat = 1, int delayMs = 200)
+    {
+        if (!TryParseHotkey(hotkey, out List<ushort> vks))
+        {
+            return (false, $"Tổ hợp phím không hợp lệ: '{hotkey}'.");
+        }
+
+        int count = Math.Clamp(repeat, 1, 10);
+        int wait = Math.Clamp(delayMs, 50, 4000);
+        for (int r = 0; r < count; r++)
+        {
+            List<Input> inputs = [];
+            foreach (ushort vk in vks)
+            {
+                inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = vk } } });
+            }
+            for (int i = vks.Count - 1; i >= 0; i--)
+            {
+                inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = vks[i], DwFlags = KeyEventFKeyUp } } });
+            }
+
+            SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
+            if (r + 1 < count)
+            {
+                Thread.Sleep(wait);
+            }
+        }
+
+        return (true, $"Đã nhấn tổ hợp phím: {hotkey} ({count} lần).");
+    }
+
+    public (bool Ok, string Message) Scroll(int delta, int? x = null, int? y = null, int repeat = 1, int delayMs = 400)
+    {
+        if (x.HasValue && y.HasValue)
+        {
+            SetCursorPos(x.Value, y.Value);
+            Thread.Sleep(20);
+        }
+
+        int count = Math.Clamp(repeat, 1, 10);
+        int wait = Math.Clamp(delayMs, 50, 4000);
+        for (int r = 0; r < count; r++)
+        {
+            Input[] inputs =
+            [
+                new Input
+                {
+                    Type = InputMouse,
+                    Union = new InputUnion { Mouse = new MouseInput { DwFlags = MouseEventFWheel, MouseData = unchecked((uint)delta) } }
+                }
+            ];
+            SendInput(1, inputs, Marshal.SizeOf<Input>());
+            if (r + 1 < count)
+            {
+                Thread.Sleep(wait);
+            }
+        }
+
+        return (true, $"Đã cuộn chuột (delta={delta}, {count} lần).");
+    }
+
+    public (bool Ok, string Message) FocusWindow(string titleContains)
+    {
+        if (string.IsNullOrWhiteSpace(titleContains))
+        {
+            return (false, "Thiếu tên cửa sổ cần chuyển sang.");
+        }
+
+        nint found = 0;
+        string matchedTitle = string.Empty;
+        EnumWindows((hWnd, _) =>
+        {
+            if (!IsWindowVisible(hWnd))
+            {
+                return true;
+            }
+
+            string title = ReadWindowTitle(hWnd);
+            if (!string.IsNullOrWhiteSpace(title) && title.Contains(titleContains.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                found = hWnd;
+                matchedTitle = title;
+                return false;
+            }
+
+            return true;
+        }, 0);
+
+        if (found == 0)
+        {
+            return (false, $"Không tìm thấy cửa sổ nào chứa '{titleContains}'.");
+        }
+
+        ShowWindow(found, 9); // SW_RESTORE
+        SetForegroundWindow(found);
+        Thread.Sleep(100);
+        return (true, $"Đã chuyển tiêu điểm sang cửa sổ \"{matchedTitle}\".");
+    }
+
+    public static bool TryParseHotkey(string hotkey, out List<ushort> virtualKeys)
+    {
+        virtualKeys = [];
+        if (string.IsNullOrWhiteSpace(hotkey))
+        {
+            return false;
+        }
+
+        string[] parts = hotkey.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (string part in parts)
+        {
+            ushort? vk = part.ToUpperInvariant() switch
+            {
+                "CTRL" or "CONTROL" => 0x11,
+                "ALT" => 0x12,
+                "SHIFT" => 0x10,
+                "WIN" or "LWIN" => 0x5B,
+                "ENTER" or "RETURN" => 0x0D,
+                "ESC" or "ESCAPE" => 0x1B,
+                "TAB" => 0x09,
+                "SPACE" => 0x20,
+                "BACKSPACE" => 0x08,
+                "DELETE" or "DEL" => 0x2E,
+                "UP" => 0x26,
+                "DOWN" => 0x28,
+                "LEFT" => 0x25,
+                "RIGHT" => 0x27,
+                "HOME" => 0x24,
+                "END" => 0x23,
+                "PGUP" or "PAGEUP" => 0x21,
+                "PGDN" or "PAGEDOWN" => 0x22,
+                "F1" => 0x70, "F2" => 0x71, "F3" => 0x72, "F4" => 0x73,
+                "F5" => 0x74, "F6" => 0x75, "F7" => 0x76, "F8" => 0x77,
+                "F9" => 0x78, "F10" => 0x79, "F11" => 0x7A, "F12" => 0x7B,
+                _ when part.Length == 1 && char.IsLetterOrDigit(part[0]) => (ushort)char.ToUpperInvariant(part[0]),
+                _ => null
+            };
+
+            if (!vk.HasValue)
+            {
+                virtualKeys.Clear();
+                return false;
+            }
+
+            virtualKeys.Add(vk.Value);
+        }
+
+        return virtualKeys.Count > 0;
+    }
+
+    private static List<string> ListOpenWindowTitles()
+    {
+        List<string> titles = [];
+        EnumWindows((hWnd, _) =>
+        {
+            if (IsWindowVisible(hWnd))
+            {
+                string t = ReadWindowTitle(hWnd);
+                if (!string.IsNullOrWhiteSpace(t))
+                {
+                    titles.Add(t);
+                }
+            }
+            return true;
+        }, 0);
+        return titles;
+    }
+
+    private static string ReadWindowTitle(nint hWnd)
+    {
+        if (hWnd == 0)
+        {
+            return string.Empty;
+        }
+
+        StringBuilder sb = new(256);
+        _ = GetWindowText(hWnd, sb, sb.Capacity);
+        return sb.ToString().Trim();
+    }
+
+    private static string CaptureSetOfMarksScreenshot(string outputDir, IReadOnlyList<UiElementTarget> targets)
+    {
+        Directory.CreateDirectory(outputDir);
+        string path = Path.Combine(outputDir, $"som-{DateTime.UtcNow:yyyyMMdd-HHmmss}.png");
+        Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen?.Bounds ?? new Rectangle(0, 0, 1280, 720);
+
+        using Bitmap bmp = new(screen.Width, screen.Height);
+        using Graphics g = Graphics.FromImage(bmp);
+        g.CopyFromScreen(screen.Location, System.Drawing.Point.Empty, screen.Size);
+
+        using Pen boxPen = new(Color.FromArgb(200, 126, 83, 148), 1.5f);
+        using SolidBrush tagBrush = new(Color.FromArgb(230, 126, 83, 148));
+        using Font tagFont = new("Segoe UI", 9f, System.Drawing.FontStyle.Bold);
+
+        foreach (UiElementTarget el in targets)
+        {
+            int x = el.Bounds.X - screen.X;
+            int y = el.Bounds.Y - screen.Y;
+            g.DrawRectangle(boxPen, x, y, el.Bounds.Width, el.Bounds.Height);
+            string label = el.Id.ToString();
+            SizeF sz = g.MeasureString(label, tagFont);
+            g.FillRectangle(tagBrush, x, Math.Max(0, y - sz.Height), sz.Width + 4, sz.Height);
+            g.DrawString(label, tagFont, Brushes.White, x + 2, Math.Max(0, y - sz.Height));
+        }
+
+        bmp.Save(path, ImageFormat.Png);
+        return path;
+    }
+}

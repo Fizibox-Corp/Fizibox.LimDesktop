@@ -1,0 +1,130 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using Xunit;
+
+namespace Lim.Desktop.Updater.Tests;
+
+public sealed class UpdaterSecurityTests : IDisposable
+{
+    private readonly string _tempRoot;
+
+    public UpdaterSecurityTests()
+    {
+        _tempRoot = Path.Combine(Path.GetTempPath(), "LimDesktopUpdaterTests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempRoot);
+    }
+
+    [Fact]
+    public void SafeDirectoryGuard_BlocksTraversalAbsoluteAndReservedDeviceNames()
+    {
+        Assert.True(SafeDirectoryGuard.IsSafeRelativeEntryPath("app/Lim.Desktop.dll", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("../evil.dll", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("sub/../../evil.dll", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("C:\\Windows\\evil.dll", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("app/CON.txt", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("NUL", out _));
+        Assert.False(SafeDirectoryGuard.IsSafeRelativeEntryPath("COM1", out _));
+    }
+
+    [Fact]
+    public void DeltaUpdatePlanner_SelectsShortestDeltaChain_AndFallsBackToFull()
+    {
+        string sha = new('a', 64);
+        string catalog = $$"""
+            {
+              "latest": "0.1.2",
+              "deltas": [
+                { "from": "0.1.0", "version": "0.1.1", "file": "d1.zip", "sha256": "{{sha}}", "size": 100 },
+                { "from": "0.1.1", "version": "0.1.2", "file": "d2.zip", "sha256": "{{sha}}", "size": 120 }
+              ],
+              "full": { "version": "0.1.2", "file": "full.zip", "sha256": "{{sha}}", "size": 5000 }
+            }
+            """;
+
+        UpdatePlan deltaPlan = DeltaUpdatePlanner.PlanFromCatalogJson(catalog, "0.1.0");
+        Assert.Equal(UpdatePlanKind.DeltaChain, deltaPlan.Kind);
+        Assert.Equal(2, deltaPlan.Steps.Count);
+        Assert.Equal("d1.zip", deltaPlan.Steps[0].FileName);
+        Assert.Equal("d2.zip", deltaPlan.Steps[1].FileName);
+
+        UpdatePlan fullFallback = DeltaUpdatePlanner.PlanFromCatalogJson(catalog, "0.0.1");
+        Assert.Equal(UpdatePlanKind.FullPackage, fullFallback.Kind);
+        Assert.Single(fullFallback.Steps);
+        Assert.Equal("full.zip", fullFallback.Steps[0].FileName);
+
+        UpdatePlan upToDate = DeltaUpdatePlanner.PlanFromCatalogJson(catalog, "0.1.2");
+        Assert.Equal(UpdatePlanKind.UpToDate, upToDate.Kind);
+    }
+
+    [Fact]
+    public async Task DeltaUpdatePlanner_VerifiesSha256_AndBlocksZipSlipOnExtract()
+    {
+        string goodZip = Path.Combine(_tempRoot, "good.zip");
+        using (ZipArchive z = ZipFile.Open(goodZip, ZipArchiveMode.Create))
+        {
+            ZipArchiveEntry e = z.CreateEntry("app/hello.txt");
+            await using StreamWriter sw = new(e.Open(), Encoding.UTF8);
+            await sw.WriteAsync("lim-update-ok");
+        }
+
+        string realSha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(goodZip))).ToLowerInvariant();
+        Assert.True(await DeltaUpdatePlanner.VerifyFileSha256Async(goodZip, realSha));
+        Assert.False(await DeltaUpdatePlanner.VerifyFileSha256Async(goodZip, new string('0', 64)));
+
+        string extractDir = Path.Combine(_tempRoot, "extracted");
+        DeltaUpdatePlanner.ExtractZipSafely(goodZip, extractDir);
+        Assert.Equal("lim-update-ok", File.ReadAllText(Path.Combine(extractDir, "app", "hello.txt")));
+
+        // ZipSlip archive must be rejected
+        string evilZip = Path.Combine(_tempRoot, "evil.zip");
+        using (ZipArchive z = ZipFile.Open(evilZip, ZipArchiveMode.Create))
+        {
+            ZipArchiveEntry e = z.CreateEntry("../escape.txt");
+            await using StreamWriter sw = new(e.Open(), Encoding.UTF8);
+            await sw.WriteAsync("bad");
+        }
+
+        string evilDir = Path.Combine(_tempRoot, "evil_out");
+        Assert.Throws<InvalidDataException>(() => DeltaUpdatePlanner.ExtractZipSafely(evilZip, evilDir));
+    }
+
+    [Fact]
+    public async Task UpdateCheckerService_HandlesEmptyUrlAndValidCatalog()
+    {
+        using UpdateCheckerService emptyChecker = new();
+        UpdatePlan emptyPlan = await emptyChecker.CheckAsync("", "0.1.0");
+        Assert.Equal(UpdatePlanKind.UpToDate, emptyPlan.Kind);
+
+        string sha = new('b', 64);
+        string catalog = "{\"latest\":\"0.2.0\",\"full\":{\"version\":\"0.2.0\",\"file\":\"lim-0.2.0.zip\",\"sha256\":\"" + sha + "\",\"size\":1024}}";
+        using HttpClient http = new(new StubHttpHandler(catalog));
+        using UpdateCheckerService checker = new(http);
+        UpdatePlan plan = await checker.CheckAsync("https://updates.example.com/catalog-v2.json", "0.1.0");
+        Assert.Equal(UpdatePlanKind.FullPackage, plan.Kind);
+        Assert.Equal("0.2.0", plan.TargetVersion);
+    }
+
+    private sealed class StubHttpHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_tempRoot))
+            {
+                Directory.Delete(_tempRoot, recursive: true);
+            }
+        }
+        catch
+        {
+        }
+    }
+}

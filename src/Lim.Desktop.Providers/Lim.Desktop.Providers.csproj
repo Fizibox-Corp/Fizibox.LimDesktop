@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lim.Desktop.Providers</RootNamespace>
+    <AssemblyName>Lim.Desktop.Providers</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lim.Desktop.Core\Lim.Desktop.Core.csproj" />
+  </ItemGroup>
+</Project>

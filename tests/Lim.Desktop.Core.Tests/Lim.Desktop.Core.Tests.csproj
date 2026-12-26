@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Lim.Desktop.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lim.Desktop.Core\Lim.Desktop.Core.csproj" />
+    <ProjectReference Include="..\..\src\Lim.Desktop.Tools\Lim.Desktop.Tools.csproj" />
+    <ProjectReference Include="..\..\src\Lim.Desktop.Voice\Lim.Desktop.Voice.csproj" />
+  </ItemGroup>
+</Project>

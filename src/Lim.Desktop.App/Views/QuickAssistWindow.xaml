@@ -1,0 +1,160 @@
+<ui:FluentWindow x:Class="Lim.Desktop.App.Views.QuickAssistWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Luna · Dịch &amp; Tóm tắt nhanh"
+                 Width="720"
+                 Height="540"
+                 MinWidth="560"
+                 MinHeight="420"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen"
+                 FontFamily="{StaticResource BodyFont}"
+                 FontSize="14">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ui:TitleBar Grid.Row="0" Title="Luna · Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)">
+      <ui:TitleBar.Icon>
+        <ui:SymbolIcon Symbol="Translate24" Foreground="{StaticResource Accent}" FontSize="16" />
+      </ui:TitleBar.Icon>
+    </ui:TitleBar>
+
+    <Border Grid.Row="1"
+            Background="{StaticResource Surface}"
+            BorderBrush="{StaticResource Line}"
+            BorderThickness="0,1,0,1"
+            Padding="16">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="12" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Controls row -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+          <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+            <ComboBox x:Name="TaskCombo" Width="140" Height="32" SelectedIndex="0" Margin="0,0,8,0">
+              <ComboBoxItem Content="Dịch" Tag="translate" />
+              <ComboBoxItem Content="Tóm tắt" Tag="summarize" />
+              <ComboBoxItem Content="Phân tích" Tag="analyze" />
+            </ComboBox>
+            <ComboBox x:Name="LangCombo" Width="135" Height="32" SelectedIndex="0" Margin="0,0,8,0">
+              <ComboBoxItem Content="Tiếng Việt" Tag="Tiếng Việt" />
+              <ComboBoxItem Content="Tiếng Anh" Tag="Tiếng Anh" />
+              <ComboBoxItem Content="Tiếng Nhật" Tag="Tiếng Nhật" />
+              <ComboBoxItem Content="Tiếng Trung" Tag="Tiếng Trung" />
+              <ComboBoxItem Content="Tiếng Hàn" Tag="Tiếng Hàn" />
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <ui:Button Content="Chụp vùng"
+                       Appearance="Secondary"
+                       Icon="{ui:SymbolIcon Screenshot24}"
+                       Click="CaptureRegion_Click"
+                       Height="32"
+                       Margin="0,0,8,0" />
+            <ui:Button x:Name="RunButton"
+                       Content="Thực hiện"
+                       Appearance="Primary"
+                       Icon="{ui:SymbolIcon Sparkle24}"
+                       Click="Run_Click"
+                       Height="32" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Input Box + Optional Captured Image Preview -->
+        <DockPanel Grid.Row="1">
+          <TextBlock DockPanel.Dock="Top" Text="Nội dung gốc (tự nạp từ Clipboard hoặc ảnh chụp màn hình)" Style="{StaticResource FieldLabel}" />
+          <Border x:Name="CapturedImageBar"
+                  DockPanel.Dock="Top"
+                  Visibility="Collapsed"
+                  Background="{StaticResource AccentSoft}"
+                  CornerRadius="8"
+                  Padding="8,6"
+                  Margin="0,0,0,8">
+            <DockPanel>
+              <ui:Button DockPanel.Dock="Right"
+                         Appearance="Transparent"
+                         Icon="{ui:SymbolIcon Dismiss16}"
+                         Click="ClearImage_Click"
+                         Padding="4"
+                         ToolTip="Bỏ ảnh chụp"
+                         AutomationProperties.Name="Bỏ ảnh chụp" />
+              <Image x:Name="CapturedPreview"
+                     DockPanel.Dock="Left"
+                     MaxHeight="56"
+                     MaxWidth="110"
+                     Stretch="Uniform"
+                     Margin="0,0,10,0" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="CapturedImageTitle" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                <TextBlock Text="Sẽ gửi trực tiếp ảnh này lên AI (Vision) để đọc chữ và xử lý." FontSize="11" Foreground="{StaticResource Muted}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <ui:TextBox x:Name="InputBox"
+                      AcceptsReturn="True"
+                      TextWrapping="Wrap"
+                      VerticalScrollBarVisibility="Auto"
+                      PlaceholderText="Dán đoạn văn bản cần dịch, tóm tắt hoặc phân tích (hoặc bấm Chụp vùng để dịch trực tiếp ảnh màn hình)…" />
+        </DockPanel>
+
+        <!-- Output Box -->
+        <DockPanel Grid.Row="3">
+          <TextBlock DockPanel.Dock="Top" x:Name="StatusLabel" Text="Kết quả từ Lim" Style="{StaticResource FieldLabel}" />
+          <ui:TextBox x:Name="OutputBox"
+                      IsReadOnly="True"
+                      AcceptsReturn="True"
+                      TextWrapping="Wrap"
+                      VerticalScrollBarVisibility="Auto"
+                      Background="{StaticResource Canvas}" />
+        </DockPanel>
+      </Grid>
+    </Border>
+
+    <DockPanel Grid.Row="2" Margin="16,8">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+        <ui:Button Content="Sao chép"
+                   Appearance="Secondary"
+                   Icon="{ui:SymbolIcon Copy24}"
+                   Click="Copy_Click"
+                   Height="32"
+                   Margin="0,0,8,0" />
+        <ui:Button Content="Thay thế vào cửa sổ gốc"
+                   Appearance="Primary"
+                   Icon="{ui:SymbolIcon ArrowSwap24}"
+                   Click="ReplaceSource_Click"
+                   Height="32"
+                   Margin="0,0,8,0"
+                   ToolTip="Dán kết quả trực tiếp thay cho đoạn chữ vừa chọn ở cửa sổ trước đó" />
+        <ui:Button Content="Đọc to"
+                   Appearance="Secondary"
+                   Icon="{ui:SymbolIcon Speaker224}"
+                   Click="Speak_Click"
+                   Height="32"
+                   Margin="0,0,8,0" />
+        <ui:Button Content="Dừng đọc"
+                   Appearance="Transparent"
+                   Icon="{ui:SymbolIcon SpeakerMute24}"
+                   Click="StopSpeak_Click"
+                   Height="32" />
+      </StackPanel>
+      <ui:Button DockPanel.Dock="Right"
+                 HorizontalAlignment="Right"
+                 Content="Đóng"
+                 Appearance="Transparent"
+                 Click="Close_Click"
+                 Height="32" />
+    </DockPanel>
+  </Grid>
+</ui:FluentWindow>

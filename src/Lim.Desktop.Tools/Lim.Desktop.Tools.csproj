@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Lim.Desktop.Tools</RootNamespace>
+    <AssemblyName>Lim.Desktop.Tools</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lim.Desktop.Core\Lim.Desktop.Core.csproj" />
+  </ItemGroup>
+</Project>

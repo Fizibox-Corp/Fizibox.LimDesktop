@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Lim.Desktop.App</RootNamespace>
+    <AssemblyName>Lim.Desktop</AssemblyName>
+    <ApplicationIcon>Assets\lim-app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\lim-app.ico" />
+    <Resource Include="Assets\fizibox-logo.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\*-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lim.Desktop.Core\Lim.Desktop.Core.csproj" />
+    <ProjectReference Include="..\Lim.Desktop.Providers\Lim.Desktop.Providers.csproj" />
+    <ProjectReference Include="..\Lim.Desktop.Tools\Lim.Desktop.Tools.csproj" />
+    <ProjectReference Include="..\Lim.Desktop.Voice\Lim.Desktop.Voice.csproj" />
+    <ProjectReference Include="..\Lim.Desktop.Updater\Lim.Desktop.Updater.csproj" />
+  </ItemGroup>
+</Project>
