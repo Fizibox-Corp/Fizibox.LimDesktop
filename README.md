@@ -63,8 +63,8 @@
 
 ### Build, Test & Run
 ```bash
-git clone https://dev.azure.com/fizibox/Luna/_git/Lim.Desktop
-cd Lim.Desktop
+git clone https://github.com/Fizibox-Corp/Fizibox.LimDesktop.git
+cd Fizibox.LimDesktop
 
 dotnet restore
 dotnet build
