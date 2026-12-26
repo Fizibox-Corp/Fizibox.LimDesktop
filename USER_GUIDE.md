@@ -80,7 +80,26 @@ Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình
 
 ---
 
-## 8. Quyền công cụ cục bộ, Tự động hoá màn hình & An toàn
+## 8. Tự động hoá màn hình bằng AI (Computer Use)
+
+**Fizibox Lim Desktop** có thể quan sát giao diện các cửa sổ đang mở trên Windows và thực hiện chuỗi thao tác giúp bạn (như mở ứng dụng, chuyển cửa sổ, bấm nút, gõ văn bản tiếng Việt/Anh, nhấn tổ hợp phím hoặc cuộn trang) chỉ bằng câu lệnh tự nhiên hoặc giọng nói.
+
+### Cách sử dụng
+1. Chọn một hồ sơ AI hỗ trợ gọi công cụ (ví dụ **OpenAI-compatible**, **Azure OpenAI** hoặc **Ollama**).
+2. Nhập hoặc nói yêu cầu trực tiếp với Lim, ví dụ:
+   - *"Mở Máy tính và tính giúp mình 125 nhân 48"*
+   - *"Chuyển sang cửa sổ Notepad và gõ biên bản họp vừa rồi"*
+   - *"Cuộn trang hiện tại xuống 3 lần"*
+3. Lim sẽ tự quan sát các phần tử trên màn hình, sau đó **hiện hộp xác nhận ghi rõ thao tác sắp làm** (vị trí click, nội dung sẽ gõ, tổ hợp phím sẽ nhấn) trước khi thực hiện.
+
+### Kiểm soát & An toàn khi chạy Computer Use
+- **Luôn hỏi trước khi thao tác**: mọi thao tác nhấp chuột (`computer.click`), gõ phím (`computer.type`) và tổ hợp phím (`computer.hotkey`) đều ở mức **Hỏi xác nhận (`Ask`)** — không tự ý bấm hay gõ khi bạn chưa đồng ý.
+- **Mở ứng dụng an toàn**: lệnh mở ứng dụng chỉ cho phép các ứng dụng văn phòng/tiện ích quen thuộc (`Calculator`, `Notepad`, `Paint`, `File Explorer`, `Chrome`, `Edge`, `Word`, `Excel`…) và địa chỉ web `https://` / `http://`; không cho phép mở trình dòng lệnh hay tệp script lạ qua đường này.
+- **Dừng ngay lập tức**: khi thao tác đang chạy, thanh báo trạng thái luôn hiển thị kèm nút **Dừng ngay**; nếu bạn khoá màn hình (`Win + L`), mọi thao tác tự động dừng tức thì.
+
+---
+
+## 9. Quyền công cụ cục bộ & An toàn
 
 Vào mục **Công cụ & Bảo mật** để kiểm soát mọi quyền của Lim:
 
@@ -108,7 +127,7 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 
 ---
 
-## 9. Bảng phím tắt toàn cục
+## 10. Bảng phím tắt toàn cục
 
 | Phím tắt | Chức năng |
 | --- | --- |
@@ -119,7 +138,7 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 
 ---
 
-## 10. Câu hỏi thường gặp
+## 11. Câu hỏi thường gặp
 
 - **Dữ liệu của tôi được lưu ở đâu?**
   Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá DPAPI, nhật ký và model giọng nói offline nằm hoàn toàn trên máy của bạn tại `%LocalAppData%\LimDesktop\`.

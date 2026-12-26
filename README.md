@@ -35,7 +35,7 @@
 - **Bảo mật theo nguyên tắc Permission & Sandbox First**:
   - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello**), `Denied`.
   - **Path Sandbox** chặn truy cập thư mục hệ thống và kho chứng thực nhạy cảm.
-  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#8-quyền-công-cụ-cục-bộ-tự-động-hoá-màn-hình--an-toàn).
+  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#9-quyền-công-cụ-cục-bộ--an-toàn).
 
 ### 6. Cập nhật an toàn & Đơn thể (Single Instance)
 - **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
