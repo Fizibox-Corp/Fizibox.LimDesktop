@@ -6,6 +6,27 @@
 
 ---
 
+## Về Fizibox và Fizibox Luna
+
+**Fizibox** (Fizibox Corp) là công ty công nghệ Việt Nam xây dựng AI vận hành doanh nghiệp — *từ văn phòng đến hiện trường*:
+
+- **Fizibox.OS & Fizibox Node** — AI thị giác chạy tại chỗ trên camera IP sẵn có của nhà máy, kho, cảng: phát hiện sớm nguy cơ cháy và mất an toàn, kiểm tra chất lượng trên dây chuyền, đọc biển số, mã container và đếm hàng ở cổng kho. Không cần thay camera hay đầu ghi, vẫn chạy khi mất Internet.
+- **Fizibox Luna Copilot** — nền tảng AI điều hành doanh nghiệp: CRM B2B, báo giá và bóc tách vật tư, sản xuất & QC, kho, công việc, ticket hỗ trợ và tri thức nội bộ. Dùng thay Excel/Zalo/giấy tờ, hoặc chạy song song ERP sẵn có (SAP, Bravo, Odoo…) mà không làm bẩn dữ liệu lõi. Triển khai trên Cloud hoặc hoàn toàn tại chỗ (on-premise).
+
+**Fizibox Lim Desktop** đưa Fizibox Luna xuống máy tính của từng nhân viên: hỏi đáp trên dữ liệu và quy trình của chính tổ chức, dịch và tóm tắt ngay tại chỗ đang làm việc, phụ đề cuộc họp — mà không phải mở trình duyệt.
+
+### Vì sao bạn có thể yên tâm
+
+- **Mã nguồn công khai** theo MPL-2.0 — ai cũng đọc và kiểm tra được ứng dụng làm gì trên máy mình.
+- **Bạn chọn nơi AI chạy** — kết nối Fizibox Luna của tổ chức, dùng khoá API của nhà cung cấp bạn tin tưởng, hoặc chạy model hoàn toàn trên máy (Ollama / LM Studio). Không có máy chủ trung gian ẩn.
+- **Dữ liệu nằm trên máy bạn** — hội thoại, cấu hình và model giọng nói lưu cục bộ; khoá API, token và giọng mẫu được mã hoá bằng Windows DPAPI theo tài khoản người dùng.
+- **Con người luôn quyết định** — thao tác có rủi ro phải được bạn duyệt (hoặc xác thực Windows Hello), có nút dừng khẩn cấp, nhật ký kiểm toán cục bộ; các công cụ nhạy cảm tắt sẵn và quản trị viên có thể khoá cứng bằng GPO.
+- **Báo lỗi bảo mật có kênh riêng** — xem [Chính sách bảo mật](./SECURITY.md).
+
+Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc Fizibox.OS: liên hệ qua [fizibox.com](https://fizibox.com).
+
+---
+
 ## Tính năng chính
 
 ### 1. Kết nối AI linh hoạt (2 chế độ bình đẳng qua `IAiProvider`)
