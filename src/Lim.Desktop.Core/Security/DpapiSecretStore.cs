@@ -165,6 +165,20 @@ public sealed class DpapiSecretStore : ISecretStore
         }
     }
 
+    public string? ResetCorruptedStore()
+    {
+        lock (_gate)
+        {
+            string? backupPath = BackupCorruptedFileUnsafe();
+            if (File.Exists(_filePath))
+            {
+                File.Delete(_filePath);
+            }
+
+            return backupPath;
+        }
+    }
+
     private string? BackupCorruptedFileUnsafe()
     {
         try

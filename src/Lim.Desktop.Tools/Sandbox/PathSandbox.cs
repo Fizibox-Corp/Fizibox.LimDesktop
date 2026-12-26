@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 
 namespace Lim.Desktop.Tools.Sandbox;
 
@@ -8,13 +9,19 @@ public sealed record SandboxCheckResult(bool Allowed, string? NormalizedPath, st
 
 public sealed partial class PathSandbox
 {
+    private const uint FileNameNormalized = 0x0;
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathName(string lpszShortPath, StringBuilder lpszLongPath, uint cchBuffer);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandle(SafeFileHandle hFile, StringBuilder lpszFilePath, uint cchFilePath, uint dwFlags);
 
     private readonly List<string> _allowedRoots;
     private readonly object _gate = new();
 
     public string WorkspaceRoot { get; }
+    public bool IsEnterpriseLocked { get; private set; }
 
     public PathSandbox(string workspaceRoot, IEnumerable<string>? additionalAllowedDirectories = null)
     {
@@ -40,6 +47,7 @@ public sealed partial class PathSandbox
 
         lock (_gate)
         {
+            IsEnterpriseLocked = true;
             _allowedRoots.Clear();
             _allowedRoots.Add(WorkspaceRoot);
             foreach (string dir in allowedDirectoriesOverride)
@@ -56,6 +64,44 @@ public sealed partial class PathSandbox
         }
     }
 
+    public SandboxCheckResult ValidateOpenedFileHandle(SafeFileHandle handle)
+    {
+        if (handle is null || handle.IsInvalid)
+        {
+            return new SandboxCheckResult(false, null, "File handle không hợp lệ.");
+        }
+
+        StringBuilder sb = new(1024);
+        uint len = GetFinalPathNameByHandle(handle, sb, (uint)sb.Capacity, FileNameNormalized);
+        if (len == 0)
+        {
+            return new SandboxCheckResult(false, null, "Không thể xác minh đường dẫn thực của file handle.");
+        }
+
+        if (len >= sb.Capacity)
+        {
+            sb = new StringBuilder((int)len + 2);
+            len = GetFinalPathNameByHandle(handle, sb, (uint)sb.Capacity, FileNameNormalized);
+            if (len == 0)
+            {
+                return new SandboxCheckResult(false, null, "Không thể xác minh đường dẫn thực của file handle.");
+            }
+        }
+
+        string finalPath = sb.ToString();
+        if (finalPath.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+        {
+            return new SandboxCheckResult(false, null, "Handle trỏ tới đường dẫn mạng UNC không được phép.");
+        }
+
+        if (finalPath.StartsWith(@"\\?\", StringComparison.Ordinal))
+        {
+            finalPath = finalPath[4..];
+        }
+
+        return CheckPath(finalPath);
+    }
+
     public bool IsAllowedRoot(string normalizedPath)
     {
         string trimmed = normalizedPath.TrimEnd('\\', '/');
@@ -67,6 +113,12 @@ public sealed partial class PathSandbox
 
     public bool TryAddAllowedDirectory(string directoryPath, out string? rejectionReason)
     {
+        if (IsEnterpriseLocked)
+        {
+            rejectionReason = "Danh sách thư mục được phép đang bị khoá bởi chính sách doanh nghiệp (GPO).";
+            return false;
+        }
+
         rejectionReason = ValidateDirectoryGrant(directoryPath);
         if (rejectionReason is not null)
         {

@@ -30,7 +30,7 @@ public sealed class RegistryEnterprisePolicyReader : IEnterprisePolicyReader
                 return new EnterpriseToolPolicy();
             }
 
-            string[]? allowedDirs = key.GetValue("AllowedDirectories") as string[];
+            IReadOnlyList<string>? allowedDirs = ReadStringList(key, "AllowedDirectories");
             return new EnterpriseToolPolicy(
                 DisableAllRiskyTools: ReadBool(key, "DisableAllRiskyTools"),
                 DisableShellExec: ReadBool(key, "DisableShellExec"),
@@ -38,18 +38,37 @@ public sealed class RegistryEnterprisePolicyReader : IEnterprisePolicyReader
                 DisableSecurityRemediate: ReadBool(key, "DisableSecurityRemediate"),
                 DisableVoiceprint: ReadBool(key, "DisableVoiceprint"),
                 DisableByomMode: ReadBool(key, "DisableByomMode"),
-                AllowedDirectoriesOverride: allowedDirs is { Length: > 0 } ? allowedDirs : null);
+                AllowedDirectoriesOverride: allowedDirs is { Count: > 0 } ? allowedDirs : null);
         }
         catch
         {
-            // Fail-closed: if enterprise policy cannot be read safely, disable all risky tools.
+            // Fail-closed: if enterprise policy cannot be read safely, disable all risky tools and BYOM.
             return new EnterpriseToolPolicy(
                 DisableAllRiskyTools: true,
                 DisableShellExec: true,
                 DisableNetworkScan: true,
                 DisableSecurityRemediate: true,
-                DisableVoiceprint: true);
+                DisableVoiceprint: true,
+                DisableByomMode: true);
         }
+    }
+
+    private static IReadOnlyList<string>? ReadStringList(RegistryKey key, string valueName)
+    {
+        object? raw = key.GetValue(valueName);
+        if (raw is string[] arr)
+        {
+            List<string> list = arr.Select(s => s?.Trim() ?? string.Empty).Where(s => s.Length > 0).ToList();
+            return list.Count > 0 ? list : null;
+        }
+
+        if (raw is string single && !string.IsNullOrWhiteSpace(single))
+        {
+            List<string> list = single.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            return list.Count > 0 ? list : null;
+        }
+
+        return null;
     }
 
     private static bool ReadBool(RegistryKey key, string valueName)

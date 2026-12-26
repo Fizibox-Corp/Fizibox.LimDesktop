@@ -121,8 +121,28 @@ public partial class App : System.Windows.Application
                 ApiEndpoint = ttsEndpoint,
                 ApiModel = ttsModel,
                 ApiVoice = ttsVoice,
-                // Use dedicated TTS secret key only; never leak BYOM provider API keys to a separate TTS host
-                ApiKeyProvider = () => secretStore.Get("tts.api_key")
+                // Use dedicated TTS secret key bound to the exact TTS endpoint origin
+                ApiKeyProvider = () =>
+                {
+                    string? ep = vm.GetTtsConfig().Endpoint;
+                    string? key = secretStore.Get("tts.api_key");
+                    string? boundOrigin = secretStore.Get("tts.api_key_origin");
+                    if (string.IsNullOrWhiteSpace(ep) || string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(boundOrigin))
+                    {
+                        return null;
+                    }
+
+                    try
+                    {
+                        string currentOrigin = Lim.Desktop.Providers.Byom.ByomAiProvider.GetEndpointOrigin(
+                            Lim.Desktop.Providers.Byom.ByomAiProvider.ValidateAndNormalizeEndpoint(ep));
+                        return string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase) ? key : null;
+                    }
+                    catch
+                    {
+                        return null;
+                    }
+                }
             };
             _tts.WarmUpInBackground();
 

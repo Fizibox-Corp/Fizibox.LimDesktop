@@ -72,9 +72,11 @@ public partial class SubtitleOverlayWindow : Window
         if (_captionService.IsCapturing)
         {
             _captionService.Stop();
-            ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
         }
 
+        ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
+        ListenBtn.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x7E, 0x53, 0x94));
+        OverlayStatusText.Text = "Đã dừng nghe họp.";
         Hide();
     }
 

@@ -74,9 +74,7 @@ public sealed class LocalToolExecutor
         ["winword"] = "winword.exe",
         ["excel"] = "excel.exe",
         ["powerpoint"] = "powerpnt.exe",
-        ["powerpnt"] = "powerpnt.exe",
-        ["taskmgr"] = "taskmgr.exe",
-        ["task manager"] = "taskmgr.exe"
+        ["powerpnt"] = "powerpnt.exe"
     };
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
@@ -129,9 +127,20 @@ public sealed class LocalToolExecutor
             return new ToolExecutionResult(false, string.Empty, decision.Reason);
         }
 
+        // Pre-flight argument validation (N1, N2, N5) BEFORE confirmation/Hello
+        if (TryValidateBeforeConsent(descriptor, arguments, out string? preflightError, out bool forceAsk))
+        {
+            _audit.Record("tool", toolId, "denied", $"{preflightError} | args={auditArgs}");
+            return new ToolExecutionResult(false, string.Empty, preflightError);
+        }
+
+        ToolDecisionOutcome effectiveOutcome = forceAsk && decision.Outcome == ToolDecisionOutcome.AllowAuto
+            ? ToolDecisionOutcome.RequireConfirmation
+            : decision.Outcome;
+
         string detailedPreview = BuildDetailedPreview(descriptor, arguments);
 
-        if (decision.Outcome == ToolDecisionOutcome.RequireConfirmation)
+        if (effectiveOutcome == ToolDecisionOutcome.RequireConfirmation)
         {
             if (context.ConfirmAsync is null)
             {
@@ -146,7 +155,7 @@ public sealed class LocalToolExecutor
                 return new ToolExecutionResult(false, string.Empty, "Người dùng đã từ chối thực thi công cụ.");
             }
         }
-        else if (decision.Outcome == ToolDecisionOutcome.RequirePasskey)
+        else if (effectiveOutcome == ToolDecisionOutcome.RequirePasskey)
         {
             if (context.ConfirmAsync is not null)
             {
@@ -160,7 +169,7 @@ public sealed class LocalToolExecutor
 
             ConsentVerificationResult consent = await _consentVerifier.VerifyAsync(
                 context.OwnerHwnd,
-                $"Fizibox Lim Desktop xác thực Windows Hello cho [{descriptor.DisplayNameVi}]: {TruncateForDialog(detailedPreview, 180)}",
+                $"Fizibox Lim Desktop xác thực Windows Hello cho [{descriptor.DisplayNameVi}]:\n{detailedPreview}",
                 ct);
 
             if (!consent.Verified)
@@ -261,12 +270,20 @@ public sealed class LocalToolExecutor
         }
 
         const long maxBytes = 512 * 1024;
-        if (new FileInfo(fullPath).Length > maxBytes)
+        using FileStream fs = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        SandboxCheckResult handleCheck = _sandbox.ValidateOpenedFileHandle(fs.SafeFileHandle);
+        if (!handleCheck.Allowed)
+        {
+            return new ToolExecutionResult(false, string.Empty, handleCheck.Reason ?? "Handle tệp nằm ngoài phạm vi cho phép.");
+        }
+
+        if (fs.Length > maxBytes)
         {
             return new ToolExecutionResult(false, string.Empty, "Tệp lớn hơn 512 KB — vui lòng đọc từng phần.");
         }
 
-        return new ToolExecutionResult(true, File.ReadAllText(fullPath));
+        using StreamReader reader = new(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return new ToolExecutionResult(true, reader.ReadToEnd());
     }
 
     private ToolExecutionResult ExecuteFileWrite(JsonElement args)
@@ -775,22 +792,114 @@ public sealed class LocalToolExecutor
         return false;
     }
 
-    private static string BuildDetailedPreview(ToolDescriptor descriptor, JsonElement args)
+    private bool TryValidateBeforeConsent(ToolDescriptor descriptor, JsonElement args, out string? error, out bool forceAsk)
+    {
+        error = null;
+        forceAsk = false;
+        const int maxExecutableChars = 32_768;
+
+        switch (descriptor.Id.ToLowerInvariant())
+        {
+            case "app.launch":
+            {
+                string rawTarget = ReadString(args, "target").Trim();
+                var (allowed, resolved, reason) = ValidateAppLaunchTarget(rawTarget);
+                if (!allowed || string.IsNullOrEmpty(resolved))
+                {
+                    error = reason ?? "Mục tiêu mở ứng dụng không hợp lệ.";
+                    return true;
+                }
+
+                // URL launches always require Ask confirmation to prevent silent exfiltration (file.read + app.launch URL)
+                if (Uri.TryCreate(resolved, UriKind.Absolute, out Uri? uri) &&
+                    (uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) ||
+                     uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase)))
+                {
+                    forceAsk = true;
+                }
+
+                return false;
+            }
+
+            case "computer.click":
+            {
+                if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty("elementId", out JsonElement idEl))
+                {
+                    if (idEl.ValueKind != JsonValueKind.Number || !idEl.TryGetInt32(out int parsedId) || parsedId <= 0)
+                    {
+                        error = "Tham số elementId phải là số nguyên dương.";
+                        return true;
+                    }
+
+                    if (!_desktop.TryDescribeElement(parsedId, out _))
+                    {
+                        error = $"Không tìm thấy phần tử #{parsedId} trong lần quan sát gần nhất. Hãy gọi computer.observe trước.";
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            case "shell.exec":
+                if (ReadString(args, "command").Length > maxExecutableChars)
+                {
+                    error = $"Lệnh quá dài (> {maxExecutableChars} ký tự) nên bị từ chối để đảm bảo người dùng kiểm tra đầy đủ.";
+                    return true;
+                }
+                return false;
+
+            case "shell.python":
+                if (ReadString(args, "code").Length > maxExecutableChars)
+                {
+                    error = $"Mã Python quá dài (> {maxExecutableChars} ký tự) nên bị từ chối để đảm bảo người dùng kiểm tra đầy đủ.";
+                    return true;
+                }
+                return false;
+
+            case "computer.type":
+                if (ReadString(args, "text").Length > maxExecutableChars)
+                {
+                    error = $"Văn bản cần gõ quá dài (> {maxExecutableChars} ký tự) nên bị từ chối.";
+                    return true;
+                }
+                return false;
+
+            default:
+                return false;
+        }
+    }
+
+    private string BuildDetailedPreview(ToolDescriptor descriptor, JsonElement args)
     {
         return descriptor.Id.ToLowerInvariant() switch
         {
-            "file.write" => $"Đường dẫn: {ReadString(args, "path")}\nĐộ dài nội dung: {ReadString(args, "content").Length} ký tự",
+            "app.launch" => $"Mở liên kết/ứng dụng: {ReadString(args, "target").Trim()}",
+            "file.write" => $"Đường dẫn: {ReadString(args, "path")}\nĐộ dài nội dung: {ReadString(args, "content").Length} ký tự\n--- Nội dung ---\n{ReadString(args, "content")}",
             "file.delete" => $"Đường dẫn đưa vào Thùng rác: {ReadString(args, "path")}",
-            "shell.exec" => $"Shell: {(ReadBool(args, "powershell", false) ? "PowerShell" : "cmd")}\nLệnh: {ReadString(args, "command")}",
-            "shell.python" => $"Mã Python ({ReadString(args, "code").Length} ký tự):\n{TruncateForDialog(ReadString(args, "code"), 600)}",
+            "shell.exec" => $"Shell: {(ReadBool(args, "powershell", false) ? "PowerShell" : "cmd")}\nLệnh đầy đủ:\n{ReadString(args, "command")}",
+            "shell.python" => $"Mã Python đầy đủ ({ReadString(args, "code").Length} ký tự):\n{ReadString(args, "code")}",
             "network.scan" => $"Dải mạng quét: {(string.IsNullOrWhiteSpace(ReadString(args, "subnetPrefix")) ? "(tự động theo card mạng nội bộ)" : ReadString(args, "subnetPrefix") + ".0/24")}",
             "security.remediate" => $"Hành động bảo mật: {(string.IsNullOrWhiteSpace(ReadString(args, "action")) ? "quick_scan" : ReadString(args, "action"))}",
             "system.kill_process" => DescribeProcessForPreview(ReadInt(args, "pid", -1)),
-            "computer.click" => $"Click ({(string.IsNullOrEmpty(ReadString(args, "button")) ? "left" : ReadString(args, "button"))}{(ReadBool(args, "doubleClick", false) ? ", double" : "")}) vào {(args.TryGetProperty("elementId", out JsonElement e) ? $"#{e.GetRawText()}" : $"({ReadInt(args, "x", 0)}, {ReadInt(args, "y", 0)})")}",
-            "computer.type" => $"Gõ văn bản{(ReadBool(args, "pressEnter", false) ? " (+ Enter)" : "")}: {TruncateForDialog(ReadString(args, "text"), 400)}",
+            "computer.click" => DescribeClickTargetForPreview(args),
+            "computer.type" => $"Gõ văn bản đầy đủ{(ReadBool(args, "pressEnter", false) ? " (+ Enter)" : "")}:\n{ReadString(args, "text")}",
             "computer.hotkey" => $"Tổ hợp phím: {ReadString(args, "keys")} (lặp {Math.Clamp(ReadInt(args, "repeat", 1), 1, 10)} lần)",
-            _ => BuildParsedKeyValueSummary(args, maxLen: 600)
+            _ => BuildParsedKeyValueSummary(args)
         };
+    }
+
+    private string DescribeClickTargetForPreview(JsonElement args)
+    {
+        string btn = string.IsNullOrEmpty(ReadString(args, "button")) ? "left" : ReadString(args, "button");
+        string dbl = ReadBool(args, "doubleClick", false) ? ", double" : string.Empty;
+        if (args.TryGetProperty("elementId", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out int id) &&
+            _desktop.TryDescribeElement(id, out string resolvedDesc))
+        {
+            return $"Click ({btn}{dbl}) vào {resolvedDesc}";
+        }
+
+        return $"Click ({btn}{dbl}) tại toạ độ ({ReadInt(args, "x", 0)}, {ReadInt(args, "y", 0)})";
     }
 
     private static string DescribeProcessForPreview(int pid)
@@ -822,17 +931,39 @@ public sealed class LocalToolExecutor
         foreach (JsonProperty prop in args.EnumerateObject())
         {
             string lower = prop.Name.ToLowerInvariant();
-            bool isSecret = lower.Contains("token") || lower.Contains("key") || lower.Contains("secret") || lower.Contains("password");
-            string val = isSecret
-                ? "***"
-                : TruncateForDialog(prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText(), 120);
-            parts.Add($"{prop.Name}={val}");
+            bool isSecretField = lower is "apikey" or "api_key" or "token" or "access_token" or "refresh_token" or "secret" or "password" or "authorization"
+                || lower.EndsWith("_token", StringComparison.Ordinal)
+                || lower.EndsWith("_secret", StringComparison.Ordinal)
+                || lower.EndsWith("_key", StringComparison.Ordinal)
+                || lower.EndsWith("password", StringComparison.Ordinal);
+
+            string rawVal = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText();
+            string safeVal = isSecretField ? "***" : RedactInlineSecrets(TruncateForAudit(rawVal, 1000));
+            parts.Add($"{prop.Name}={safeVal}");
         }
 
         return parts.Count == 0 ? "{}" : string.Join(", ", parts);
     }
 
-    private static string BuildParsedKeyValueSummary(JsonElement args, int maxLen)
+    private static string RedactInlineSecrets(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+
+        string s = System.Text.RegularExpressions.Regex.Replace(
+            text,
+            @"(?i)\b(Bearer|DPoP)\s+[A-Za-z0-9._~+/-]+=*",
+            "$1 ***");
+        s = System.Text.RegularExpressions.Regex.Replace(
+            s,
+            @"\b(sk|fpt-sk|ghp|gho|AIza)[A-Za-z0-9_-]{12,}\b",
+            "$1***");
+        return s;
+    }
+
+    private static string BuildParsedKeyValueSummary(JsonElement args)
     {
         if (args.ValueKind != JsonValueKind.Object)
         {
@@ -843,10 +974,10 @@ public sealed class LocalToolExecutor
         foreach (JsonProperty prop in args.EnumerateObject())
         {
             string val = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText();
-            sb.AppendLine($"{prop.Name}: {TruncateForDialog(val, 240)}");
+            sb.AppendLine($"{prop.Name}: {val}");
         }
 
-        return TruncateForDialog(sb.ToString().TrimEnd(), maxLen);
+        return sb.ToString().TrimEnd();
     }
 
     private static string ExtractExitCodeTag(string output)
@@ -860,6 +991,6 @@ public sealed class LocalToolExecutor
         return end > 0 ? " " + output[..(end + 1)] : string.Empty;
     }
 
-    private static string TruncateForDialog(string value, int maxLen) =>
+    private static string TruncateForAudit(string value, int maxLen) =>
         value.Length > maxLen ? value[..maxLen] + "…" : value;
 }

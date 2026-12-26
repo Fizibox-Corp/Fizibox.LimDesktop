@@ -98,8 +98,21 @@ public sealed class UpdaterSecurityTests : IDisposable
 
         string sha = new('b', 64);
         string catalog = "{\"latest\":\"0.2.0\",\"full\":{\"version\":\"0.2.0\",\"file\":\"lim-0.2.0.zip\",\"sha256\":\"" + sha + "\",\"size\":1024}}";
-        using HttpClient http = new(new StubHttpHandler(catalog));
-        using UpdateCheckerService checker = new(http);
+
+        // Unsigned catalog must be rejected by default pinned-key checker
+        using (HttpClient unsignedHttp = new(new StubHttpHandler(catalog, null)))
+        using (UpdateCheckerService unsignedChecker = new(unsignedHttp))
+        {
+            UpdatePlan unsignedPlan = await unsignedChecker.CheckAsync("https://updates.example.com/catalog-v2.json", "0.1.0");
+            Assert.Equal(UpdatePlanKind.InvalidCatalog, unsignedPlan.Kind);
+        }
+
+        // Signed catalog with matching pinned P-256 key succeeds
+        using System.Security.Cryptography.ECDsa ecdsa = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        string pubPem = ecdsa.ExportSubjectPublicKeyInfoPem();
+        string sig = Convert.ToBase64String(ecdsa.SignData(Encoding.UTF8.GetBytes(catalog), System.Security.Cryptography.HashAlgorithmName.SHA256));
+        using HttpClient http = new(new StubHttpHandler(catalog, sig));
+        using UpdateCheckerService checker = new(http, pubPem);
         UpdatePlan plan = await checker.CheckAsync("https://updates.example.com/catalog-v2.json", "0.1.0");
         Assert.Equal(UpdatePlanKind.FullPackage, plan.Kind);
         Assert.Equal("0.2.0", plan.TargetVersion);
@@ -130,13 +143,20 @@ public sealed class UpdaterSecurityTests : IDisposable
         Assert.False(UpdateCheckerService.VerifyCatalogSignature(payload + " ", sig, pubPem));
     }
 
-    private sealed class StubHttpHandler(string json) : HttpMessageHandler
+    private sealed class StubHttpHandler(string json, string? signatureHeader) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            HttpResponseMessage resp = new(System.Net.HttpStatusCode.OK)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
-            });
+            };
+            if (!string.IsNullOrEmpty(signatureHeader))
+            {
+                resp.Headers.TryAddWithoutValidation(UpdateCheckerService.SignatureHeaderName, signatureHeader);
+            }
+            return Task.FromResult(resp);
+        }
     }
 
     public void Dispose()

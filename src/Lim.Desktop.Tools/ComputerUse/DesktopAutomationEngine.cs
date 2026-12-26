@@ -196,6 +196,21 @@ public sealed class DesktopAutomationEngine
         return sb.ToString();
     }
 
+    public bool TryDescribeElement(int elementId, out string description)
+    {
+        lock (_gate)
+        {
+            if (_lastElements.TryGetValue(elementId, out UiElementTarget? el))
+            {
+                description = $"#{el.Id} [{el.ControlType}] \"{el.Name}\" @ ({el.CenterX}, {el.CenterY})";
+                return true;
+            }
+        }
+
+        description = string.Empty;
+        return false;
+    }
+
     public (bool Ok, string Message) Click(int? elementId, int? x, int? y, string button = "left", bool doubleClick = false)
     {
         int targetX;

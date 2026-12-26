@@ -23,11 +23,11 @@ public sealed class VoiceAndProductivityTests : IDisposable
         Assert.True(hit.Matched);
         Assert.Equal("mo bao cao thang", hit.RemainderCommand);
 
-        // Phonetic variants commonly produced by vosk-model-small-vn-0.4 for "lim ơi"
-        Assert.True(detector.Match("linh ơi hôm nay trời đẹp").Matched);
+        // Tightened phonetic variants (common unrelated names like "linh ơi", "lâm ơi" must NOT trigger wake-word)
+        Assert.False(detector.Match("linh ơi hôm nay trời đẹp").Matched);
         Assert.True(detector.Match("liêm ơi").Matched);
-        Assert.True(detector.Match("lâm ơi kiểm tra hệ thống").Matched);
-        Assert.True(detector.Match("lý mời đi lại giọng nói của tôi").Matched);
+        Assert.False(detector.Match("lâm ơi kiểm tra hệ thống").Matched);
+        Assert.True(detector.Match("alo lim mở lịch họp").Matched);
 
         WakeWordMatch miss = detector.Match("Hôm nay trời đẹp quá");
         Assert.False(miss.Matched);

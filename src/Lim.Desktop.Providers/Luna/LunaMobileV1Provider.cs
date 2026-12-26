@@ -17,8 +17,10 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
     private const string RefreshTokenKey = "luna.refresh_token";
     private const string AccessExpiresAtKey = "luna.access_expires_at";
     private const string TokenOriginKey = "luna.token_origin";
+    private const string TokenTypeKey = "luna.token_type";
     private const string DpopPrivateKeySecret = "luna.dpop_private_key";
-    private static readonly TimeSpan SseIdleTimeout = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan SseFirstChunkTimeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan SseInterChunkTimeout = TimeSpan.FromSeconds(45);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -53,7 +55,8 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
             }
 
             string? boundOrigin = _secrets.Get(TokenOriginKey);
-            if (!string.IsNullOrWhiteSpace(boundOrigin) &&
+            // Treat legacy sessions without a recorded origin as mismatched and clear them
+            if (string.IsNullOrWhiteSpace(boundOrigin) ||
                 !string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
             {
                 ClearSession();
@@ -180,7 +183,19 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
             using HttpResponseMessage resp = await _http.SendAsync(req, ct);
             if (resp.StatusCode == HttpStatusCode.Unauthorized)
             {
+                LunaApiException problem = await ReadProblemExceptionAsync(resp, ct);
+                if (!string.IsNullOrWhiteSpace(problem.ErrorCode) &&
+                    problem.ErrorCode.StartsWith("dpop_", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Clock skew or DPoP mismatch — preserve session and prompt user to check system clock
+                    throw new LunaApiException(
+                        401,
+                        problem.ErrorCode,
+                        $"Xác thực DPoP bị từ chối ({problem.ErrorCode}). Vui lòng kiểm tra đồng hồ ngày/giờ trên Windows có bị lệch không.");
+                }
+
                 ClearSession();
+                throw problem;
             }
 
             LunaAuthSession session = await ReadJsonOrThrowAsync<LunaAuthSession>(resp, ct);
@@ -320,13 +335,16 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
         string? currentEvent = null;
         StringBuilder dataBuilder = new();
 
+        bool receivedAnyLine = false;
         while (!ct.IsCancellationRequested)
         {
-            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
+            TimeSpan timeout = receivedAnyLine ? SseInterChunkTimeout : SseFirstChunkTimeout;
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, timeout, ct);
             if (line is null)
             {
                 break;
             }
+            receivedAnyLine = true;
 
             if (line.StartsWith(':'))
             {
@@ -456,12 +474,14 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
     {
         string normalized = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
         string origin = GetOrigin(normalized);
+        string scheme = string.Equals(session.TokenType, "Bearer", StringComparison.OrdinalIgnoreCase) ? "Bearer" : "DPoP";
         _secrets.SetMany(new Dictionary<string, string?>
         {
             [AccessTokenKey] = session.AccessToken,
             [RefreshTokenKey] = session.RefreshToken,
             [AccessExpiresAtKey] = DateTimeOffset.UtcNow.AddSeconds(session.AccessExpiresIn).ToString("O"),
-            [TokenOriginKey] = origin
+            [TokenOriginKey] = origin,
+            [TokenTypeKey] = scheme
         });
     }
 
@@ -472,7 +492,8 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
             [AccessTokenKey] = null,
             [RefreshTokenKey] = null,
             [AccessExpiresAtKey] = null,
-            [TokenOriginKey] = null
+            [TokenOriginKey] = null,
+            [TokenTypeKey] = null
         });
     }
 
@@ -481,7 +502,7 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
         string normalized = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
         string currentOrigin = GetOrigin(normalized);
         string? boundOrigin = _secrets.Get(TokenOriginKey);
-        if (!string.IsNullOrWhiteSpace(boundOrigin) &&
+        if (string.IsNullOrWhiteSpace(boundOrigin) ||
             !string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
         {
             ClearSession();
@@ -522,7 +543,10 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
 
         if (includeAuth && !string.IsNullOrWhiteSpace(bearer))
         {
-            req.Headers.Authorization = new AuthenticationHeaderValue("DPoP", bearer);
+            string scheme = string.Equals(_secrets.Get(TokenTypeKey), "Bearer", StringComparison.OrdinalIgnoreCase)
+                ? "Bearer"
+                : "DPoP";
+            req.Headers.Authorization = new AuthenticationHeaderValue(scheme, bearer);
         }
 
         if (body is not null)

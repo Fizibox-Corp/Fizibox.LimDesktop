@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using SherpaOnnx;
@@ -10,6 +11,15 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
     private readonly VoiceModelManager _models;
     private readonly object _gate = new();
+    private readonly Channel<(long Gen, string Speaker, float[] Samples)> _decodeChannel =
+        Channel.CreateBounded<(long, string, float[])>(new BoundedChannelOptions(32)
+        {
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true,
+            SingleWriter = false
+        });
+    private readonly CancellationTokenSource _workerCts = new();
+    private readonly Task _decodeWorker;
 
     private WasapiLoopbackCapture? _loopback;
     private WaveInEvent? _mic;
@@ -17,6 +27,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
     private VoiceActivityDetector? _loopbackVad;
     private VoiceActivityDetector? _micVad;
     private DateTimeOffset _lastLoopbackVoiceAt = DateTimeOffset.MinValue;
+    private long _generation;
     private bool _disposed;
 
     public bool IsCapturing { get; private set; }
@@ -27,6 +38,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
     public LiveMeetingCaptionService(VoiceModelManager? models = null)
     {
         _models = models ?? new VoiceModelManager();
+        _decodeWorker = Task.Run(() => DecodeLoopAsync(_workerCts.Token));
     }
 
     public void Start()
@@ -46,6 +58,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
             EnsureModelsLoadedUnsafe();
             _loopbackVad!.Clear();
             _micVad!.Clear();
+            Interlocked.Increment(ref _generation);
 
             _loopback = new WasapiLoopbackCapture();
             _loopback.DataAvailable += OnLoopbackData;
@@ -87,6 +100,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
             }
 
             IsCapturing = false;
+            Interlocked.Increment(ref _generation);
             loopback = _loopback;
             _loopback = null;
             mic = _mic;
@@ -204,31 +218,53 @@ public sealed class LiveMeetingCaptionService : IDisposable
             return;
         }
 
-        // Offload STT decode off the audio capture thread so Stop() never blocks on decoding
-        _ = Task.Run(() =>
+        long gen = Interlocked.Read(ref _generation);
+        foreach (float[] seg in segments)
         {
-            foreach (float[] seg in segments)
-            {
-                string text;
-                lock (_gate)
-                {
-                    if (_recognizer is null || !IsCapturing)
-                    {
-                        return;
-                    }
+            _decodeChannel.Writer.TryWrite((gen, speakerLabel, seg));
+        }
+    }
 
-                    using OfflineStream stream = _recognizer.CreateStream();
-                    stream.AcceptWaveform(TargetSampleRate, seg);
-                    _recognizer.Decode(stream);
+    private async Task DecodeLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            await foreach ((long gen, string speaker, float[] samples) in _decodeChannel.Reader.ReadAllAsync(ct))
+            {
+                if (gen != Interlocked.Read(ref _generation) || !IsCapturing)
+                {
+                    continue;
+                }
+
+                OfflineRecognizer? rec = _recognizer;
+                if (rec is null)
+                {
+                    continue;
+                }
+
+                string text;
+                try
+                {
+                    using OfflineStream stream = rec.CreateStream();
+                    stream.AcceptWaveform(TargetSampleRate, samples);
+                    rec.Decode(stream);
                     text = stream.Result.Text?.Trim() ?? string.Empty;
                 }
-
-                if (!string.IsNullOrWhiteSpace(text))
+                catch
                 {
-                    SegmentTranscribed?.Invoke(speakerLabel, text);
+                    continue;
+                }
+
+                // Re-check generation after decode so captions arriving after Stop() are never emitted
+                if (gen == Interlocked.Read(ref _generation) && IsCapturing && !string.IsNullOrWhiteSpace(text))
+                {
+                    SegmentTranscribed?.Invoke(speaker, text);
                 }
             }
-        });
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     public static float[] ConvertToMono16k(byte[] buffer, int bytesRecorded, WaveFormat sourceFormat)
@@ -318,6 +354,16 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
         _disposed = true;
         Stop();
+        _decodeChannel.Writer.TryComplete();
+        _workerCts.Cancel();
+        try
+        {
+            _decodeWorker.Wait(TimeSpan.FromSeconds(2));
+        }
+        catch
+        {
+        }
+        _workerCts.Dispose();
         lock (_gate)
         {
             _loopbackVad?.Dispose();

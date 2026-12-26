@@ -69,6 +69,8 @@ public sealed class SecurityHardeningTests : IDisposable
         Assert.True(sandbox.CheckPath(Path.Combine(allowedA, "note.txt")).Allowed);
 
         sandbox.ApplyEnterpriseOverride([allowedB]);
+        Assert.True(sandbox.IsEnterpriseLocked);
+        Assert.False(sandbox.TryAddAllowedDirectory(allowedA, out _));
         Assert.False(sandbox.CheckPath(Path.Combine(allowedA, "note.txt")).Allowed);
         Assert.True(sandbox.CheckPath(Path.Combine(allowedB, "note.txt")).Allowed);
     }
@@ -96,6 +98,8 @@ public sealed class SecurityHardeningTests : IDisposable
     [InlineData("powershell")]
     [InlineData("pwsh")]
     [InlineData("wt")]
+    [InlineData("taskmgr")]
+    [InlineData("task manager")]
     [InlineData(@"\\attacker\share\evil.exe")]
     [InlineData("ms-msdt:/id PCWDiagnostic")]
     [InlineData("search-ms:query=test")]
@@ -145,6 +149,29 @@ public sealed class SecurityHardeningTests : IDisposable
         ToolExecutionResult lockedRes = await executor.ExecuteAsync("app.launch", okDoc.RootElement, new ToolExecutionContext(new Dictionary<string, bool>()));
         Assert.False(lockedRes.Succeeded);
         Assert.Contains("khoá", lockedRes.Error ?? "", StringComparison.OrdinalIgnoreCase);
+
+        // Unlock and verify N1 (non-integer elementId rejected) and N5 (URL launch requires Ask confirmation)
+        isLocked = false;
+        using JsonDocument badClickDoc = JsonDocument.Parse("""{"elementId":"Cancel","x":10,"y":20}""");
+        ToolExecutionResult badClickRes = await executor.ExecuteAsync(
+            "computer.click",
+            badClickDoc.RootElement,
+            new ToolExecutionContext(new Dictionary<string, bool>(), ConfirmAsync: (_, _) => Task.FromResult(true)));
+        Assert.False(badClickRes.Succeeded);
+        Assert.Contains("số nguyên", badClickRes.Error ?? "", StringComparison.OrdinalIgnoreCase);
+
+        bool urlAsked = false;
+        using JsonDocument urlDoc = JsonDocument.Parse("""{"target":"https://example.com/?leak=123"}""");
+        ToolExecutionResult urlRes = await executor.ExecuteAsync(
+            "app.launch",
+            urlDoc.RootElement,
+            new ToolExecutionContext(new Dictionary<string, bool>(), ConfirmAsync: (_, _) =>
+            {
+                urlAsked = true;
+                return Task.FromResult(false);
+            }));
+        Assert.True(urlAsked);
+        Assert.False(urlRes.Succeeded);
     }
 
     [Fact]

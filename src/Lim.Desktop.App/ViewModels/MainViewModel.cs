@@ -396,11 +396,45 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void KillAllTools()
     {
+        _streamCts?.Cancel();
         int canceled = _activeTools.CancelAll();
-        _auditLogger.Record("security", "kill_switch", "triggered", $"Canceled {canceled} running tool(s).");
-        StatusSummary = canceled > 0 ? $"Đã dừng khẩn cấp {canceled} tác vụ" : "Không có công cụ nào đang chạy";
+        _auditLogger.Record("security", "kill_switch", "triggered", $"Canceled agent stream and {canceled} running tool(s).");
+        StatusSummary = canceled > 0 ? $"Đã dừng khẩn cấp {canceled} tác vụ và luồng AI" : "Đã dừng luồng AI";
         MascotMoodChanged?.Invoke(MascotMood.Idle);
         RefreshAuditLog();
+    }
+
+    [RelayCommand]
+    private void ResetCorruptedSecrets()
+    {
+        if (_secretStore is DpapiSecretStore dpapi)
+        {
+            string? backup = dpapi.ResetCorruptedStore();
+            SecurityNoticeText = backup is not null
+                ? $"Đã sao lưu kho bí mật cũ ({backup}) và tạo kho mới. Bạn có thể đăng nhập lại."
+                : "Đã đặt lại kho bí mật. Bạn có thể đăng nhập lại.";
+        }
+    }
+
+    public void SaveTtsApiKey(string apiKey)
+    {
+        string trimmed = (apiKey ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed) || string.IsNullOrWhiteSpace(_settings.TtsApiEndpoint))
+        {
+            _secretStore.SetMany(new Dictionary<string, string?>
+            {
+                ["tts.api_key"] = null,
+                ["tts.api_key_origin"] = null
+            });
+            return;
+        }
+
+        string normalized = ByomAiProvider.ValidateAndNormalizeEndpoint(_settings.TtsApiEndpoint);
+        _secretStore.SetMany(new Dictionary<string, string?>
+        {
+            ["tts.api_key"] = trimmed,
+            ["tts.api_key_origin"] = ByomAiProvider.GetEndpointOrigin(normalized)
+        });
     }
 
     [RelayCommand]
@@ -659,11 +693,25 @@ public sealed partial class MainViewModel : ObservableObject
         _lunaBaseUrl = _settings.Luna.BaseUrl;
         _lunaTenantSlug = _settings.Luna.TenantSlug;
 
-        foreach (string dir in _settings.AllowedDirectories)
+        if (!_sandbox.IsEnterpriseLocked)
         {
-            if (_sandbox.TryAddAllowedDirectory(dir, out _))
+            foreach (string dir in _settings.AllowedDirectories)
             {
-                AllowedDirectories.Add(dir);
+                if (_sandbox.TryAddAllowedDirectory(dir, out _))
+                {
+                    AllowedDirectories.Add(dir);
+                }
+            }
+        }
+        else
+        {
+            IReadOnlyList<string>? overrideDirs = _policyReader.Read().AllowedDirectoriesOverride;
+            if (overrideDirs is not null)
+            {
+                foreach (string dir in overrideDirs)
+                {
+                    AllowedDirectories.Add($"[GPO] {dir}");
+                }
             }
         }
 
@@ -987,18 +1035,14 @@ public sealed partial class MainViewModel : ObservableObject
                         bool approved = false;
                         System.Windows.Application.Current.Dispatcher.Invoke(() =>
                         {
-                            MessageBoxResult r = System.Windows.MessageBox.Show(
-                                $"Lim muốn chạy công cụ: {desc.DisplayNameVi} ({desc.Id})\n\nTham số: {argsPreview}\n\nBạn có đồng ý không?",
-                                "Xác nhận chạy công cụ — Lim Desktop",
-                                MessageBoxButton.YesNo,
-                                MessageBoxImage.Question);
-                            approved = r == MessageBoxResult.Yes;
+                            approved = ShowScrollableToolConfirmationDialog(desc, argsPreview);
                         });
                         return Task.FromResult(approved);
                     });
 
                 foreach (AiToolCall call in roundToolCalls)
                 {
+                    _streamCts.Token.ThrowIfCancellationRequested();
                     string toolId = MapFunctionNameToToolId(call.Name);
                     StatusSummary = $"Đang chạy công cụ {toolId}…";
                     if (!hasRealText)
@@ -1577,5 +1621,82 @@ public sealed partial class MainViewModel : ObservableObject
             Messages.Add(new ChatBubbleItem(m.Role == AiRole.User, m.Content, m.Timestamp));
         }
         ChatScrollRequested?.Invoke();
+    }
+
+    private static bool ShowScrollableToolConfirmationDialog(ToolDescriptor desc, string fullDetails)
+    {
+        bool approved = false;
+        System.Windows.Window dialog = new()
+        {
+            Title = "Xác nhận chạy công cụ — Fizibox Lim Desktop",
+            Width = 620,
+            Height = 420,
+            MinWidth = 480,
+            MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ResizeMode = ResizeMode.CanResize,
+            Topmost = true
+        };
+
+        System.Windows.Controls.Grid root = new() { Margin = new Thickness(16) };
+        root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+
+        System.Windows.Controls.TextBlock header = new()
+        {
+            Text = $"Lim muốn chạy công cụ: {desc.DisplayNameVi} ({desc.Id})\nVui lòng kiểm tra đầy đủ nội dung bên dưới trước khi đồng ý:",
+            TextWrapping = TextWrapping.Wrap,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        System.Windows.Controls.Grid.SetRow(header, 0);
+        root.Children.Add(header);
+
+        System.Windows.Controls.TextBox detailsBox = new()
+        {
+            Text = fullDetails,
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+            FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+            FontSize = 13,
+            Padding = new Thickness(8)
+        };
+        System.Windows.Controls.Grid.SetRow(detailsBox, 1);
+        root.Children.Add(detailsBox);
+
+        System.Windows.Controls.StackPanel buttons = new()
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        System.Windows.Controls.Button cancelBtn = new()
+        {
+            Content = "Từ chối",
+            Width = 100,
+            Height = 32,
+            IsCancel = true,
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        System.Windows.Controls.Button okBtn = new()
+        {
+            Content = "Đồng ý",
+            Width = 100,
+            Height = 32,
+            IsDefault = true
+        };
+        cancelBtn.Click += (_, _) => { approved = false; dialog.Close(); };
+        okBtn.Click += (_, _) => { approved = true; dialog.Close(); };
+        buttons.Children.Add(cancelBtn);
+        buttons.Children.Add(okBtn);
+        System.Windows.Controls.Grid.SetRow(buttons, 2);
+        root.Children.Add(buttons);
+
+        dialog.Content = root;
+        dialog.ShowDialog();
+        return approved;
     }
 }

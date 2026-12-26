@@ -9,11 +9,9 @@ public sealed class WakeWordDetector
 {
     private static readonly string[] DefaultLimVariants =
     [
-        "lim oi", "linh oi", "liem oi", "lam oi", "lien oi",
-        "min oi", "nim oi", "len oi", "im oi", "dim oi", "rim oi",
-        "lim hoi", "linh hoi", "liem hoi", "lam hoi", "min hoi",
-        "ly moi", "li moi", "lim moi", "linh moi", "liem moi", "le moi", "min moi",
-        "lim o", "linh o", "liem o", "alo lim", "a lo lim"
+        "lim oi", "liem oi", "lim hoi", "liem hoi",
+        "lim moi", "liem moi", "lim o", "liem o",
+        "alo lim", "a lo lim", "hey lim"
     ];
 
     private string _wakePhrase;

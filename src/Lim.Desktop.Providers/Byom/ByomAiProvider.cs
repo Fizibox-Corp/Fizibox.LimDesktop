@@ -16,7 +16,8 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
     };
 
-    private static readonly TimeSpan SseIdleTimeout = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan SseFirstChunkTimeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan SseInterChunkTimeout = TimeSpan.FromSeconds(45);
 
     private readonly ByomProfile _profile;
     private readonly ISecretStore _secrets;
@@ -86,7 +87,7 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         {
             try
             {
-                string url = _profile.Endpoint.TrimEnd('/') + "/models";
+                string url = ValidateAndNormalizeEndpoint(_profile.Endpoint) + "/models";
                 using HttpRequestMessage req = new(HttpMethod.Get, url);
                 AttachOpenAiAuth(req);
                 using HttpResponseMessage resp = await _http.SendAsync(req, ct);
@@ -190,16 +191,19 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
 
         Dictionary<int, (string Id, string Name, StringBuilder Args)> pendingToolCalls = new();
         bool sawDone = false;
+        bool receivedAnyLine = false;
         string? finishReason = null;
 
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
+            TimeSpan timeout = receivedAnyLine ? SseInterChunkTimeout : SseFirstChunkTimeout;
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, timeout, ct);
             if (line is null)
             {
                 break;
             }
+            receivedAnyLine = true;
 
             if (!line.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
@@ -310,14 +314,17 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         await using Stream stream = await resp.Content.ReadAsStreamAsync(ct);
         using StreamReader reader = new(stream, Encoding.UTF8);
 
+        bool receivedAnyAnthropic = false;
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
+            TimeSpan timeout = receivedAnyAnthropic ? SseInterChunkTimeout : SseFirstChunkTimeout;
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, timeout, ct);
             if (line is null)
             {
                 break;
             }
+            receivedAnyAnthropic = true;
 
             if (!line.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
@@ -382,14 +389,17 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         await using Stream stream = await resp.Content.ReadAsStreamAsync(ct);
         using StreamReader reader = new(stream, Encoding.UTF8);
 
+        bool receivedAnyGemini = false;
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
+            TimeSpan timeout = receivedAnyGemini ? SseInterChunkTimeout : SseFirstChunkTimeout;
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, timeout, ct);
             if (line is null)
             {
                 break;
             }
+            receivedAnyGemini = true;
 
             if (!line.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
@@ -519,14 +529,13 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             return null;
         }
 
+        string currentOrigin = GetEndpointOrigin(ValidateAndNormalizeEndpoint(_profile.Endpoint));
         string? boundOrigin = _secrets.Get(ApiKeyOriginSecretName(_profile.Id));
-        if (!string.IsNullOrWhiteSpace(boundOrigin))
+        // Require explicit origin binding so legacy/unbound keys cannot be sent to a different host
+        if (string.IsNullOrWhiteSpace(boundOrigin) ||
+            !string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
         {
-            string currentOrigin = GetEndpointOrigin(ValidateAndNormalizeEndpoint(_profile.Endpoint));
-            if (!string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
+            return null;
         }
 
         return key;

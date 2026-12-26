@@ -28,7 +28,7 @@ public sealed class ProviderContractTests
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent("""
-                        {"accessToken":"jwt-abc","accessExpiresIn":1800,"refreshToken":"ref-xyz","refreshExpiresAt":"2027-01-25T00:00:00Z","tokenType":"Bearer"}
+                        {"accessToken":"jwt-abc","accessExpiresIn":1800,"refreshToken":"ref-xyz","refreshExpiresAt":"2027-01-25T00:00:00Z","tokenType":"DPoP"}
                         """, Encoding.UTF8, "application/json")
                 };
             }
@@ -101,6 +101,7 @@ public sealed class ProviderContractTests
     {
         InMemorySecretStore secrets = new();
         secrets.Set(ByomAiProvider.ApiKeySecretName("p-gem"), "gem-secret-key");
+        secrets.Set(ByomAiProvider.ApiKeyOriginSecretName("p-gem"), "https://generativelanguage.googleapis.com");
 
         HttpRequestMessage? geminiReq = null;
         string? geminiBody = null;
@@ -183,6 +184,7 @@ public sealed class ProviderContractTests
         InMemorySecretStore secrets = new();
         secrets.Set("luna.access_token", "jwt-valid");
         secrets.Set("luna.access_expires_at", DateTimeOffset.UtcNow.AddMinutes(20).ToString("O"));
+        secrets.Set("luna.token_origin", "https://luna.example.com");
 
         FakeHandler handler = new(req =>
         {
@@ -218,6 +220,8 @@ public sealed class ProviderContractTests
     {
         InMemorySecretStore secrets = new();
         secrets.Set(ByomAiProvider.ApiKeySecretName("p-openai"), "sk-test");
+        secrets.Set(ByomAiProvider.ApiKeyOriginSecretName("p-openai"), "https://api.openai.com");
+        secrets.Set(ByomAiProvider.ApiKeyOriginSecretName("p-claude"), "https://api.anthropic.com");
         secrets.Set(ByomAiProvider.ApiKeySecretName("p-claude"), "sk-ant-test");
 
         FakeHandler handler = new(req =>
