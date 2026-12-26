@@ -63,98 +63,109 @@ public partial class App : System.Windows.Application
         _wakeLoopCts = new CancellationTokenSource();
         StartWakeListener(_wakeLoopCts.Token);
 
-        // Fizibox Design System v3.1 Section 5.2: apply Luna brand purple accent app-wide once
-        ApplicationThemeManager.Apply(ApplicationTheme.Light);
-        ApplicationAccentColorManager.Apply(MediaColor.FromRgb(0x7E, 0x53, 0x94), ApplicationTheme.Light);
-
-        AppSettingsStore settingsStore = new();
-        DpapiSecretStore secretStore = new();
-        SqliteConversationStore conversationStore = new();
-        JsonlAuditLogger auditLogger = new();
-        DispatcherUnhandledException += (_, args) =>
+        try
         {
-            auditLogger.Record("app", "ui.unhandled_exception", "error", args.Exception.Message);
-            System.Windows.MessageBox.Show(
-                $"Đã xảy ra lỗi ngoài ý muốn:\n{args.Exception.Message}",
-                "Lim Desktop",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            args.Handled = true;
-        };
-        RegistryEnterprisePolicyReader policyReader = new();
-        ToolPolicyEngine policyEngine = new(policyReader);
-        PathSandbox sandbox = new(AppPaths.WorkspaceDirectory);
-        _activeTools = new ActiveToolRegistry();
-        WindowsHelloVerifier helloVerifier = new();
-        LocalToolExecutor toolExecutor = new(sandbox, policyEngine, _activeTools, helloVerifier, auditLogger);
-        _sessionMonitor = new WindowsSessionMonitor(_activeTools, auditLogger);
+            // Fizibox Design System v3.1 Section 5.2: apply Luna brand purple accent app-wide once
+            ApplicationThemeManager.Apply(ApplicationTheme.Light);
+            ApplicationAccentColorManager.Apply(MediaColor.FromRgb(0x7E, 0x53, 0x94), ApplicationTheme.Light);
 
-        MainViewModel vm = new(
-            settingsStore,
-            secretStore,
-            conversationStore,
-            auditLogger,
-            policyReader,
-            policyEngine,
-            sandbox,
-            _activeTools,
-            helloVerifier,
-            toolExecutor);
-        _mainViewModel = vm;
-        await vm.InitializeAsync();
-
-        _mainWindow = new MainWindow(vm);
-        vm.OwnerHwndProvider = () => _mainWindow is null ? 0 : new WindowInteropHelper(_mainWindow).Handle;
-        AppSettings loadedSettings = settingsStore.Load();
-        _tts = new TextToSpeechService
-        {
-            ApiEndpoint = loadedSettings.TtsApiEndpoint,
-            ApiModel = loadedSettings.TtsModel,
-            ApiVoice = loadedSettings.TtsVoice,
-            ApiKeyProvider = () => secretStore.Get(Lim.Desktop.Providers.Byom.ByomAiProvider.ApiKeySecretName(loadedSettings.GetActiveByomProfile().Id))
-        };
-        _tts.WarmUpInBackground();
-
-        void OpenQuickAssist(nint sourceHwnd, string? explicitText, bool autoRun) => Dispatcher.Invoke(() =>
-        {
-            _quickAssistWindow ??= new QuickAssistWindow(
-                vm.BuildActiveProvider,
-                vm.GetActiveModelId,
-                _tts,
-                CaptureRegion,
-                onSuppressClipboard: () => _clipboardWatch?.SuppressBriefly());
-            _quickAssistWindow.OpenWithClipboard(sourceHwnd, explicitText, autoRun);
-        });
-
-        void CaptureRegion() => Dispatcher.Invoke(() =>
-        {
-            RegionCaptureWindow cap = new();
-            cap.ShowDialog();
-            if (!string.IsNullOrWhiteSpace(cap.SavedImagePath))
+            AppSettingsStore settingsStore = new();
+            DpapiSecretStore secretStore = new();
+            SqliteConversationStore conversationStore = new();
+            JsonlAuditLogger auditLogger = new();
+            DispatcherUnhandledException += (_, args) =>
             {
-                auditLogger.Record("productivity", "region.capture", "succeeded", cap.SavedImagePath);
+                auditLogger.Record("app", "ui.unhandled_exception", "error", args.Exception.Message);
+                System.Windows.MessageBox.Show(
+                    $"Đã xảy ra lỗi ngoài ý muốn:\n{args.Exception.Message}",
+                    "Fizibox Lim Desktop",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                args.Handled = true;
+            };
+            RegistryEnterprisePolicyReader policyReader = new();
+            EnterpriseToolPolicy enterprisePolicy = policyReader.Read();
+            ToolPolicyEngine policyEngine = new(policyReader);
+            PathSandbox sandbox = new(AppPaths.WorkspaceDirectory);
+            sandbox.ApplyEnterpriseOverride(enterprisePolicy.AllowedDirectoriesOverride);
+            _activeTools = new ActiveToolRegistry();
+            WindowsHelloVerifier helloVerifier = new();
+            _sessionMonitor = new WindowsSessionMonitor(_activeTools, auditLogger);
+            LocalToolExecutor toolExecutor = new(
+                sandbox,
+                policyEngine,
+                _activeTools,
+                helloVerifier,
+                auditLogger,
+                isSessionLockedProvider: () => _sessionMonitor?.IsSessionLocked ?? false);
+
+            MainViewModel vm = new(
+                settingsStore,
+                secretStore,
+                conversationStore,
+                auditLogger,
+                policyReader,
+                policyEngine,
+                sandbox,
+                _activeTools,
+                helloVerifier,
+                toolExecutor);
+            _mainViewModel = vm;
+            await vm.InitializeAsync();
+
+            _mainWindow = new MainWindow(vm);
+            vm.OwnerHwndProvider = () => _mainWindow is null ? 0 : new WindowInteropHelper(_mainWindow).Handle;
+            var (ttsEndpoint, ttsModel, ttsVoice) = vm.GetTtsConfig();
+            _tts = new TextToSpeechService
+            {
+                ApiEndpoint = ttsEndpoint,
+                ApiModel = ttsModel,
+                ApiVoice = ttsVoice,
+                // Use dedicated TTS secret key only; never leak BYOM provider API keys to a separate TTS host
+                ApiKeyProvider = () => secretStore.Get("tts.api_key")
+            };
+            _tts.WarmUpInBackground();
+
+            void OpenQuickAssist(nint sourceHwnd, string? explicitText, bool autoRun) => Dispatcher.Invoke(() =>
+            {
                 _quickAssistWindow ??= new QuickAssistWindow(
                     vm.BuildActiveProvider,
                     vm.GetActiveModelId,
                     _tts,
                     CaptureRegion,
                     onSuppressClipboard: () => _clipboardWatch?.SuppressBriefly());
-                _quickAssistWindow.NotifyCapturedImage(cap.SavedImagePath);
-            }
-        });
+                _quickAssistWindow.OpenWithClipboard(sourceHwnd, explicitText, autoRun);
+            });
 
-        void ToggleSubtitleOverlay() => Dispatcher.Invoke(() =>
-        {
-            _subtitleOverlay ??= new SubtitleOverlayWindow(vm.BuildActiveProvider, vm.GetActiveModelId);
-            if (_subtitleOverlay.IsVisible)
+            void CaptureRegion() => Dispatcher.Invoke(() =>
             {
-                _subtitleOverlay.Hide();
-            }
-            else
+                RegionCaptureWindow cap = new();
+                cap.ShowDialog();
+                if (!string.IsNullOrWhiteSpace(cap.SavedImagePath))
+                {
+                    auditLogger.Record("productivity", "region.capture", "succeeded", cap.SavedImagePath);
+                    _quickAssistWindow ??= new QuickAssistWindow(
+                        vm.BuildActiveProvider,
+                        vm.GetActiveModelId,
+                        _tts,
+                        CaptureRegion,
+                        onSuppressClipboard: () => _clipboardWatch?.SuppressBriefly());
+                    _quickAssistWindow.NotifyCapturedImage(cap.SavedImagePath);
+                }
+            });
+
+            void ToggleSubtitleOverlay() => Dispatcher.Invoke(() =>
             {
-                _subtitleOverlay.Show();
-            }
-        });
+                _subtitleOverlay ??= new SubtitleOverlayWindow(vm.BuildActiveProvider, vm.GetActiveModelId);
+                if (_subtitleOverlay.IsVisible)
+                {
+                    _subtitleOverlay.StopCaptureAndHide();
+                }
+                else
+                {
+                    _subtitleOverlay.Show();
+                }
+            });
 
         void RecordRegion() => Dispatcher.Invoke(() =>
         {
@@ -233,13 +244,24 @@ public partial class App : System.Windows.Application
         _hotkeys.Attach(_mainWindow);
 
         _clipboardWatch = new ClipboardWatchService();
-        _clipboardWatch.DoubleCopyDetected += (text, fgHwnd) => OpenQuickAssist(fgHwnd, text, autoRun: true);
+        // Prefill Quick Assist only; never auto-send clipboard contents to AI without explicit user action
+        _clipboardWatch.DoubleCopyDetected += (text, fgHwnd) => OpenQuickAssist(fgHwnd, text, autoRun: false);
         _clipboardWatch.Attach(_mainWindow);
 
         if (vm.IsMascotVisible)
         {
             _mascotWindow.Show();
             _mascotWindow.ShowSpeech("Lim sẵn sàng rồi nè!", MascotMood.Happy, 4);
+        }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                $"Không thể khởi động Fizibox Lim Desktop:\n{ex.Message}",
+                "Fizibox Lim Desktop",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
         }
     }
 

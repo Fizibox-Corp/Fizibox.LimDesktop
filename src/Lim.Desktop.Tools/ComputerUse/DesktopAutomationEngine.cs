@@ -255,39 +255,52 @@ public sealed class DesktopAutomationEngine
         return (true, $"Đã {(doubleClick ? "double-click" : "click")} {(right ? "chuột phải" : "chuột trái")} vào {desc}.");
     }
 
-    public (bool Ok, string Message) TypeText(string text, bool pressEnter = false)
+    public (bool Ok, string Message) TypeText(string text, bool pressEnter = false, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(text))
         {
             return (false, "Nội dung cần gõ đang trống.");
         }
 
-        List<Input> inputs = new(text.Length * 2 + 2);
-        foreach (char ch in text)
+        const int chunkSize = 16;
+        for (int offset = 0; offset < text.Length; offset += chunkSize)
         {
-            inputs.Add(new Input
+            ct.ThrowIfCancellationRequested();
+            int count = Math.Min(chunkSize, text.Length - offset);
+            List<Input> inputs = new(count * 2);
+            for (int i = 0; i < count; i++)
             {
-                Type = InputKeyboard,
-                Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode } }
-            });
-            inputs.Add(new Input
-            {
-                Type = InputKeyboard,
-                Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode | KeyEventFKeyUp } }
-            });
+                char ch = text[offset + i];
+                inputs.Add(new Input
+                {
+                    Type = InputKeyboard,
+                    Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode } }
+                });
+                inputs.Add(new Input
+                {
+                    Type = InputKeyboard,
+                    Union = new InputUnion { Keyboard = new KeyboardInput { WScan = ch, DwFlags = KeyEventFUnicode | KeyEventFKeyUp } }
+                });
+            }
+
+            SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
         }
 
         if (pressEnter)
         {
-            inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D } } });
-            inputs.Add(new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D, DwFlags = KeyEventFKeyUp } } });
+            ct.ThrowIfCancellationRequested();
+            Input[] enter =
+            [
+                new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D } } },
+                new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = new KeyboardInput { WVk = 0x0D, DwFlags = KeyEventFKeyUp } } }
+            ];
+            SendInput((uint)enter.Length, enter, Marshal.SizeOf<Input>());
         }
 
-        SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
         return (true, $"Đã gõ {text.Length} ký tự{(pressEnter ? " + Enter" : "")}.");
     }
 
-    public (bool Ok, string Message) PressHotkey(string hotkey, int repeat = 1, int delayMs = 200)
+    public (bool Ok, string Message) PressHotkey(string hotkey, int repeat = 1, int delayMs = 200, CancellationToken ct = default)
     {
         if (!TryParseHotkey(hotkey, out List<ushort> vks))
         {
@@ -298,6 +311,7 @@ public sealed class DesktopAutomationEngine
         int wait = Math.Clamp(delayMs, 50, 4000);
         for (int r = 0; r < count; r++)
         {
+            ct.ThrowIfCancellationRequested();
             List<Input> inputs = [];
             foreach (ushort vk in vks)
             {
@@ -309,27 +323,32 @@ public sealed class DesktopAutomationEngine
             }
 
             SendInput((uint)inputs.Count, [.. inputs], Marshal.SizeOf<Input>());
-            if (r + 1 < count)
+            if (r + 1 < count && ct.WaitHandle.WaitOne(wait))
             {
-                Thread.Sleep(wait);
+                ct.ThrowIfCancellationRequested();
             }
         }
 
         return (true, $"Đã nhấn tổ hợp phím: {hotkey} ({count} lần).");
     }
 
-    public (bool Ok, string Message) Scroll(int delta, int? x = null, int? y = null, int repeat = 1, int delayMs = 400)
+    public (bool Ok, string Message) Scroll(int delta, int? x = null, int? y = null, int repeat = 1, int delayMs = 400, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         if (x.HasValue && y.HasValue)
         {
             SetCursorPos(x.Value, y.Value);
-            Thread.Sleep(20);
+            if (ct.WaitHandle.WaitOne(20))
+            {
+                ct.ThrowIfCancellationRequested();
+            }
         }
 
         int count = Math.Clamp(repeat, 1, 10);
         int wait = Math.Clamp(delayMs, 50, 4000);
         for (int r = 0; r < count; r++)
         {
+            ct.ThrowIfCancellationRequested();
             Input[] inputs =
             [
                 new Input
@@ -339,9 +358,9 @@ public sealed class DesktopAutomationEngine
                 }
             ];
             SendInput(1, inputs, Marshal.SizeOf<Input>());
-            if (r + 1 < count)
+            if (r + 1 < count && ct.WaitHandle.WaitOne(wait))
             {
-                Thread.Sleep(wait);
+                ct.ThrowIfCancellationRequested();
             }
         }
 

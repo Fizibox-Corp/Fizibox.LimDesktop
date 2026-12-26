@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.Json;
+using Lim.Desktop.Core.Security;
 
 namespace Lim.Desktop.Core.Config;
 
@@ -87,6 +89,8 @@ public sealed class AppSettings
 
 public sealed class AppSettingsStore
 {
+    public const string DeviceIdSecretKey = "luna.device_id";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -94,43 +98,136 @@ public sealed class AppSettingsStore
     };
 
     private readonly string _filePath;
+    private readonly object _gate = new();
 
     public AppSettingsStore(string? filePath = null)
     {
         _filePath = filePath ?? Path.Combine(AppPaths.DataRoot, "settings.json");
     }
 
-    public AppSettings Load()
+    public string? LastLoadError { get; private set; }
+    public string? LastCorruptBackupPath { get; private set; }
+
+    public AppSettings Load(ISecretStore? secretStore = null)
     {
-        try
+        lock (_gate)
         {
+            LastLoadError = null;
+            LastCorruptBackupPath = null;
+
+            AppSettings settings;
             if (!File.Exists(_filePath))
             {
-                return new AppSettings();
+                settings = new AppSettings();
+            }
+            else
+            {
+                try
+                {
+                    string json = File.ReadAllText(_filePath);
+                    AppSettings? parsed = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+                    if (parsed is null)
+                    {
+                        throw new InvalidDataException("settings.json rỗng hoặc không hợp lệ.");
+                    }
+
+                    settings = parsed;
+                }
+                catch (Exception ex)
+                {
+                    LastCorruptBackupPath = BackupCorruptedSettingsUnsafe();
+                    LastLoadError = $"Tệp cấu hình bị hỏng ({ex.Message}). Đã sao lưu bản gốc tại {LastCorruptBackupPath ?? _filePath}.";
+                    settings = new AppSettings();
+                }
             }
 
-            string json = File.ReadAllText(_filePath);
-            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+            if (secretStore is not null)
+            {
+                EnsureStableDeviceId(settings, secretStore);
+            }
+
+            return settings;
+        }
+    }
+
+    public static void EnsureStableDeviceId(AppSettings settings, ISecretStore secretStore)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(secretStore);
+
+        string? stored = secretStore.Get(DeviceIdSecretKey);
+        if (!string.IsNullOrWhiteSpace(stored) && Guid.TryParse(stored, out Guid existingId) && existingId != Guid.Empty)
+        {
+            settings.Luna.DeviceId = existingId;
+            return;
+        }
+
+        Guid toPersist = settings.Luna.DeviceId != Guid.Empty ? settings.Luna.DeviceId : Guid.NewGuid();
+        settings.Luna.DeviceId = toPersist;
+        try
+        {
+            secretStore.Set(DeviceIdSecretKey, toPersist.ToString("D"));
         }
         catch
         {
-            return new AppSettings();
+            // Keep in-memory DeviceId if secret store is currently locked/corrupted
         }
     }
 
     public void Save(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir))
+        lock (_gate)
         {
-            Directory.CreateDirectory(dir);
+            string? dir = Path.GetDirectoryName(_filePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            string tempPath = $"{_filePath}.{Guid.NewGuid():N}.tmp";
+            string json = JsonSerializer.Serialize(settings, JsonOptions);
+            File.WriteAllText(tempPath, json);
+            File.Move(tempPath, _filePath, overwrite: true);
+        }
+    }
+
+    private string? BackupCorruptedSettingsUnsafe()
+    {
+        try
+        {
+            if (!File.Exists(_filePath))
+            {
+                return null;
+            }
+
+            string backupPath = $"{_filePath}.corrupt.{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.bak";
+            File.Copy(_filePath, backupPath, overwrite: true);
+            return backupPath;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
+
+public static class AppVersionInfo
+{
+    public static string Current { get; } = ResolveVersion();
+
+    private static string ResolveVersion()
+    {
+        Assembly asm = Assembly.GetEntryAssembly() ?? typeof(AppVersionInfo).Assembly;
+        string? info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            int plus = info.IndexOf('+');
+            return plus > 0 ? info[..plus] : info;
         }
 
-        string tempPath = _filePath + ".tmp";
-        string json = JsonSerializer.Serialize(settings, JsonOptions);
-        File.WriteAllText(tempPath, json);
-        File.Move(tempPath, _filePath, overwrite: true);
+        Version? v = asm.GetName().Version;
+        return v is not null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "0.1.0";
     }
 }
 

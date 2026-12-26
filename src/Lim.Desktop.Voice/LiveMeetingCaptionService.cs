@@ -76,6 +76,9 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
     public void Stop()
     {
+        WasapiLoopbackCapture? loopback;
+        WaveInEvent? mic;
+
         lock (_gate)
         {
             if (!IsCapturing)
@@ -84,48 +87,65 @@ public sealed class LiveMeetingCaptionService : IDisposable
             }
 
             IsCapturing = false;
-            if (_loopback is not null)
-            {
-                _loopback.DataAvailable -= OnLoopbackData;
-                try
-                {
-                    _loopback.StopRecording();
-                }
-                catch
-                {
-                }
-                _loopback.Dispose();
-                _loopback = null;
-            }
-
-            if (_mic is not null)
-            {
-                _mic.DataAvailable -= OnMicData;
-                try
-                {
-                    _mic.StopRecording();
-                }
-                catch
-                {
-                }
-                _mic.Dispose();
-                _mic = null;
-            }
-
+            loopback = _loopback;
+            _loopback = null;
+            mic = _mic;
+            _mic = null;
             _loopbackVad?.Clear();
             _micVad?.Clear();
-            StatusChanged?.Invoke("Đã dừng nghe họp.");
         }
+
+        // Stop and Dispose audio devices OUTSIDE _gate to prevent deadlock with capture thread callbacks
+        if (loopback is not null)
+        {
+            loopback.DataAvailable -= OnLoopbackData;
+            try
+            {
+                loopback.StopRecording();
+            }
+            catch
+            {
+            }
+            try
+            {
+                loopback.Dispose();
+            }
+            catch
+            {
+            }
+        }
+
+        if (mic is not null)
+        {
+            mic.DataAvailable -= OnMicData;
+            try
+            {
+                mic.StopRecording();
+            }
+            catch
+            {
+            }
+            try
+            {
+                mic.Dispose();
+            }
+            catch
+            {
+            }
+        }
+
+        StatusChanged?.Invoke("Đã dừng nghe họp.");
     }
 
     private void OnLoopbackData(object? sender, WaveInEventArgs e)
     {
-        if (e.BytesRecorded <= 0 || _loopback is null)
+        WasapiLoopbackCapture? loopback = _loopback;
+        if (e.BytesRecorded <= 0 || loopback is null || !IsCapturing)
         {
             return;
         }
 
-        float[] mono16k = ConvertToMono16k(e.Buffer, e.BytesRecorded, _loopback.WaveFormat);
+        float[] mono16k = ConvertToMono16k(e.Buffer, e.BytesRecorded, loopback.WaveFormat);
         if (mono16k.Length == 0)
         {
             return;
@@ -136,7 +156,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
     private void OnMicData(object? sender, WaveInEventArgs e)
     {
-        if (e.BytesRecorded <= 0)
+        if (e.BytesRecorded <= 0 || !IsCapturing)
         {
             return;
         }
@@ -179,27 +199,36 @@ public sealed class LiveMeetingCaptionService : IDisposable
             }
         }
 
-        foreach (float[] seg in segments)
+        if (segments.Count == 0)
         {
-            string text;
-            lock (_gate)
+            return;
+        }
+
+        // Offload STT decode off the audio capture thread so Stop() never blocks on decoding
+        _ = Task.Run(() =>
+        {
+            foreach (float[] seg in segments)
             {
-                if (_recognizer is null || !IsCapturing)
+                string text;
+                lock (_gate)
                 {
-                    return;
+                    if (_recognizer is null || !IsCapturing)
+                    {
+                        return;
+                    }
+
+                    using OfflineStream stream = _recognizer.CreateStream();
+                    stream.AcceptWaveform(TargetSampleRate, seg);
+                    _recognizer.Decode(stream);
+                    text = stream.Result.Text?.Trim() ?? string.Empty;
                 }
 
-                using OfflineStream stream = _recognizer.CreateStream();
-                stream.AcceptWaveform(TargetSampleRate, seg);
-                _recognizer.Decode(stream);
-                text = stream.Result.Text?.Trim() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    SegmentTranscribed?.Invoke(speakerLabel, text);
+                }
             }
-
-            if (!string.IsNullOrWhiteSpace(text))
-            {
-                SegmentTranscribed?.Invoke(speakerLabel, text);
-            }
-        }
+        });
     }
 
     public static float[] ConvertToMono16k(byte[] buffer, int bytesRecorded, WaveFormat sourceFormat)

@@ -32,7 +32,7 @@ public sealed class WindowsSessionMonitor : IDisposable
             _audit.Record("system", "session.lock", "enforced", $"Canceled {canceled} non-lock-safe tool run(s).");
             SessionLockChanged?.Invoke(true);
         }
-        else if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect)
+        else if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.SessionLogon)
         {
             IsSessionLocked = false;
             _audit.Record("system", "session.unlock", "info");

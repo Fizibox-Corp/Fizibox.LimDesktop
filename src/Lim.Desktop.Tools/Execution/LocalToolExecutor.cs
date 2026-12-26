@@ -43,6 +43,41 @@ public sealed class LocalToolExecutor
     private const ushort FofSilent = 0x0004;
     private const ushort FofNoConfirmation = 0x0010;
     private const ushort FofAllowUndo = 0x0040;
+    private const ushort FofNoErrorUi = 0x0400;
+    private const ushort FofWantNukeWarning = 0x4000;
+
+    private static readonly Dictionary<string, string> AllowedAppAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["calculator"] = "calc.exe",
+        ["calc"] = "calc.exe",
+        ["calc.exe"] = "calc.exe",
+        ["máy tính"] = "calc.exe",
+        ["may tinh"] = "calc.exe",
+        ["notepad"] = "notepad.exe",
+        ["notepad.exe"] = "notepad.exe",
+        ["ghi chú"] = "notepad.exe",
+        ["ghi chu"] = "notepad.exe",
+        ["paint"] = "mspaint.exe",
+        ["mspaint"] = "mspaint.exe",
+        ["mspaint.exe"] = "mspaint.exe",
+        ["explorer"] = "explorer.exe",
+        ["explorer.exe"] = "explorer.exe",
+        ["file explorer"] = "explorer.exe",
+        ["snippingtool"] = "snippingtool.exe",
+        ["chrome"] = "chrome.exe",
+        ["google chrome"] = "chrome.exe",
+        ["edge"] = "msedge.exe",
+        ["microsoft edge"] = "msedge.exe",
+        ["msedge"] = "msedge.exe",
+        ["firefox"] = "firefox.exe",
+        ["word"] = "winword.exe",
+        ["winword"] = "winword.exe",
+        ["excel"] = "excel.exe",
+        ["powerpoint"] = "powerpnt.exe",
+        ["powerpnt"] = "powerpnt.exe",
+        ["taskmgr"] = "taskmgr.exe",
+        ["task manager"] = "taskmgr.exe"
+    };
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHFileOperation(ref ShFileOpStruct fileOp);
@@ -52,6 +87,7 @@ public sealed class LocalToolExecutor
     private readonly ActiveToolRegistry _activeTools;
     private readonly IUserConsentVerifier _consentVerifier;
     private readonly ILocalAuditLogger _audit;
+    private readonly Func<bool>? _isSessionLockedProvider;
     private readonly DesktopAutomationEngine _desktop = new();
 
     public LocalToolExecutor(
@@ -59,13 +95,15 @@ public sealed class LocalToolExecutor
         ToolPolicyEngine policyEngine,
         ActiveToolRegistry activeTools,
         IUserConsentVerifier consentVerifier,
-        ILocalAuditLogger audit)
+        ILocalAuditLogger audit,
+        Func<bool>? isSessionLockedProvider = null)
     {
         _sandbox = sandbox;
         _policyEngine = policyEngine;
         _activeTools = activeTools;
         _consentVerifier = consentVerifier;
         _audit = audit;
+        _isSessionLockedProvider = isSessionLockedProvider;
     }
 
     public async Task<ToolExecutionResult> ExecuteAsync(
@@ -74,41 +112,61 @@ public sealed class LocalToolExecutor
         ToolExecutionContext context,
         CancellationToken ct = default)
     {
-        ToolPolicyDecision decision = _policyEngine.Evaluate(toolId, context.EnabledRiskyTools, context.IsSessionLocked);
+        if (HasDuplicateObjectKeys(arguments))
+        {
+            _audit.Record("tool", toolId, "denied", "Từ chối tham số JSON có khóa trùng lặp.");
+            return new ToolExecutionResult(false, string.Empty, "Tham số JSON chứa khóa trùng lặp không hợp lệ.");
+        }
+
+        bool isLocked = context.IsSessionLocked || (_isSessionLockedProvider?.Invoke() == true);
+        ToolPolicyDecision decision = _policyEngine.Evaluate(toolId, context.EnabledRiskyTools, isLocked);
         ToolDescriptor? descriptor = LimToolCatalog.Find(toolId);
+        string auditArgs = BuildAuditArgsSummary(toolId, arguments);
 
         if (decision.Outcome == ToolDecisionOutcome.Denied || descriptor is null)
         {
-            _audit.Record("tool", toolId, "denied", decision.Reason);
+            _audit.Record("tool", toolId, "denied", $"{decision.Reason} | args={auditArgs}");
             return new ToolExecutionResult(false, string.Empty, decision.Reason);
         }
+
+        string detailedPreview = BuildDetailedPreview(descriptor, arguments);
 
         if (decision.Outcome == ToolDecisionOutcome.RequireConfirmation)
         {
             if (context.ConfirmAsync is null)
             {
-                _audit.Record("tool", toolId, "denied", "Thiếu bước xác nhận người dùng.");
+                _audit.Record("tool", toolId, "denied", $"Thiếu bước xác nhận người dùng. | args={auditArgs}");
                 return new ToolExecutionResult(false, string.Empty, "Công cụ yêu cầu người dùng xác nhận trực tiếp.");
             }
 
-            bool confirmed = await context.ConfirmAsync(descriptor, FormatArgumentsPreview(arguments));
+            bool confirmed = await context.ConfirmAsync(descriptor, detailedPreview);
             if (!confirmed)
             {
-                _audit.Record("tool", toolId, "canceled", "Người dùng từ chối xác nhận.");
+                _audit.Record("tool", toolId, "canceled", $"Người dùng từ chối xác nhận. | args={auditArgs}");
                 return new ToolExecutionResult(false, string.Empty, "Người dùng đã từ chối thực thi công cụ.");
             }
         }
         else if (decision.Outcome == ToolDecisionOutcome.RequirePasskey)
         {
+            if (context.ConfirmAsync is not null)
+            {
+                bool reviewed = await context.ConfirmAsync(descriptor, detailedPreview);
+                if (!reviewed)
+                {
+                    _audit.Record("tool", toolId, "canceled", $"Người dùng từ chối trước bước Windows Hello. | args={auditArgs}");
+                    return new ToolExecutionResult(false, string.Empty, "Người dùng đã hủy trước khi xác thực Windows Hello.");
+                }
+            }
+
             ConsentVerificationResult consent = await _consentVerifier.VerifyAsync(
                 context.OwnerHwnd,
-                $"Lim Desktop yêu cầu xác thực Windows Hello để chạy: {descriptor.DisplayNameVi}",
+                $"Fizibox Lim Desktop xác thực Windows Hello cho [{descriptor.DisplayNameVi}]: {TruncateForDialog(detailedPreview, 180)}",
                 ct);
 
             if (!consent.Verified)
             {
                 string msg = consent.ErrorMessage ?? "Xác thực Windows Hello không thành công.";
-                _audit.Record("tool", toolId, "passkey_failed", msg);
+                _audit.Record("tool", toolId, "passkey_failed", $"{msg} | args={auditArgs}");
                 return new ToolExecutionResult(false, string.Empty, msg);
             }
         }
@@ -141,23 +199,28 @@ public sealed class LocalToolExecutor
                 "computer.observe" => await Task.Run(() => ExecuteComputerObserve(arguments), linkedCts.Token),
                 "computer.focus_window" => await Task.Run(() => ExecuteComputerFocus(arguments), linkedCts.Token),
                 "computer.click" => await Task.Run(() => ExecuteComputerClick(arguments), linkedCts.Token),
-                "computer.type" => await Task.Run(() => ExecuteComputerType(arguments), linkedCts.Token),
-                "computer.hotkey" => await Task.Run(() => ExecuteComputerHotkey(arguments), linkedCts.Token),
-                "computer.scroll" => await Task.Run(() => ExecuteComputerScroll(arguments), linkedCts.Token),
+                "computer.type" => await Task.Run(() => ExecuteComputerType(arguments, linkedCts.Token), linkedCts.Token),
+                "computer.hotkey" => await Task.Run(() => ExecuteComputerHotkey(arguments, linkedCts.Token), linkedCts.Token),
+                "computer.scroll" => await Task.Run(() => ExecuteComputerScroll(arguments, linkedCts.Token), linkedCts.Token),
                 _ => new ToolExecutionResult(false, string.Empty, $"Công cụ '{descriptor.Id}' được xử lý ở lớp giao diện/đa phương tiện.")
             };
 
-            _audit.Record("tool", descriptor.Id, result.Succeeded ? "succeeded" : "failed", result.Error);
+            string exitInfo = ExtractExitCodeTag(result.Output);
+            _audit.Record(
+                "tool",
+                descriptor.Id,
+                result.Succeeded ? "succeeded" : "failed",
+                $"{(result.Error ?? "ok")}{exitInfo} | args={auditArgs}");
             return result;
         }
         catch (OperationCanceledException)
         {
-            _audit.Record("tool", descriptor.Id, "canceled", "Đã dừng theo yêu cầu hoặc khoá màn hình.");
+            _audit.Record("tool", descriptor.Id, "canceled", $"Đã dừng theo yêu cầu hoặc khoá màn hình. | args={auditArgs}");
             return new ToolExecutionResult(false, string.Empty, "Tác vụ đã bị dừng.");
         }
         catch (Exception ex)
         {
-            _audit.Record("tool", descriptor.Id, "error", ex.Message);
+            _audit.Record("tool", descriptor.Id, "error", $"{ex.Message} | args={auditArgs}");
             return new ToolExecutionResult(false, string.Empty, ex.Message);
         }
     }
@@ -248,6 +311,11 @@ public sealed class LocalToolExecutor
         }
 
         string fullPath = check.NormalizedPath;
+        if (_sandbox.IsAllowedRoot(fullPath))
+        {
+            return new ToolExecutionResult(false, string.Empty, "Không được phép xoá thư mục gốc đã cấp phép.");
+        }
+
         if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
         {
             return new ToolExecutionResult(false, string.Empty, "Không tìm thấy tệp hoặc thư mục cần xoá.");
@@ -257,13 +325,17 @@ public sealed class LocalToolExecutor
         {
             wFunc = FoDelete,
             pFrom = fullPath + "\0\0",
-            fFlags = FofSilent | FofNoConfirmation | FofAllowUndo
+            // FOF_WANTNUKEWARNING ensures Windows refuses silent permanent deletion if Recycle Bin cannot accept it
+            fFlags = FofSilent | FofNoConfirmation | FofAllowUndo | FofNoErrorUi | FofWantNukeWarning
         };
 
         int rc = SHFileOperation(ref op);
-        return rc == 0
-            ? new ToolExecutionResult(true, $"Đã đưa vào Thùng rác: {fullPath}")
-            : new ToolExecutionResult(false, string.Empty, $"SHFileOperation trả mã lỗi {rc}.");
+        if (rc != 0 || op.fAnyOperationsAborted != 0)
+        {
+            return new ToolExecutionResult(false, string.Empty, $"Không thể đưa vào Thùng rác (mã {rc}, aborted={op.fAnyOperationsAborted}). Đã hủy để tránh xoá vĩnh viễn.");
+        }
+
+        return new ToolExecutionResult(true, $"Đã đưa vào Thùng rác: {fullPath}");
     }
 
     private ToolExecutionResult ExecuteFileUploadCheck(JsonElement args)
@@ -332,30 +404,61 @@ public sealed class LocalToolExecutor
             ct: ct);
     }
 
+    public static (bool Allowed, string? ResolvedTarget, string? RejectionReason) ValidateAppLaunchTarget(string rawTarget)
+    {
+        string trimmed = (rawTarget ?? string.Empty).Trim().Trim('"');
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return (false, null, "Thiếu ứng dụng hoặc URL cần mở.");
+        }
+
+        // Explicitly route shells to shell.exec policy
+        string lower = trimmed.ToLowerInvariant();
+        if (lower is "cmd" or "cmd.exe" or "command prompt" or "powershell" or "powershell.exe" or "pwsh" or "pwsh.exe" or "wt" or "wt.exe" or "terminal" or "windows terminal")
+        {
+            return (false, null, "Không cho phép mở shell (cmd/PowerShell/Terminal) qua app.launch — hãy dùng công cụ shell.exec (yêu cầu Windows Hello & tuân thủ GPO).");
+        }
+
+        // Reject UNC paths and Windows device paths
+        if (trimmed.StartsWith(@"\\", StringComparison.Ordinal) || trimmed.StartsWith("//", StringComparison.Ordinal))
+        {
+            return (false, null, "Không cho phép mở đường dẫn mạng UNC qua app.launch.");
+        }
+
+        // Allow fixed allowlist of safe desktop app aliases
+        if (AllowedAppAliases.TryGetValue(trimmed, out string? safeExe))
+        {
+            return (true, safeExe, null);
+        }
+
+        // Allow only http:// or https:// web URLs
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri))
+        {
+            if (uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) ||
+                uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase))
+            {
+                return (true, uri.AbsoluteUri, null);
+            }
+
+            return (false, null, $"Giao thức '{uri.Scheme}:' không được phép trong app.launch (chỉ chấp nhận http/https hoặc bí danh ứng dụng an toàn).");
+        }
+
+        return (false, null, $"'{trimmed}' không nằm trong danh sách ứng dụng an toàn của app.launch (không cho phép chạy tệp script/đường dẫn tùy ý).");
+    }
+
     private static ToolExecutionResult ExecuteAppLaunch(JsonElement args)
     {
         string rawTarget = ReadString(args, "target").Trim();
-        if (string.IsNullOrWhiteSpace(rawTarget))
+        var (allowed, resolvedTarget, reason) = ValidateAppLaunchTarget(rawTarget);
+        if (!allowed || string.IsNullOrEmpty(resolvedTarget))
         {
-            return new ToolExecutionResult(false, string.Empty, "Thiếu ứng dụng hoặc URL cần mở.");
+            return new ToolExecutionResult(false, string.Empty, reason ?? "Mục tiêu không hợp lệ.");
         }
 
-        string target = rawTarget.ToLowerInvariant() switch
-        {
-            "calculator" or "calc" or "máy tính" or "may tinh" => "calc.exe",
-            "notepad" or "ghi chú" or "ghi chu" => "notepad.exe",
-            "paint" or "mspaint" => "mspaint.exe",
-            "explorer" or "file explorer" => "explorer.exe",
-            "chrome" or "google chrome" => "chrome.exe",
-            "edge" or "microsoft edge" => "msedge.exe",
-            "cmd" or "command prompt" => "cmd.exe",
-            _ => rawTarget
-        };
-
-        ProcessStartInfo psi = new(target) { UseShellExecute = true };
+        ProcessStartInfo psi = new(resolvedTarget) { UseShellExecute = true };
         Process.Start(psi);
         Thread.Sleep(600);
-        return new ToolExecutionResult(true, $"Đã mở ứng dụng: {target}");
+        return new ToolExecutionResult(true, $"Đã mở: {resolvedTarget}");
     }
 
     private static ToolExecutionResult ExecuteListListeningPorts()
@@ -372,22 +475,34 @@ public sealed class LocalToolExecutor
 
     private static async Task<ToolExecutionResult> ExecuteLocalNetworkScanAsync(JsonElement args, CancellationToken ct)
     {
-        string subnetPrefix = ReadString(args, "subnetPrefix");
+        HashSet<string> localSubnets = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+            .Select(a => a.Address)
+            .Where(a => a.AddressFamily == AddressFamily.InterNetwork)
+            .Select(a =>
+            {
+                byte[] b = a.GetAddressBytes();
+                return $"{b[0]}.{b[1]}.{b[2]}";
+            })
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (localSubnets.Count == 0)
+        {
+            return new ToolExecutionResult(false, string.Empty, "Không tìm thấy card mạng IPv4 nội bộ đang hoạt động.");
+        }
+
+        string subnetPrefix = ReadString(args, "subnetPrefix").Trim();
         if (string.IsNullOrWhiteSpace(subnetPrefix))
         {
-            IPAddress? localIpv4 = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-                .Select(a => a.Address)
-                .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
-
-            if (localIpv4 is null)
-            {
-                return new ToolExecutionResult(false, string.Empty, "Không tìm thấy địa chỉ IPv4 nội bộ.");
-            }
-
-            string[] parts = localIpv4.ToString().Split('.');
-            subnetPrefix = $"{parts[0]}.{parts[1]}.{parts[2]}";
+            subnetPrefix = localSubnets.First();
+        }
+        else if (!localSubnets.Contains(subnetPrefix))
+        {
+            return new ToolExecutionResult(
+                false,
+                string.Empty,
+                $"Dải mạng '{subnetPrefix}.0/24' không thuộc bất kỳ card mạng cục bộ nào (chỉ cho phép: {string.Join(", ", localSubnets.Select(s => s + ".0/24"))}).");
         }
 
         List<string> alive = [];
@@ -537,28 +652,28 @@ public sealed class LocalToolExecutor
         return new ToolExecutionResult(ok, ok ? msg : string.Empty, ok ? null : msg);
     }
 
-    private ToolExecutionResult ExecuteComputerType(JsonElement args)
+    private ToolExecutionResult ExecuteComputerType(JsonElement args, CancellationToken ct)
     {
-        var (ok, msg) = _desktop.TypeText(ReadString(args, "text"), ReadBool(args, "pressEnter", false));
+        var (ok, msg) = _desktop.TypeText(ReadString(args, "text"), ReadBool(args, "pressEnter", false), ct);
         return new ToolExecutionResult(ok, ok ? msg : string.Empty, ok ? null : msg);
     }
 
-    private ToolExecutionResult ExecuteComputerHotkey(JsonElement args)
+    private ToolExecutionResult ExecuteComputerHotkey(JsonElement args, CancellationToken ct)
     {
         int repeat = ReadInt(args, "repeat", 1);
         int delayMs = ReadInt(args, "delayMs", 300);
-        var (ok, msg) = _desktop.PressHotkey(ReadString(args, "keys"), repeat, delayMs);
+        var (ok, msg) = _desktop.PressHotkey(ReadString(args, "keys"), repeat, delayMs, ct);
         return new ToolExecutionResult(ok, ok ? msg : string.Empty, ok ? null : msg);
     }
 
-    private ToolExecutionResult ExecuteComputerScroll(JsonElement args)
+    private ToolExecutionResult ExecuteComputerScroll(JsonElement args, CancellationToken ct)
     {
         int delta = ReadInt(args, "delta", -360);
         int repeat = ReadInt(args, "repeat", 1);
         int delayMs = ReadInt(args, "delayMs", 500);
         int? x = args.TryGetProperty("x", out JsonElement xEl) && xEl.TryGetInt32(out int parsedX) ? parsedX : null;
         int? y = args.TryGetProperty("y", out JsonElement yEl) && yEl.TryGetInt32(out int parsedY) ? parsedY : null;
-        var (ok, msg) = _desktop.Scroll(delta, x, y, repeat, delayMs);
+        var (ok, msg) = _desktop.Scroll(delta, x, y, repeat, delayMs, ct);
         return new ToolExecutionResult(ok, ok ? msg : string.Empty, ok ? null : msg);
     }
 
@@ -633,9 +748,118 @@ public sealed class LocalToolExecutor
             ? val
             : fallback;
 
-    private static string FormatArgumentsPreview(JsonElement args)
+    private static bool HasDuplicateObjectKeys(JsonElement element)
     {
-        string raw = args.ValueKind == JsonValueKind.Undefined ? "{}" : args.GetRawText();
-        return raw.Length > 280 ? raw[..280] + "…" : raw;
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            HashSet<string> seen = new(StringComparer.Ordinal);
+            foreach (JsonProperty prop in element.EnumerateObject())
+            {
+                if (!seen.Add(prop.Name) || HasDuplicateObjectKeys(prop.Value))
+                {
+                    return true;
+                }
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement item in element.EnumerateArray())
+            {
+                if (HasDuplicateObjectKeys(item))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
+
+    private static string BuildDetailedPreview(ToolDescriptor descriptor, JsonElement args)
+    {
+        return descriptor.Id.ToLowerInvariant() switch
+        {
+            "file.write" => $"Đường dẫn: {ReadString(args, "path")}\nĐộ dài nội dung: {ReadString(args, "content").Length} ký tự",
+            "file.delete" => $"Đường dẫn đưa vào Thùng rác: {ReadString(args, "path")}",
+            "shell.exec" => $"Shell: {(ReadBool(args, "powershell", false) ? "PowerShell" : "cmd")}\nLệnh: {ReadString(args, "command")}",
+            "shell.python" => $"Mã Python ({ReadString(args, "code").Length} ký tự):\n{TruncateForDialog(ReadString(args, "code"), 600)}",
+            "network.scan" => $"Dải mạng quét: {(string.IsNullOrWhiteSpace(ReadString(args, "subnetPrefix")) ? "(tự động theo card mạng nội bộ)" : ReadString(args, "subnetPrefix") + ".0/24")}",
+            "security.remediate" => $"Hành động bảo mật: {(string.IsNullOrWhiteSpace(ReadString(args, "action")) ? "quick_scan" : ReadString(args, "action"))}",
+            "system.kill_process" => DescribeProcessForPreview(ReadInt(args, "pid", -1)),
+            "computer.click" => $"Click ({(string.IsNullOrEmpty(ReadString(args, "button")) ? "left" : ReadString(args, "button"))}{(ReadBool(args, "doubleClick", false) ? ", double" : "")}) vào {(args.TryGetProperty("elementId", out JsonElement e) ? $"#{e.GetRawText()}" : $"({ReadInt(args, "x", 0)}, {ReadInt(args, "y", 0)})")}",
+            "computer.type" => $"Gõ văn bản{(ReadBool(args, "pressEnter", false) ? " (+ Enter)" : "")}: {TruncateForDialog(ReadString(args, "text"), 400)}",
+            "computer.hotkey" => $"Tổ hợp phím: {ReadString(args, "keys")} (lặp {Math.Clamp(ReadInt(args, "repeat", 1), 1, 10)} lần)",
+            _ => BuildParsedKeyValueSummary(args, maxLen: 600)
+        };
+    }
+
+    private static string DescribeProcessForPreview(int pid)
+    {
+        if (pid <= 0)
+        {
+            return $"PID không hợp lệ ({pid})";
+        }
+
+        try
+        {
+            using Process p = Process.GetProcessById(pid);
+            return $"Tiến trình: {p.ProcessName} (PID {pid})";
+        }
+        catch
+        {
+            return $"PID {pid} (không đọc được tên tiến trình)";
+        }
+    }
+
+    private static string BuildAuditArgsSummary(string toolId, JsonElement args)
+    {
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            return "{}";
+        }
+
+        List<string> parts = [];
+        foreach (JsonProperty prop in args.EnumerateObject())
+        {
+            string lower = prop.Name.ToLowerInvariant();
+            bool isSecret = lower.Contains("token") || lower.Contains("key") || lower.Contains("secret") || lower.Contains("password");
+            string val = isSecret
+                ? "***"
+                : TruncateForDialog(prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText(), 120);
+            parts.Add($"{prop.Name}={val}");
+        }
+
+        return parts.Count == 0 ? "{}" : string.Join(", ", parts);
+    }
+
+    private static string BuildParsedKeyValueSummary(JsonElement args, int maxLen)
+    {
+        if (args.ValueKind != JsonValueKind.Object)
+        {
+            return "{}";
+        }
+
+        StringBuilder sb = new();
+        foreach (JsonProperty prop in args.EnumerateObject())
+        {
+            string val = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText();
+            sb.AppendLine($"{prop.Name}: {TruncateForDialog(val, 240)}");
+        }
+
+        return TruncateForDialog(sb.ToString().TrimEnd(), maxLen);
+    }
+
+    private static string ExtractExitCodeTag(string output)
+    {
+        if (string.IsNullOrEmpty(output) || !output.StartsWith("[exit ", StringComparison.Ordinal))
+        {
+            return string.Empty;
+        }
+
+        int end = output.IndexOf(']');
+        return end > 0 ? " " + output[..(end + 1)] : string.Empty;
+    }
+
+    private static string TruncateForDialog(string value, int maxLen) =>
+        value.Length > maxLen ? value[..maxLen] + "…" : value;
 }

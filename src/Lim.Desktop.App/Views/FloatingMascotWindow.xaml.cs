@@ -79,9 +79,10 @@ public partial class FloatingMascotWindow : Window
     {
         Dispatcher.Invoke(() =>
         {
+            // Respect user hiding the mascot — never pop back up uninvited
             if (!IsVisible)
             {
-                Show();
+                return;
             }
 
             _mood = mood;

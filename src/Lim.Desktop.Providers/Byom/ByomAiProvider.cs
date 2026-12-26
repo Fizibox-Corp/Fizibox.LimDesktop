@@ -16,6 +16,8 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
     };
 
+    private static readonly TimeSpan SseIdleTimeout = TimeSpan.FromSeconds(45);
+
     private readonly ByomProfile _profile;
     private readonly ISecretStore _secrets;
     private readonly HttpClient _http;
@@ -23,14 +25,10 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
 
     public string ProviderId => $"byom:{_profile.Id}";
     public string DisplayName => _profile.Name;
-    public AiProviderCapabilities Capabilities { get; } = new(
-        SupportsStreaming: true,
-        SupportsVision: true,
-        SupportsLocalTools: true,
-        SupportsCloudHistory: false,
-        SupportsServerPolicy: false);
+    public AiProviderCapabilities Capabilities { get; }
 
     public static string ApiKeySecretName(string profileId) => $"byom.{profileId}.api_key";
+    public static string ApiKeyOriginSecretName(string profileId) => $"byom.{profileId}.api_key_origin";
 
     public ByomAiProvider(ByomProfile profile, ISecretStore secrets, HttpClient? httpClient = null)
     {
@@ -38,7 +36,39 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         _secrets = secrets;
         _ownsHttp = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+        bool supportsTools = profile.Kind is not (ByomProviderKind.Anthropic or ByomProviderKind.Gemini);
+        Capabilities = new AiProviderCapabilities(
+            SupportsStreaming: true,
+            SupportsVision: true,
+            SupportsLocalTools: supportsTools,
+            SupportsCloudHistory: false,
+            SupportsServerPolicy: false);
     }
+
+    public static string ValidateAndNormalizeEndpoint(string? endpoint)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            throw new InvalidOperationException("Chưa cấu hình Endpoint cho profile AI.");
+        }
+
+        if (!Uri.TryCreate(endpoint.Trim(), UriKind.Absolute, out Uri? uri))
+        {
+            throw new InvalidOperationException("Endpoint không hợp lệ.");
+        }
+
+        bool isHttps = uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase);
+        bool isLoopbackHttp = uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && uri.IsLoopback;
+        if (!isHttps && !isLoopbackHttp)
+        {
+            throw new InvalidOperationException("Endpoint AI bắt buộc dùng HTTPS (chỉ cho phép HTTP với localhost/loopback).");
+        }
+
+        return uri.AbsoluteUri.TrimEnd('/');
+    }
+
+    public static string GetEndpointOrigin(string validEndpoint) =>
+        new Uri(validEndpoint).GetLeftPart(UriPartial.Authority).ToLowerInvariant();
 
     public IAsyncEnumerable<AiStreamEvent> StreamAsync(AiChatRequest request, CancellationToken ct = default)
     {
@@ -159,10 +189,13 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         using StreamReader reader = new(stream, Encoding.UTF8);
 
         Dictionary<int, (string Id, string Name, StringBuilder Args)> pendingToolCalls = new();
+        bool sawDone = false;
+        string? finishReason = null;
 
-        while (!ct.IsCancellationRequested)
+        while (true)
         {
-            string? line = await reader.ReadLineAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
             if (line is null)
             {
                 break;
@@ -176,10 +209,16 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             string data = line["data:".Length..].Trim();
             if (data == "[DONE]")
             {
+                sawDone = true;
                 break;
             }
 
-            var (contentDelta, reasoningDelta) = ExtractOpenAiDelta(data, pendingToolCalls);
+            var (contentDelta, reasoningDelta, chunkFinish) = ExtractOpenAiDelta(data, pendingToolCalls);
+            if (!string.IsNullOrEmpty(chunkFinish))
+            {
+                finishReason = chunkFinish;
+            }
+
             if (!string.IsNullOrEmpty(reasoningDelta))
             {
                 yield return new AiStreamEvent(AiStreamEventKind.ThinkingDelta, Text: reasoningDelta);
@@ -191,6 +230,18 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             }
         }
 
+        ct.ThrowIfCancellationRequested();
+
+        bool streamCompletedCleanly = sawDone || finishReason is "stop" or "tool_calls" or "length";
+        if (!streamCompletedCleanly)
+        {
+            yield return new AiStreamEvent(
+                AiStreamEventKind.Error,
+                ErrorCode: "stream_truncated",
+                ErrorMessage: "Luồng phản hồi bị cắt ngang trước khi hoàn tất.");
+            yield break;
+        }
+
         foreach (var kv in pendingToolCalls.OrderBy(k => k.Key))
         {
             string id = string.IsNullOrWhiteSpace(kv.Value.Id) ? $"call_{kv.Key}" : kv.Value.Id;
@@ -198,6 +249,15 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             string argsJson = kv.Value.Args.Length == 0 ? "{}" : kv.Value.Args.ToString();
             if (!string.IsNullOrWhiteSpace(name))
             {
+                if (!IsValidJsonObject(argsJson))
+                {
+                    yield return new AiStreamEvent(
+                        AiStreamEventKind.Error,
+                        ErrorCode: "invalid_tool_arguments",
+                        ErrorMessage: $"Tham số JSON cho công cụ '{name}' bị cắt cụt hoặc không hợp lệ.");
+                    yield break;
+                }
+
                 yield return new AiStreamEvent(AiStreamEventKind.ToolCall, ToolCall: new AiToolCall(id, name, argsJson));
             }
         }
@@ -209,7 +269,7 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         AiChatRequest request,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        string url = _profile.Endpoint.TrimEnd('/') + "/messages";
+        string url = ValidateAndNormalizeEndpoint(_profile.Endpoint) + "/messages";
         string? systemPrompt = string.Join("\n\n", request.Messages.Where(m => m.Role == AiRole.System).Select(m => m.Content));
         var messages = request.Messages
             .Where(m => m.Role != AiRole.System)
@@ -250,9 +310,10 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         await using Stream stream = await resp.Content.ReadAsStreamAsync(ct);
         using StreamReader reader = new(stream, Encoding.UTF8);
 
-        while (!ct.IsCancellationRequested)
+        while (true)
         {
-            string? line = await reader.ReadLineAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
             if (line is null)
             {
                 break;
@@ -271,6 +332,7 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             }
         }
 
+        ct.ThrowIfCancellationRequested();
         yield return new AiStreamEvent(AiStreamEventKind.Completed, ConversationId: request.ConversationId);
     }
 
@@ -279,10 +341,11 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         [EnumeratorCancellation] CancellationToken ct)
     {
         string model = string.IsNullOrWhiteSpace(request.ModelId) ? _profile.ModelId : request.ModelId;
-        string apiKey = GetApiKey() ?? string.Empty;
-        string baseEndpoint = _profile.Endpoint.TrimEnd('/');
-        string url = $"{baseEndpoint}/models/{Uri.EscapeDataString(model)}:streamGenerateContent?alt=sse&key={Uri.EscapeDataString(apiKey)}";
+        string? apiKey = GetApiKey();
+        string baseEndpoint = ValidateAndNormalizeEndpoint(_profile.Endpoint);
+        string url = $"{baseEndpoint}/models/{Uri.EscapeDataString(model)}:streamGenerateContent?alt=sse";
 
+        string systemPrompt = string.Join("\n\n", request.Messages.Where(m => m.Role == AiRole.System).Select(m => m.Content));
         var contents = request.Messages
             .Where(m => m.Role != AiRole.System)
             .Select(m => new
@@ -291,12 +354,22 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
                 parts = new[] { new { text = m.Content } }
             }).ToArray();
 
-        object payload = new { contents };
+        object payload = string.IsNullOrWhiteSpace(systemPrompt)
+            ? new { contents }
+            : new
+            {
+                systemInstruction = new { parts = new[] { new { text = systemPrompt } } },
+                contents
+            };
 
         using HttpRequestMessage req = new(HttpMethod.Post, url)
         {
             Content = JsonContent.Create(payload, options: JsonOptions)
         };
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            req.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+        }
 
         using HttpResponseMessage resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!resp.IsSuccessStatusCode)
@@ -309,9 +382,10 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         await using Stream stream = await resp.Content.ReadAsStreamAsync(ct);
         using StreamReader reader = new(stream, Encoding.UTF8);
 
-        while (!ct.IsCancellationRequested)
+        while (true)
         {
-            string? line = await reader.ReadLineAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
             if (line is null)
             {
                 break;
@@ -330,6 +404,7 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             }
         }
 
+        ct.ThrowIfCancellationRequested();
         yield return new AiStreamEvent(AiStreamEventKind.Completed, ConversationId: request.ConversationId);
     }
 
@@ -407,7 +482,7 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
 
     private string BuildOpenAiChatUrl()
     {
-        string endpoint = _profile.Endpoint.TrimEnd('/');
+        string endpoint = ValidateAndNormalizeEndpoint(_profile.Endpoint);
         if (_profile.Kind == ByomProviderKind.AzureOpenAi)
         {
             string dep = Uri.EscapeDataString(_profile.AzureDeployment ?? _profile.ModelId);
@@ -436,9 +511,28 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
         }
     }
 
-    private string? GetApiKey() => _secrets.Get(ApiKeySecretName(_profile.Id));
+    private string? GetApiKey()
+    {
+        string? key = _secrets.Get(ApiKeySecretName(_profile.Id));
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
 
-    private static (string? Content, string? Reasoning) ExtractOpenAiDelta(
+        string? boundOrigin = _secrets.Get(ApiKeyOriginSecretName(_profile.Id));
+        if (!string.IsNullOrWhiteSpace(boundOrigin))
+        {
+            string currentOrigin = GetEndpointOrigin(ValidateAndNormalizeEndpoint(_profile.Endpoint));
+            if (!string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+        }
+
+        return key;
+    }
+
+    private static (string? Content, string? Reasoning, string? FinishReason) ExtractOpenAiDelta(
         string json,
         Dictionary<int, (string Id, string Name, StringBuilder Args)> pendingToolCalls)
     {
@@ -447,53 +541,89 @@ public sealed class ByomAiProvider : IAiProvider, IDisposable
             using JsonDocument doc = JsonDocument.Parse(json);
             if (doc.RootElement.TryGetProperty("choices", out JsonElement choices) &&
                 choices.ValueKind == JsonValueKind.Array &&
-                choices.GetArrayLength() > 0 &&
-                choices[0].TryGetProperty("delta", out JsonElement delta))
+                choices.GetArrayLength() > 0)
             {
-                if (delta.TryGetProperty("tool_calls", out JsonElement tcArr) && tcArr.ValueKind == JsonValueKind.Array)
+                JsonElement firstChoice = choices[0];
+                string? finishReason = firstChoice.TryGetProperty("finish_reason", out JsonElement fr) && fr.ValueKind == JsonValueKind.String
+                    ? fr.GetString()
+                    : null;
+
+                if (firstChoice.TryGetProperty("delta", out JsonElement delta))
                 {
-                    foreach (JsonElement item in tcArr.EnumerateArray())
+                    if (delta.TryGetProperty("tool_calls", out JsonElement tcArr) && tcArr.ValueKind == JsonValueKind.Array)
                     {
-                        int idx = item.TryGetProperty("index", out JsonElement idxEl) && idxEl.TryGetInt32(out int parsedIdx) ? parsedIdx : 0;
-                        if (!pendingToolCalls.TryGetValue(idx, out var acc))
+                        foreach (JsonElement item in tcArr.EnumerateArray())
                         {
-                            acc = (string.Empty, string.Empty, new StringBuilder());
-                        }
-
-                        if (item.TryGetProperty("id", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
-                        {
-                            acc.Id = idEl.GetString() ?? acc.Id;
-                        }
-
-                        if (item.TryGetProperty("function", out JsonElement fn) && fn.ValueKind == JsonValueKind.Object)
-                        {
-                            if (fn.TryGetProperty("name", out JsonElement nameEl) && nameEl.ValueKind == JsonValueKind.String)
+                            int idx = item.TryGetProperty("index", out JsonElement idxEl) && idxEl.TryGetInt32(out int parsedIdx) ? parsedIdx : 0;
+                            if (!pendingToolCalls.TryGetValue(idx, out var acc))
                             {
-                                acc.Name += nameEl.GetString();
+                                acc = (string.Empty, string.Empty, new StringBuilder());
                             }
-                            if (fn.TryGetProperty("arguments", out JsonElement argsEl) && argsEl.ValueKind == JsonValueKind.String)
-                            {
-                                acc.Args.Append(argsEl.GetString());
-                            }
-                        }
 
-                        pendingToolCalls[idx] = acc;
+                            if (item.TryGetProperty("id", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
+                            {
+                                acc.Id = idEl.GetString() ?? acc.Id;
+                            }
+
+                            if (item.TryGetProperty("function", out JsonElement fn) && fn.ValueKind == JsonValueKind.Object)
+                            {
+                                if (fn.TryGetProperty("name", out JsonElement nameEl) && nameEl.ValueKind == JsonValueKind.String)
+                                {
+                                    acc.Name += nameEl.GetString();
+                                }
+                                if (fn.TryGetProperty("arguments", out JsonElement argsEl) && argsEl.ValueKind == JsonValueKind.String)
+                                {
+                                    acc.Args.Append(argsEl.GetString());
+                                }
+                            }
+
+                            pendingToolCalls[idx] = acc;
+                        }
                     }
+
+                    string? content = delta.TryGetProperty("content", out JsonElement c) && c.ValueKind == JsonValueKind.String
+                        ? c.GetString()
+                        : null;
+                    string? reasoning = delta.TryGetProperty("reasoning_content", out JsonElement r) && r.ValueKind == JsonValueKind.String
+                        ? r.GetString()
+                        : null;
+                    return (content, reasoning, finishReason);
                 }
 
-                string? content = delta.TryGetProperty("content", out JsonElement c) && c.ValueKind == JsonValueKind.String
-                    ? c.GetString()
-                    : null;
-                string? reasoning = delta.TryGetProperty("reasoning_content", out JsonElement r) && r.ValueKind == JsonValueKind.String
-                    ? r.GetString()
-                    : null;
-                return (content, reasoning);
+                return (null, null, finishReason);
             }
         }
         catch
         {
         }
-        return (null, null);
+        return (null, null, null);
+    }
+
+    private static bool IsValidJsonObject(string json)
+    {
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static async Task<string?> ReadLineWithIdleTimeoutAsync(StreamReader reader, TimeSpan idleTimeout, CancellationToken ct)
+    {
+        using CancellationTokenSource idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idleCts.CancelAfter(idleTimeout);
+        try
+        {
+            return await reader.ReadLineAsync(idleCts.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Luồng SSE không nhận được dữ liệu quá {(int)idleTimeout.TotalSeconds} giây.");
+        }
     }
 
     private static string? ExtractAnthropicDelta(string json)

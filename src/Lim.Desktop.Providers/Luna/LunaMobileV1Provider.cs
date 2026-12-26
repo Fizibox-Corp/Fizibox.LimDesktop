@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Lim.Desktop.Core.Ai;
@@ -15,6 +16,9 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
     private const string AccessTokenKey = "luna.access_token";
     private const string RefreshTokenKey = "luna.refresh_token";
     private const string AccessExpiresAtKey = "luna.access_expires_at";
+    private const string TokenOriginKey = "luna.token_origin";
+    private const string DpopPrivateKeySecret = "luna.dpop_private_key";
+    private static readonly TimeSpan SseIdleTimeout = TimeSpan.FromSeconds(45);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -34,19 +38,71 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
         SupportsCloudHistory: true,
         SupportsServerPolicy: true);
 
-    public bool HasSession => !string.IsNullOrWhiteSpace(_secrets.Get(RefreshTokenKey));
+    public bool HasSession
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_secrets.Get(RefreshTokenKey)))
+            {
+                return false;
+            }
+
+            if (!TryGetCurrentOrigin(out string currentOrigin))
+            {
+                return false;
+            }
+
+            string? boundOrigin = _secrets.Get(TokenOriginKey);
+            if (!string.IsNullOrWhiteSpace(boundOrigin) &&
+                !string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
+            {
+                ClearSession();
+                return false;
+            }
+
+            return true;
+        }
+    }
 
     public LunaMobileV1Provider(
         LunaConnectionConfig config,
         ISecretStore secrets,
-        string appVersion = "0.1.0",
+        string? appVersion = null,
         HttpClient? httpClient = null)
     {
         _config = config;
         _secrets = secrets;
-        _appVersion = appVersion;
+        _appVersion = string.IsNullOrWhiteSpace(appVersion) ? AppVersionInfo.Current : appVersion;
         _ownsHttp = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
+    }
+
+    public static string ValidateAndNormalizeBaseUrl(string? baseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new InvalidOperationException("Chưa cấu hình BaseUrl của máy chủ Luna.");
+        }
+
+        if (!Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out Uri? uri))
+        {
+            throw new InvalidOperationException("BaseUrl của máy chủ Luna không hợp lệ.");
+        }
+
+        bool isHttps = uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase);
+        bool isLoopbackHttp = uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && uri.IsLoopback;
+        if (!isHttps && !isLoopbackHttp)
+        {
+            throw new InvalidOperationException("Máy chủ Luna bắt buộc sử dụng HTTPS (chỉ cho phép HTTP với localhost/loopback).");
+        }
+
+        return uri.AbsoluteUri.TrimEnd('/');
+    }
+
+    public static string GetOrigin(string validBaseUrl)
+    {
+        Uri uri = new(validBaseUrl);
+        return uri.GetLeftPart(UriPartial.Authority).ToLowerInvariant();
     }
 
     public async Task<LunaAuthSession> PairAsync(string pairingCode, CancellationToken ct = default)
@@ -266,7 +322,7 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
 
         while (!ct.IsCancellationRequested)
         {
-            string? line = await reader.ReadLineAsync(ct);
+            string? line = await ReadLineWithIdleTimeoutAsync(reader, SseIdleTimeout, ct);
             if (line is null)
             {
                 break;
@@ -381,6 +437,8 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
 
     private async Task<string> GetValidAccessTokenAsync(CancellationToken ct)
     {
+        EnsureSessionOriginMatchesOrClear();
+
         string? token = _secrets.Get(AccessTokenKey);
         string? expiresRaw = _secrets.Get(AccessExpiresAtKey);
         if (!string.IsNullOrWhiteSpace(token) &&
@@ -396,33 +454,75 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
 
     private void SaveSession(LunaAuthSession session)
     {
-        _secrets.Set(AccessTokenKey, session.AccessToken);
-        _secrets.Set(RefreshTokenKey, session.RefreshToken);
-        _secrets.Set(AccessExpiresAtKey, DateTimeOffset.UtcNow.AddSeconds(session.AccessExpiresIn).ToString("O"));
+        string normalized = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
+        string origin = GetOrigin(normalized);
+        _secrets.SetMany(new Dictionary<string, string?>
+        {
+            [AccessTokenKey] = session.AccessToken,
+            [RefreshTokenKey] = session.RefreshToken,
+            [AccessExpiresAtKey] = DateTimeOffset.UtcNow.AddSeconds(session.AccessExpiresIn).ToString("O"),
+            [TokenOriginKey] = origin
+        });
     }
 
     private void ClearSession()
     {
-        _secrets.Remove(AccessTokenKey);
-        _secrets.Remove(RefreshTokenKey);
-        _secrets.Remove(AccessExpiresAtKey);
+        _secrets.SetMany(new Dictionary<string, string?>
+        {
+            [AccessTokenKey] = null,
+            [RefreshTokenKey] = null,
+            [AccessExpiresAtKey] = null,
+            [TokenOriginKey] = null
+        });
+    }
+
+    private void EnsureSessionOriginMatchesOrClear()
+    {
+        string normalized = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
+        string currentOrigin = GetOrigin(normalized);
+        string? boundOrigin = _secrets.Get(TokenOriginKey);
+        if (!string.IsNullOrWhiteSpace(boundOrigin) &&
+            !string.Equals(boundOrigin, currentOrigin, StringComparison.OrdinalIgnoreCase))
+        {
+            ClearSession();
+        }
+    }
+
+    private bool TryGetCurrentOrigin(out string origin)
+    {
+        try
+        {
+            string normalized = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
+            origin = GetOrigin(normalized);
+            return true;
+        }
+        catch
+        {
+            origin = string.Empty;
+            return false;
+        }
     }
 
     private HttpRequestMessage CreateRequest(HttpMethod method, string relativePath, object? body, bool includeAuth, string? bearer = null)
     {
-        if (string.IsNullOrWhiteSpace(_config.BaseUrl))
+        string normalizedBase = ValidateAndNormalizeBaseUrl(_config.BaseUrl);
+        if (includeAuth)
         {
-            throw new InvalidOperationException("Chưa cấu hình BaseUrl của máy chủ Luna.");
+            EnsureSessionOriginMatchesOrClear();
         }
 
-        string url = _config.BaseUrl.TrimEnd('/') + relativePath;
+        string url = normalizedBase + relativePath;
         HttpRequestMessage req = new(method, url);
         req.Headers.TryAddWithoutValidation("X-Luna-App", $"lim-desktop/{_appVersion}");
         req.Headers.AcceptLanguage.ParseAdd(string.IsNullOrWhiteSpace(_config.Language) ? "vi" : _config.Language);
 
+        // Attach RFC 9449 DPoP proof (ES256 P-256) for auth/token endpoints and authenticated calls
+        string dpopProof = CreateDpopProof(method.Method, url, includeAuth ? bearer : null);
+        req.Headers.TryAddWithoutValidation("DPoP", dpopProof);
+
         if (includeAuth && !string.IsNullOrWhiteSpace(bearer))
         {
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+            req.Headers.Authorization = new AuthenticationHeaderValue("DPoP", bearer);
         }
 
         if (body is not null)
@@ -431,6 +531,95 @@ public sealed class LunaMobileV1Provider : IAiProvider, IDisposable
         }
 
         return req;
+    }
+
+    private string CreateDpopProof(string httpMethod, string fullUrl, string? accessToken)
+    {
+        using ECDsa ecdsa = LoadOrCreateDpopKey();
+        ECParameters pub = ecdsa.ExportParameters(includePrivateParameters: false);
+
+        Uri uri = new(fullUrl);
+        string htu = uri.GetLeftPart(UriPartial.Path);
+
+        object headerObj = new
+        {
+            typ = "dpop+jwt",
+            alg = "ES256",
+            jwk = new
+            {
+                kty = "EC",
+                crv = "P-256",
+                x = Base64UrlEncode(pub.Q.X!),
+                y = Base64UrlEncode(pub.Q.Y!)
+            }
+        };
+
+        Dictionary<string, object> payloadObj = new()
+        {
+            ["htm"] = httpMethod.ToUpperInvariant(),
+            ["htu"] = htu,
+            ["iat"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            ["jti"] = Guid.NewGuid().ToString("N")
+        };
+
+        if (!string.IsNullOrEmpty(accessToken))
+        {
+            byte[] athHash = SHA256.HashData(Encoding.UTF8.GetBytes(accessToken));
+            payloadObj["ath"] = Base64UrlEncode(athHash);
+        }
+
+        string headerB64 = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(headerObj));
+        string payloadB64 = Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(payloadObj));
+        string signingInput = $"{headerB64}.{payloadB64}";
+        byte[] sig = ecdsa.SignData(Encoding.UTF8.GetBytes(signingInput), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        return $"{signingInput}.{Base64UrlEncode(sig)}";
+    }
+
+    private ECDsa LoadOrCreateDpopKey()
+    {
+        string? stored = _secrets.Get(DpopPrivateKeySecret);
+        if (!string.IsNullOrWhiteSpace(stored))
+        {
+            try
+            {
+                ECDsa existing = ECDsa.Create();
+                existing.ImportPkcs8PrivateKey(Convert.FromBase64String(stored), out _);
+                return existing;
+            }
+            catch
+            {
+            }
+        }
+
+        ECDsa created = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        byte[] pkcs8 = created.ExportPkcs8PrivateKey();
+        try
+        {
+            _secrets.Set(DpopPrivateKeySecret, Convert.ToBase64String(pkcs8));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(pkcs8);
+        }
+
+        return created;
+    }
+
+    private static string Base64UrlEncode(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static async Task<string?> ReadLineWithIdleTimeoutAsync(StreamReader reader, TimeSpan idleTimeout, CancellationToken ct)
+    {
+        using CancellationTokenSource idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idleCts.CancelAfter(idleTimeout);
+        try
+        {
+            return await reader.ReadLineAsync(idleCts.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Luồng SSE không nhận được dữ liệu quá {(int)idleTimeout.TotalSeconds} giây.");
+        }
     }
 
     private static async Task<T> ReadJsonOrThrowAsync<T>(HttpResponseMessage resp, CancellationToken ct)

@@ -105,6 +105,31 @@ public sealed class UpdaterSecurityTests : IDisposable
         Assert.Equal("0.2.0", plan.TargetVersion);
     }
 
+    [Fact]
+    public async Task Updater_RejectsHttpCatalogTraversalFileNamesAndDowngrade_AndComparesSemVer()
+    {
+        using UpdateCheckerService httpChecker = new();
+        UpdatePlan httpPlan = await httpChecker.CheckAsync("http://updates.example.com/catalog-v2.json", "0.1.0");
+        Assert.Equal(UpdatePlanKind.InvalidCatalog, httpPlan.Kind);
+
+        string sha = new('c', 64);
+        string traversalCatalog = "{\"latest\":\"0.2.0\",\"full\":{\"version\":\"0.2.0\",\"file\":\"..\\\\evil.zip\",\"sha256\":\"" + sha + "\",\"size\":1024}}";
+        Assert.Equal(UpdatePlanKind.InvalidCatalog, DeltaUpdatePlanner.PlanFromCatalogJson(traversalCatalog, "0.1.0").Kind);
+
+        string downgradeCatalog = "{\"latest\":\"0.3.0\",\"full\":{\"version\":\"0.2.0\",\"file\":\"lim-0.2.0.zip\",\"sha256\":\"" + sha + "\",\"size\":1024}}";
+        Assert.Equal(UpdatePlanKind.InvalidCatalog, DeltaUpdatePlanner.PlanFromCatalogJson(downgradeCatalog, "0.1.0").Kind);
+
+        Assert.True(DeltaUpdatePlanner.CompareVersions("v1.2.0", "1.2.0-beta.1") > 0);
+        Assert.Equal(0, DeltaUpdatePlanner.CompareVersions("1.2.0+abc123", "v1.2.0"));
+
+        using System.Security.Cryptography.ECDsa ecdsa = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        string pubPem = ecdsa.ExportSubjectPublicKeyInfoPem();
+        string payload = "{\"latest\":\"0.2.0\"}";
+        string sig = Convert.ToBase64String(ecdsa.SignData(Encoding.UTF8.GetBytes(payload), System.Security.Cryptography.HashAlgorithmName.SHA256));
+        Assert.True(UpdateCheckerService.VerifyCatalogSignature(payload, sig, pubPem));
+        Assert.False(UpdateCheckerService.VerifyCatalogSignature(payload + " ", sig, pubPem));
+    }
+
     private sealed class StubHttpHandler(string json) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

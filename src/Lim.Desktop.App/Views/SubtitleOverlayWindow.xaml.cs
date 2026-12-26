@@ -67,6 +67,17 @@ public partial class SubtitleOverlayWindow : Window
         RenderLines();
     }
 
+    public void StopCaptureAndHide()
+    {
+        if (_captionService.IsCapturing)
+        {
+            _captionService.Stop();
+            ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
+        }
+
+        Hide();
+    }
+
     private async Task HandleLiveTranscriptAsync(string speaker, string originalText)
     {
         string targetLang = TargetLanguages[_targetLangIdx].LangName;
@@ -79,9 +90,10 @@ public partial class SubtitleOverlayWindow : Window
         string translated = originalText;
         try
         {
-            IAiProvider provider = _providerFactory();
+            // Construct provider & read model ID on the UI thread to avoid cross-thread settings/UI access
+            var (provider, modelId) = await Dispatcher.InvokeAsync(() => (_providerFactory(), _modelIdProvider()));
             string prompt = $"Dịch cực ngắn gọn, tự nhiên câu hội thoại sau sang {targetLang} (chỉ trả về duy nhất câu dịch, không giải thích):\n{originalText}";
-            AiChatRequest req = new(null, _modelIdProvider(), [new AiChatMessage(AiRole.User, prompt)]);
+            AiChatRequest req = new(null, modelId, [new AiChatMessage(AiRole.User, prompt)]);
             StringBuilder sb = new();
             using CancellationTokenSource cts = new(TimeSpan.FromSeconds(15));
             await foreach (AiStreamEvent evt in provider.StreamAsync(req, cts.Token))

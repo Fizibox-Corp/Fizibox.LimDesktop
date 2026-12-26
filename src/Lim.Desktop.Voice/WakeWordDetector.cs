@@ -44,20 +44,20 @@ public sealed class WakeWordDetector
 
         string normTranscript = Normalize(transcript);
 
-        // 1. Exact normalized match
-        int idx = normTranscript.IndexOf(_normalizedWake, StringComparison.Ordinal);
+        // 1. Exact normalized whole-word match
+        int idx = IndexOfWholePhrase(normTranscript, _normalizedWake);
         if (idx >= 0)
         {
             string remainder = normTranscript[(idx + _normalizedWake.Length)..].Trim();
             return new WakeWordMatch(true, remainder);
         }
 
-        // 2. Phonetic aliases when using default "lim ơi" wake phrase (Vosk small-vn model often outputs linh/liem/lam)
+        // 2. Phonetic aliases when using default "lim ơi" wake phrase (whole-word boundaries only)
         if (_normalizedWake == "lim oi")
         {
             foreach (string variant in DefaultLimVariants)
             {
-                int vIdx = normTranscript.IndexOf(variant, StringComparison.Ordinal);
+                int vIdx = IndexOfWholePhrase(normTranscript, variant);
                 if (vIdx >= 0)
                 {
                     string remainder = normTranscript[(vIdx + variant.Length)..].Trim();
@@ -66,22 +66,37 @@ public sealed class WakeWordDetector
             }
         }
 
-        // 3. Fuzzy 2-word match: "<word1> oi" where edit distance(word1, wakeFirstWord) <= 1
-        string[] wakeParts = _normalizedWake.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string[] words = normTranscript.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (wakeParts.Length == 2 && words.Length >= 2)
+        return new WakeWordMatch(false, string.Empty);
+    }
+
+    private static int IndexOfWholePhrase(string text, string phrase)
+    {
+        if (string.IsNullOrEmpty(phrase) || phrase.Length > text.Length)
         {
-            for (int i = 0; i < words.Length - 1; i++)
-            {
-                if (words[i + 1] == wakeParts[1] && LevenshteinDistance(words[i], wakeParts[0]) <= 1)
-                {
-                    string remainder = string.Join(' ', words.Skip(i + 2));
-                    return new WakeWordMatch(true, remainder);
-                }
-            }
+            return -1;
         }
 
-        return new WakeWordMatch(false, string.Empty);
+        int pos = 0;
+        while (pos <= text.Length - phrase.Length)
+        {
+            int idx = text.IndexOf(phrase, pos, StringComparison.Ordinal);
+            if (idx < 0)
+            {
+                return -1;
+            }
+
+            bool startOk = idx == 0 || text[idx - 1] == ' ';
+            int end = idx + phrase.Length;
+            bool endOk = end == text.Length || text[end] == ' ';
+            if (startOk && endOk)
+            {
+                return idx;
+            }
+
+            pos = idx + 1;
+        }
+
+        return -1;
     }
 
     private static int LevenshteinDistance(string a, string b)

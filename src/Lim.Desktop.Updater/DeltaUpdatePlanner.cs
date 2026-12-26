@@ -82,7 +82,9 @@ public static partial class DeltaUpdatePlanner
             if (root.TryGetProperty("full", out JsonElement fullEl))
             {
                 UpdatePackageArtifact? fullArt = ParseArtifact(fullEl, requireFrom: false, defaultVersion: latest);
-                if (fullArt is not null)
+                if (fullArt is not null &&
+                    CompareVersions(fullArt.Version, latest) == 0 &&
+                    CompareVersions(fullArt.Version, currentVersion) > 0)
                 {
                     return new UpdatePlan(UpdatePlanKind.FullPackage, latest, [fullArt]);
                 }
@@ -99,18 +101,55 @@ public static partial class DeltaUpdatePlanner
             return false;
         }
 
-        await using FileStream stream = File.OpenRead(filePath);
-        byte[] hash = await SHA256.HashDataAsync(stream, ct);
-        string actual = Convert.ToHexString(hash).ToLowerInvariant();
-        return string.Equals(actual, expectedSha256.Trim().ToLowerInvariant(), StringComparison.Ordinal);
+        await using FileStream stream = new(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return await VerifyStreamSha256Async(stream, expectedSha256, ct);
+    }
+
+    public static async Task VerifyAndExtractZipSafelyAsync(
+        string zipPath,
+        string expectedSha256,
+        string destinationDirectory,
+        CancellationToken ct = default)
+    {
+        if (!IsValidSha256(expectedSha256))
+        {
+            throw new InvalidDataException("Mã SHA-256 kỳ vọng không hợp lệ.");
+        }
+
+        SafeDirectoryGuard.EnsureLockedDirectory(destinationDirectory);
+
+        // Hash and extract from the exact same write-locked file handle to prevent TOCTOU swaps
+        await using FileStream stream = new(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        bool ok = await VerifyStreamSha256Async(stream, expectedSha256, ct);
+        if (!ok)
+        {
+            throw new InvalidDataException("SHA-256 của gói cập nhật không khớp.");
+        }
+
+        stream.Position = 0;
+        ExtractZipStreamSafely(stream, destinationDirectory);
     }
 
     public static void ExtractZipSafely(string zipPath, string destinationDirectory)
     {
         SafeDirectoryGuard.EnsureLockedDirectory(destinationDirectory);
+        using FileStream stream = new(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        ExtractZipStreamSafely(stream, destinationDirectory);
+    }
+
+    private static async Task<bool> VerifyStreamSha256Async(Stream stream, string expectedSha256, CancellationToken ct)
+    {
+        stream.Position = 0;
+        byte[] hash = await SHA256.HashDataAsync(stream, ct);
+        string actual = Convert.ToHexString(hash).ToLowerInvariant();
+        return string.Equals(actual, expectedSha256.Trim().ToLowerInvariant(), StringComparison.Ordinal);
+    }
+
+    private static void ExtractZipStreamSafely(Stream zipStream, string destinationDirectory)
+    {
         string fullDest = Path.GetFullPath(destinationDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
 
-        using ZipArchive archive = ZipFile.OpenRead(zipPath);
+        using ZipArchive archive = new(zipStream, ZipArchiveMode.Read, leaveOpen: true);
         foreach (ZipArchiveEntry entry in archive.Entries)
         {
             if (string.IsNullOrEmpty(entry.Name) && entry.FullName.EndsWith('/'))
@@ -141,14 +180,32 @@ public static partial class DeltaUpdatePlanner
 
     public static int CompareVersions(string a, string b)
     {
-        if (Version.TryParse(a, out Version? va) && Version.TryParse(b, out Version? vb))
+        if (TryParseSemVer(a, out SemVer va) && TryParseSemVer(b, out SemVer vb))
         {
             return va.CompareTo(vb);
         }
 
-        long la = long.TryParse((a ?? "0").Replace(".", ""), out long pa) ? pa : 0;
-        long lb = long.TryParse((b ?? "0").Replace(".", ""), out long pb) ? pb : 0;
-        return la.CompareTo(lb);
+        return string.Compare(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsSafeArtifactFileName(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return false;
+        }
+
+        string trimmed = fileName.Trim();
+        if (trimmed is "." or ".." ||
+            trimmed.Contains('/') ||
+            trimmed.Contains('\\') ||
+            trimmed.Contains(':') ||
+            trimmed.Contains("..", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return SafeArtifactNameRegex().IsMatch(trimmed);
     }
 
     public static bool IsValidSha256(string? sha) =>
@@ -166,7 +223,10 @@ public static partial class DeltaUpdatePlanner
         while (queue.Count > 0)
         {
             (string current, List<UpdatePackageArtifact> path) = queue.Dequeue();
-            foreach (UpdatePackageArtifact edge in deltas.Where(d => string.Equals(d.FromVersion, current, StringComparison.OrdinalIgnoreCase)))
+            foreach (UpdatePackageArtifact edge in deltas.Where(d =>
+                         string.Equals(d.FromVersion, current, StringComparison.OrdinalIgnoreCase) &&
+                         CompareVersions(d.Version, current) > 0 &&
+                         CompareVersions(d.Version, targetVersion) <= 0))
             {
                 if (!visited.Add(edge.Version))
                 {
@@ -174,7 +234,7 @@ public static partial class DeltaUpdatePlanner
                 }
 
                 List<UpdatePackageArtifact> nextPath = [.. path, edge];
-                if (string.Equals(edge.Version, targetVersion, StringComparison.OrdinalIgnoreCase))
+                if (CompareVersions(edge.Version, targetVersion) == 0)
                 {
                     return nextPath;
                 }
@@ -203,15 +263,85 @@ public static partial class DeltaUpdatePlanner
         long size = el.TryGetProperty("size", out JsonElement sEl) && sEl.TryGetInt64(out long s) ? s : -1;
 
         if (string.IsNullOrWhiteSpace(ver) ||
-            (requireFrom && string.IsNullOrWhiteSpace(from)) ||
-            string.IsNullOrWhiteSpace(file) ||
+            !TryParseSemVer(ver, out _) ||
+            (requireFrom && (string.IsNullOrWhiteSpace(from) || !TryParseSemVer(from, out _))) ||
+            !IsSafeArtifactFileName(file) ||
             !IsValidSha256(sha) ||
             size < 0)
         {
             return null;
         }
 
-        return new UpdatePackageArtifact(ver, from, file, sha!.ToLowerInvariant(), size);
+        return new UpdatePackageArtifact(ver, from, file!.Trim(), sha!.ToLowerInvariant(), size);
+    }
+
+    private static bool TryParseSemVer(string? input, out SemVer semVer)
+    {
+        semVer = default;
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return false;
+        }
+
+        Match m = SemVerRegex().Match(input.Trim());
+        if (!m.Success)
+        {
+            return false;
+        }
+
+        int major = int.Parse(m.Groups[1].Value);
+        int minor = int.Parse(m.Groups[2].Value);
+        int patch = m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0;
+        int revision = m.Groups[4].Success ? int.Parse(m.Groups[4].Value) : 0;
+        string pre = m.Groups[5].Success ? m.Groups[5].Value : string.Empty;
+        semVer = new SemVer(major, minor, patch, revision, pre);
+        return true;
+    }
+
+    private readonly record struct SemVer(int Major, int Minor, int Patch, int Revision, string Prerelease) : IComparable<SemVer>
+    {
+        public int CompareTo(SemVer other)
+        {
+            int c = Major.CompareTo(other.Major);
+            if (c != 0) return c;
+            c = Minor.CompareTo(other.Minor);
+            if (c != 0) return c;
+            c = Patch.CompareTo(other.Patch);
+            if (c != 0) return c;
+            c = Revision.CompareTo(other.Revision);
+            if (c != 0) return c;
+
+            bool thisPre = !string.IsNullOrEmpty(Prerelease);
+            bool otherPre = !string.IsNullOrEmpty(other.Prerelease);
+            if (!thisPre && !otherPre) return 0;
+            if (!thisPre) return 1;  // 1.0.0 > 1.0.0-beta
+            if (!otherPre) return -1;
+
+            string[] aParts = Prerelease.Split('.');
+            string[] bParts = other.Prerelease.Split('.');
+            int len = Math.Min(aParts.Length, bParts.Length);
+            for (int i = 0; i < len; i++)
+            {
+                bool aNum = long.TryParse(aParts[i], out long ai);
+                bool bNum = long.TryParse(bParts[i], out long bi);
+                if (aNum && bNum)
+                {
+                    c = ai.CompareTo(bi);
+                }
+                else if (aNum != bNum)
+                {
+                    c = aNum ? -1 : 1;
+                }
+                else
+                {
+                    c = string.Compare(aParts[i], bParts[i], StringComparison.OrdinalIgnoreCase);
+                }
+
+                if (c != 0) return c;
+            }
+
+            return aParts.Length.CompareTo(bParts.Length);
+        }
     }
 
     private static string? ReadString(JsonElement obj, string prop) =>
@@ -219,4 +349,10 @@ public static partial class DeltaUpdatePlanner
 
     [GeneratedRegex("^[0-9a-fA-F]{64}$", RegexOptions.CultureInvariant)]
     private static partial Regex Sha256Regex();
+
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", RegexOptions.CultureInvariant)]
+    private static partial Regex SafeArtifactNameRegex();
+
+    [GeneratedRegex(@"^v?(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex SemVerRegex();
 }

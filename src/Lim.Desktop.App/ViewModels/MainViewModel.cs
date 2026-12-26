@@ -102,6 +102,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly SherpaSpeechEngine _speechEngine;
     private readonly AppSettings _settings;
     private readonly List<ConversationRecord> _allConversations = [];
+    private readonly Dictionary<string, string> _lunaConversationIds = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _streamCts;
 
     public Func<nint>? OwnerHwndProvider { get; set; }
@@ -112,6 +113,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IAiProvider BuildActiveProvider() => CreateActiveProvider();
     public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
+    public (string Endpoint, string Model, string Voice) GetTtsConfig() =>
+        (_settings.TtsApiEndpoint, _settings.TtsModel, _settings.TtsVoice);
 
     [RelayCommand]
     private void OpenQuickAssist() => QuickAssistRequested?.Invoke();
@@ -189,7 +192,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string _activeModeLabel = "Mô hình AI tự chọn";
 
     [ObservableProperty]
-    private string _appVersionText = "v0.1.0";
+    private string _appVersionText = "v" + AppVersionInfo.Current;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowChat))]
@@ -296,11 +299,11 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             using UpdateCheckerService checker = new();
-            UpdatePlan plan = await checker.CheckAsync(_settings.UpdateCatalogUrl, "0.1.0");
+            UpdatePlan plan = await checker.CheckAsync(_settings.UpdateCatalogUrl, AppVersionInfo.Current);
             if (plan.Kind is UpdatePlanKind.DeltaChain or UpdatePlanKind.FullPackage && !string.IsNullOrWhiteSpace(plan.TargetVersion))
             {
                 string modeText = plan.Kind == UpdatePlanKind.DeltaChain ? $"delta ({plan.Steps.Count} gói)" : "bản đầy đủ";
-                UpdateBannerText = $"Đã có phiên bản Lim Desktop mới: v{plan.TargetVersion} ({modeText}).";
+                UpdateBannerText = $"Đã có phiên bản Fizibox Lim Desktop mới: v{plan.TargetVersion} ({modeText}).";
                 HasUpdateAvailable = true;
             }
         }
@@ -338,6 +341,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void UseCustomModel()
     {
+        if (_policyReader.Read().DisableByomMode)
+        {
+            IsLunaMode = true;
+            StatusSummary = "Quản trị viên (GPO) đã khoá chế độ tự kết nối model AI ngoài.";
+            return;
+        }
+
         IsLunaMode = false;
         StatusSummary = $"Đang dùng {_settings.GetActiveByomProfile().Name}";
     }
@@ -595,7 +605,15 @@ public sealed partial class MainViewModel : ObservableObject
         _activeTools = activeTools;
         _consentVerifier = consentVerifier;
         _toolExecutor = toolExecutor;
-        _settings = _settingsStore.Load();
+        _settings = _settingsStore.Load(_secretStore);
+        if (_policyReader.Read().DisableByomMode)
+        {
+            _settings.ActiveMode = AiConnectionMode.LunaCopilot;
+        }
+        if (!string.IsNullOrWhiteSpace(_settingsStore.LastLoadError))
+        {
+            _securityNoticeText = _settingsStore.LastLoadError;
+        }
         _voiceModels = new VoiceModelManager();
         _voiceprintStore = new VoiceprintStore(_secretStore);
         _wakePhraseInput = string.IsNullOrWhiteSpace(_settings.WakePhrase) ? "lim ơi" : _settings.WakePhrase;
@@ -896,8 +914,12 @@ public sealed partial class MainViewModel : ObservableObject
                 List<AiToolCall> roundToolCalls = [];
                 StringBuilder roundText = new();
 
+                string? lunaConvId = _lunaConversationIds.TryGetValue(conversationId, out string? existingLunaId)
+                    ? existingLunaId
+                    : null;
+
                 AiChatRequest req = new(
-                    ConversationId: IsLunaMode ? null : conversationId,
+                    ConversationId: IsLunaMode ? lunaConvId : conversationId,
                     ModelId: modelId,
                     Messages: workingHistory,
                     Tools: enabledTools,
@@ -934,6 +956,10 @@ public sealed partial class MainViewModel : ObservableObject
                     else if (evt.Kind == AiStreamEventKind.ToolCall && evt.ToolCall is not null)
                     {
                         roundToolCalls.Add(evt.ToolCall);
+                    }
+                    else if (evt.Kind == AiStreamEventKind.Completed && IsLunaMode && !string.IsNullOrWhiteSpace(evt.ConversationId))
+                    {
+                        _lunaConversationIds[conversationId] = evt.ConversationId;
                     }
                     else if (evt.Kind == AiStreamEventKind.Error)
                     {
@@ -985,13 +1011,22 @@ public sealed partial class MainViewModel : ObservableObject
                     JsonElement argsEl;
                     try
                     {
-                        using JsonDocument parsed = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson);
+                        string rawArgs = string.IsNullOrWhiteSpace(call.ArgumentsJson) ? "{}" : call.ArgumentsJson;
+                        using JsonDocument parsed = JsonDocument.Parse(rawArgs);
+                        if (parsed.RootElement.ValueKind != JsonValueKind.Object)
+                        {
+                            throw new JsonException("Tham số công cụ phải là JSON object.");
+                        }
                         argsEl = parsed.RootElement.Clone();
                     }
-                    catch
+                    catch (Exception parseEx)
                     {
-                        using JsonDocument empty = JsonDocument.Parse("{}");
-                        argsEl = empty.RootElement.Clone();
+                        workingHistory.Add(new AiChatMessage(
+                            AiRole.Tool,
+                            $"[Lỗi tham số công cụ] Không parse được JSON tham số: {parseEx.Message}",
+                            ToolCallId: call.Id,
+                            ToolName: call.Name));
+                        continue;
                     }
 
                     ToolExecutionResult res = await _toolExecutor.ExecuteAsync(toolId, argsEl, toolCtx, _streamCts.Token);
@@ -1152,7 +1187,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!string.IsNullOrWhiteSpace(ByomApiKeyInput))
         {
-            _secretStore.Set(ByomAiProvider.ApiKeySecretName(SelectedByomProfile.Id), ByomApiKeyInput.Trim());
+            string normalizedEndpoint = ByomAiProvider.ValidateAndNormalizeEndpoint(SelectedByomProfile.Endpoint);
+            _secretStore.SetMany(new Dictionary<string, string?>
+            {
+                [ByomAiProvider.ApiKeySecretName(SelectedByomProfile.Id)] = ByomApiKeyInput.Trim(),
+                [ByomAiProvider.ApiKeyOriginSecretName(SelectedByomProfile.Id)] = ByomAiProvider.GetEndpointOrigin(normalizedEndpoint)
+            });
         }
 
         _settingsStore.Save(_settings);
@@ -1277,13 +1317,34 @@ public sealed partial class MainViewModel : ObservableObject
 
     private IAiProvider CreateActiveProvider()
     {
-        if (IsLunaMode)
+        bool gpoForbidsByom = _policyReader.Read().DisableByomMode;
+        if (IsLunaMode || gpoForbidsByom)
         {
-            SaveLunaConfig();
-            return new LunaMobileV1Provider(_settings.Luna, _secretStore);
+            // Never write settings.json inside provider factory (may be called from background translation/assist)
+            LunaConnectionConfig snapshot = new()
+            {
+                BaseUrl = string.IsNullOrWhiteSpace(LunaBaseUrl) ? _settings.Luna.BaseUrl : LunaBaseUrl.Trim(),
+                TenantSlug = string.IsNullOrWhiteSpace(LunaTenantSlug) ? _settings.Luna.TenantSlug : LunaTenantSlug.Trim(),
+                DeviceId = _settings.Luna.DeviceId,
+                DeviceName = _settings.Luna.DeviceName,
+                Language = _settings.Luna.Language
+            };
+            return new LunaMobileV1Provider(snapshot, _secretStore);
         }
 
-        return new ByomAiProvider(_settings.GetActiveByomProfile(), _secretStore);
+        ByomProfile active = _settings.GetActiveByomProfile();
+        ByomProfile profileSnapshot = new()
+        {
+            Id = active.Id,
+            Name = active.Name,
+            Kind = active.Kind,
+            Endpoint = active.Endpoint,
+            ModelId = active.ModelId,
+            AzureDeployment = active.AzureDeployment,
+            AzureApiVersion = active.AzureApiVersion,
+            RequiresApiKey = active.RequiresApiKey
+        };
+        return new ByomAiProvider(profileSnapshot, _secretStore);
     }
 
     private void SaveLunaConfig()

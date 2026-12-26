@@ -86,7 +86,16 @@ public sealed partial class TextToSpeechService : IDisposable
         bool hasApi = !string.IsNullOrWhiteSpace(ApiEndpoint);
         if (!hasApi && !_models.HasVietnameseTtsModel)
         {
-            SpeakAsync(clean);
+            // Queue onto Windows SAPI without canceling previous sentences
+            try
+            {
+                IsSpeaking = true;
+                _sapiSynth.SpeakAsync(clean);
+            }
+            catch
+            {
+                IsSpeaking = false;
+            }
             return;
         }
 
@@ -132,17 +141,21 @@ public sealed partial class TextToSpeechService : IDisposable
     {
         lock (_gate)
         {
+            bool ctsDead = _playCts is null || _playCts.IsCancellationRequested;
             bool synthDone = _synthWorker is null || _synthWorker.IsCompleted;
             bool playDone = _playWorker is null || _playWorker.IsCompleted;
-            if (!synthDone && !playDone)
+
+            if (!ctsDead && !synthDone && !playDone)
             {
                 return;
             }
 
-            if (synthDone && playDone)
+            if (ctsDead)
             {
                 _playCts?.Dispose();
                 _playCts = new CancellationTokenSource();
+                synthDone = true;
+                playDone = true;
             }
 
             CancellationToken ct = _playCts!.Token;

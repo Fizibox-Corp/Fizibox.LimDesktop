@@ -42,10 +42,27 @@ public sealed class RegistryEnterprisePolicyReader : IEnterprisePolicyReader
         }
         catch
         {
-            return new EnterpriseToolPolicy();
+            // Fail-closed: if enterprise policy cannot be read safely, disable all risky tools.
+            return new EnterpriseToolPolicy(
+                DisableAllRiskyTools: true,
+                DisableShellExec: true,
+                DisableNetworkScan: true,
+                DisableSecurityRemediate: true,
+                DisableVoiceprint: true);
         }
     }
 
-    private static bool ReadBool(RegistryKey key, string valueName) =>
-        key.GetValue(valueName) is int i && i != 0;
+    private static bool ReadBool(RegistryKey key, string valueName)
+    {
+        object? raw = key.GetValue(valueName);
+        return raw switch
+        {
+            int i => i != 0,
+            long l => l != 0,
+            string s => s.Trim().Equals("1", StringComparison.OrdinalIgnoreCase)
+                        || s.Trim().Equals("true", StringComparison.OrdinalIgnoreCase)
+                        || s.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase),
+            _ => false
+        };
+    }
 }

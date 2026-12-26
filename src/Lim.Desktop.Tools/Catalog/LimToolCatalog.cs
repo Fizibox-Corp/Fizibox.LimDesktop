@@ -62,9 +62,9 @@ public static class LimToolCatalog
         // Computer Use (openSkydive-style UI Automation + SendInput) (6)
         new("computer.observe", "Điều khiển", "Quan sát giao diện màn hình", "Đọc danh sách cửa sổ & cây phần tử UI có đánh số (#1..#80) kèm toạ độ", ToolPermissionLevel.Auto, ToolRiskTier.Standard),
         new("computer.focus_window", "Điều khiển", "Chuyển cửa sổ ứng dụng", "Đưa một cửa sổ đang mở lên tiêu điểm trước khi thao tác", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
-        new("computer.click", "Điều khiển", "Nhấp chuột vào phần tử UI", "Click / double-click / chuột phải theo #id phần tử hoặc toạ độ (x, y)", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
-        new("computer.type", "Điều khiển", "Gõ văn bản vào ứng dụng", "Gõ văn bản tiếng Việt/Anh Unicode vào ô đang chọn", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
-        new("computer.hotkey", "Điều khiển", "Nhấn tổ hợp phím", "Gửi tổ hợp phím tắt (Ctrl+C, Ctrl+V, Enter, Alt+F4…)", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
+        new("computer.click", "Điều khiển", "Nhấp chuột vào phần tử UI", "Click / double-click / chuột phải theo #id phần tử hoặc toạ độ (x, y)", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
+        new("computer.type", "Điều khiển", "Gõ văn bản vào ứng dụng", "Gõ văn bản tiếng Việt/Anh Unicode vào ô đang chọn", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
+        new("computer.hotkey", "Điều khiển", "Nhấn tổ hợp phím", "Gửi tổ hợp phím tắt (Ctrl+C, Ctrl+V, Enter, Alt+F4…)", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
         new("computer.scroll", "Điều khiển", "Cuộn chuột", "Cuộn lên hoặc xuống tại vị trí màn hình chỉ định", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
 
         // Hard-Denied (3)

@@ -10,6 +10,32 @@ public interface ISecretStore
     string? Get(string key);
     void Set(string key, string value);
     void Remove(string key);
+
+    void SetMany(IReadOnlyDictionary<string, string?> entries)
+    {
+        foreach (KeyValuePair<string, string?> pair in entries)
+        {
+            if (pair.Value is null)
+            {
+                Remove(pair.Key);
+            }
+            else
+            {
+                Set(pair.Key, pair.Value);
+            }
+        }
+    }
+}
+
+public sealed class SecretStoreCorruptedException : IOException
+{
+    public SecretStoreCorruptedException(string message, string? backupPath, Exception innerException)
+        : base(message, innerException)
+    {
+        BackupPath = backupPath;
+    }
+
+    public string? BackupPath { get; }
 }
 
 public sealed class DpapiSecretStore : ISecretStore
@@ -28,7 +54,11 @@ public sealed class DpapiSecretStore : ISecretStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         lock (_gate)
         {
-            Dictionary<string, string> map = ReadMapUnsafe();
+            if (!TryReadMapUnsafe(out Dictionary<string, string> map, out _))
+            {
+                return null;
+            }
+
             return map.TryGetValue(key, out string? value) ? value : null;
         }
     }
@@ -39,7 +69,7 @@ public sealed class DpapiSecretStore : ISecretStore
         ArgumentNullException.ThrowIfNull(value);
         lock (_gate)
         {
-            Dictionary<string, string> map = ReadMapUnsafe();
+            Dictionary<string, string> map = ReadMapStrictUnsafe();
             map[key] = value;
             WriteMapUnsafe(map);
         }
@@ -50,7 +80,7 @@ public sealed class DpapiSecretStore : ISecretStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         lock (_gate)
         {
-            Dictionary<string, string> map = ReadMapUnsafe();
+            Dictionary<string, string> map = ReadMapStrictUnsafe();
             if (map.Remove(key))
             {
                 WriteMapUnsafe(map);
@@ -58,11 +88,50 @@ public sealed class DpapiSecretStore : ISecretStore
         }
     }
 
-    private Dictionary<string, string> ReadMapUnsafe()
+    public void SetMany(IReadOnlyDictionary<string, string?> entries)
     {
+        ArgumentNullException.ThrowIfNull(entries);
+        lock (_gate)
+        {
+            Dictionary<string, string> map = ReadMapStrictUnsafe();
+            foreach (KeyValuePair<string, string?> pair in entries)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(pair.Key);
+                if (pair.Value is null)
+                {
+                    map.Remove(pair.Key);
+                }
+                else
+                {
+                    map[pair.Key] = pair.Value;
+                }
+            }
+
+            WriteMapUnsafe(map);
+        }
+    }
+
+    private Dictionary<string, string> ReadMapStrictUnsafe()
+    {
+        if (TryReadMapUnsafe(out Dictionary<string, string> map, out Exception? error))
+        {
+            return map;
+        }
+
+        string? backupPath = BackupCorruptedFileUnsafe();
+        throw new SecretStoreCorruptedException(
+            "Kho bí mật DPAPI bị hỏng hoặc không thể giải mã. Đã sao lưu tệp gốc để tránh mất dữ liệu.",
+            backupPath,
+            error ?? new InvalidDataException("Không thể đọc kho bí mật."));
+    }
+
+    private bool TryReadMapUnsafe(out Dictionary<string, string> map, out Exception? error)
+    {
+        error = null;
         if (!File.Exists(_filePath))
         {
-            return new Dictionary<string, string>(StringComparer.Ordinal);
+            map = new Dictionary<string, string>(StringComparer.Ordinal);
+            return true;
         }
 
         byte[]? plain = null;
@@ -70,12 +139,22 @@ public sealed class DpapiSecretStore : ISecretStore
         {
             byte[] cipher = File.ReadAllBytes(_filePath);
             plain = ProtectedData.Unprotect(cipher, Entropy, DataProtectionScope.CurrentUser);
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(plain)
-                ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, string>? parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(plain);
+            if (parsed is null)
+            {
+                error = new InvalidDataException("Nội dung kho bí mật rỗng hoặc không hợp lệ.");
+                map = new Dictionary<string, string>(StringComparer.Ordinal);
+                return false;
+            }
+
+            map = new Dictionary<string, string>(parsed, StringComparer.Ordinal);
+            return true;
         }
-        catch
+        catch (Exception ex)
         {
-            return new Dictionary<string, string>(StringComparer.Ordinal);
+            error = ex;
+            map = new Dictionary<string, string>(StringComparer.Ordinal);
+            return false;
         }
         finally
         {
@@ -83,6 +162,25 @@ public sealed class DpapiSecretStore : ISecretStore
             {
                 CryptographicOperations.ZeroMemory(plain);
             }
+        }
+    }
+
+    private string? BackupCorruptedFileUnsafe()
+    {
+        try
+        {
+            if (!File.Exists(_filePath))
+            {
+                return null;
+            }
+
+            string backupPath = $"{_filePath}.corrupt.{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.bak";
+            File.Copy(_filePath, backupPath, overwrite: true);
+            return backupPath;
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -98,7 +196,7 @@ public sealed class DpapiSecretStore : ISecretStore
         try
         {
             byte[] cipher = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);
-            string tempPath = _filePath + ".tmp";
+            string tempPath = $"{_filePath}.{Guid.NewGuid():N}.tmp";
             File.WriteAllBytes(tempPath, cipher);
             File.Move(tempPath, _filePath, overwrite: true);
         }

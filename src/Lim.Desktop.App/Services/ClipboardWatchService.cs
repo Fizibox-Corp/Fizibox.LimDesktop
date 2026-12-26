@@ -76,13 +76,63 @@ public sealed class ClipboardWatchService : IDisposable
         _suppressUntil = DateTimeOffset.UtcNow.AddMilliseconds(milliseconds);
     }
 
+    private static readonly string[] ExcludedClipboardFormats =
+    [
+        "ExcludeClipboardContentFromMonitorProcessing",
+        "CanIncludeInClipboardHistory",
+        "Clipboard Viewer Ignore"
+    ];
+
+    private static bool IsSensitiveClipboardContent()
+    {
+        try
+        {
+            System.Windows.IDataObject? data = System.Windows.Clipboard.GetDataObject();
+            if (data is null)
+            {
+                return false;
+            }
+
+            foreach (string format in ExcludedClipboardFormats)
+            {
+                if (!data.GetDataPresent(format))
+                {
+                    continue;
+                }
+
+                // CanIncludeInClipboardHistory == 0 means excluded; presence of Exclude/Ignore format also means excluded
+                if (format == "CanIncludeInClipboardHistory")
+                {
+                    object? raw = data.GetData(format);
+                    if (raw is System.IO.MemoryStream ms && ms.Length >= 4)
+                    {
+                        byte[] buf = ms.ToArray();
+                        if (BitConverter.ToInt32(buf, 0) == 0)
+                        {
+                            return true;
+                        }
+                    }
+                    continue;
+                }
+
+                return true;
+            }
+        }
+        catch
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
         if (msg == WmClipboardUpdate && IsEnabled && DateTimeOffset.UtcNow > _suppressUntil)
         {
             try
             {
-                if (System.Windows.Clipboard.ContainsText())
+                if (!IsSensitiveClipboardContent() && System.Windows.Clipboard.ContainsText())
                 {
                     string text = System.Windows.Clipboard.GetText();
                     if (_detector.RecordCopy(text, DateTimeOffset.UtcNow))

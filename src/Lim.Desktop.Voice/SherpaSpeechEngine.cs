@@ -346,8 +346,21 @@ public sealed class SherpaSpeechEngine : IDisposable
 
         double? sim = null;
         bool speakerOk = true;
-        if (RequireOwnerVoiceprint && _voiceprintStore.IsEnrolled && embedding is { Length: > 0 })
+        if (RequireOwnerVoiceprint && _voiceprintStore.IsEnrolled)
         {
+            // Fail-closed: require verified owner embedding whenever owner voiceprint enforcement is active
+            if (_speakerExtractor is null)
+            {
+                StatusChanged?.Invoke("Từ chối lệnh giọng nói: thiếu mô hình nhận diện giọng chủ (3D-Speaker CampPlus).");
+                return;
+            }
+
+            if (embedding is not { Length: > 0 })
+            {
+                StatusChanged?.Invoke("Từ chối lệnh giọng nói: đoạn nói quá ngắn để xác thực giọng chủ.");
+                return;
+            }
+
             var (verified, score) = _voiceprintStore.Verify(embedding, SpeakerThreshold);
             sim = score;
             speakerOk = verified;

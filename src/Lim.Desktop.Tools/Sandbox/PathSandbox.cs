@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Lim.Desktop.Tools.Sandbox;
@@ -6,6 +8,9 @@ public sealed record SandboxCheckResult(bool Allowed, string? NormalizedPath, st
 
 public sealed partial class PathSandbox
 {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathName(string lpszShortPath, StringBuilder lpszLongPath, uint cchBuffer);
+
     private readonly List<string> _allowedRoots;
     private readonly object _gate = new();
 
@@ -26,6 +31,40 @@ public sealed partial class PathSandbox
         }
     }
 
+    public void ApplyEnterpriseOverride(IReadOnlyList<string>? allowedDirectoriesOverride)
+    {
+        if (allowedDirectoriesOverride is null)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _allowedRoots.Clear();
+            _allowedRoots.Add(WorkspaceRoot);
+            foreach (string dir in allowedDirectoriesOverride)
+            {
+                if (ValidateDirectoryGrant(dir) is null)
+                {
+                    string normalized = NormalizeDirectory(dir);
+                    if (!_allowedRoots.Any(r => r.Equals(normalized, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        _allowedRoots.Add(normalized);
+                    }
+                }
+            }
+        }
+    }
+
+    public bool IsAllowedRoot(string normalizedPath)
+    {
+        string trimmed = normalizedPath.TrimEnd('\\', '/');
+        lock (_gate)
+        {
+            return _allowedRoots.Any(root => root.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     public bool TryAddAllowedDirectory(string directoryPath, out string? rejectionReason)
     {
         rejectionReason = ValidateDirectoryGrant(directoryPath);
@@ -37,7 +76,7 @@ public sealed partial class PathSandbox
         string normalized = NormalizeDirectory(directoryPath);
         lock (_gate)
         {
-            if (!_allowedRoots.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+            if (!_allowedRoots.Any(r => r.Equals(normalized, StringComparison.OrdinalIgnoreCase)))
             {
                 _allowedRoots.Add(normalized);
             }
@@ -53,17 +92,28 @@ public sealed partial class PathSandbox
             return new SandboxCheckResult(false, null, "Đường dẫn trống.");
         }
 
+        string trimmed = inputPath.Trim().Trim('"');
+        if (HasDangerousPathSyntax(trimmed, out string? syntaxReason))
+        {
+            return new SandboxCheckResult(false, null, syntaxReason);
+        }
+
         string candidate;
         try
         {
-            string trimmed = inputPath.Trim().Trim('"');
             candidate = Path.IsPathRooted(trimmed)
                 ? Path.GetFullPath(trimmed)
                 : Path.GetFullPath(Path.Combine(WorkspaceRoot, trimmed));
+            candidate = ResolveLongPath(candidate);
         }
         catch
         {
             return new SandboxCheckResult(false, null, "Đường dẫn không hợp lệ.");
+        }
+
+        if (ShortName83Regex().IsMatch(candidate))
+        {
+            return new SandboxCheckResult(false, null, "Không chấp nhận đường dẫn dạng tên ngắn 8.3.");
         }
 
         if (ContainsBlockedSegment(candidate))
@@ -95,18 +145,32 @@ public sealed partial class PathSandbox
             return "Đường dẫn thư mục trống.";
         }
 
+        string trimmed = directoryPath.Trim().Trim('"');
+        if (HasDangerousPathSyntax(trimmed, out string? syntaxReason))
+        {
+            return syntaxReason;
+        }
+
+        string fullWithRoot;
         string full;
         try
         {
-            full = NormalizeDirectory(directoryPath);
+            fullWithRoot = ResolveLongPath(Path.GetFullPath(trimmed));
+            full = fullWithRoot.TrimEnd('\\', '/');
         }
         catch
         {
             return "Đường dẫn không hợp lệ.";
         }
 
-        string? root = Path.GetPathRoot(full);
-        if (!string.IsNullOrEmpty(root) && NormalizeDirectory(root).Equals(full, StringComparison.OrdinalIgnoreCase))
+        if (ShortName83Regex().IsMatch(fullWithRoot))
+        {
+            return "Không cấp thư mục theo đường dẫn tên ngắn 8.3.";
+        }
+
+        string? root = Path.GetPathRoot(fullWithRoot);
+        if (string.IsNullOrEmpty(root) ||
+            fullWithRoot.TrimEnd('\\', '/').Equals(root.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
         {
             return "Không cấp cả ổ đĩa gốc — hãy chọn thư mục con cụ thể.";
         }
@@ -119,14 +183,29 @@ public sealed partial class PathSandbox
         }
 
         string userProfile = NormalizeDirectory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-        if (!string.IsNullOrEmpty(userProfile) && full.Equals(userProfile, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(userProfile))
         {
-            return "Không cấp toàn bộ thư mục người dùng — hãy chọn thư mục con cụ thể.";
+            // Block user profile itself AND any ancestor of userProfile (e.g. C:\Users)
+            if (full.Equals(userProfile, StringComparison.OrdinalIgnoreCase) ||
+                userProfile.StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return "Không cấp thư mục người dùng hoặc thư mục cha (ví dụ C:\\Users) — hãy chọn thư mục con cụ thể.";
+            }
+
+            string appDataRoot = Path.Combine(userProfile, "AppData");
+            string localAppData = NormalizeDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            string roamingAppData = NormalizeDirectory(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+            if (full.Equals(appDataRoot, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(localAppData) && full.Equals(localAppData, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrEmpty(roamingAppData) && full.Equals(roamingAppData, StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Không cấp trực tiếp thư mục AppData — hãy chọn thư mục con an toàn.";
+            }
         }
 
         if (ContainsBlockedSegment(full))
         {
-            return "Không cấp thư mục chứa khoá hoặc chứng thực (.ssh, .aws, .gnupg, Credentials/Protect/Crypto).";
+            return "Không cấp thư mục chứa khoá hoặc chứng thực (.ssh, .aws, .gnupg, Credentials/Protect/Crypto/Vault).";
         }
 
         if (HasReparsePointInChain(full))
@@ -135,6 +214,69 @@ public sealed partial class PathSandbox
         }
 
         return null;
+    }
+
+    private static bool HasDangerousPathSyntax(string trimmed, out string? reason)
+    {
+        // Reject bare drive-relative syntax like "C:" or "C:foo" (not "C:\...")
+        if (trimmed.Length >= 2 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' &&
+            (trimmed.Length == 2 || (trimmed[2] != '\\' && trimmed[2] != '/')))
+        {
+            reason = "Đường dẫn ổ đĩa tương đối (ví dụ 'C:') không được phép — phải dùng đường dẫn đầy đủ.";
+            return true;
+        }
+
+        // Reject UNC (\\server\share) and Windows device/extended prefixes (\\?\, \\.\)
+        if (trimmed.StartsWith(@"\\", StringComparison.Ordinal) || trimmed.StartsWith("//", StringComparison.Ordinal))
+        {
+            reason = "Không chấp nhận đường dẫn mạng UNC hoặc tiền tố thiết bị (\\\\?\\, \\\\.\\).";
+            return true;
+        }
+
+        // Reject NTFS Alternate Data Streams (any colon after drive letter index 1)
+        int searchStart = trimmed.Length >= 2 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' ? 2 : 0;
+        if (trimmed.IndexOf(':', searchStart) >= 0)
+        {
+            reason = "Không chấp nhận NTFS Alternate Data Stream (ký tự ':' trong tên tệp).";
+            return true;
+        }
+
+        if (ShortName83Regex().IsMatch(trimmed))
+        {
+            reason = "Không chấp nhận đường dẫn dạng tên ngắn 8.3.";
+            return true;
+        }
+
+        reason = null;
+        return false;
+    }
+
+    private static string ResolveLongPath(string fullPath)
+    {
+        try
+        {
+            StringBuilder sb = new(1024);
+            uint len = GetLongPathName(fullPath, sb, (uint)sb.Capacity);
+            if (len > 0 && len < sb.Capacity)
+            {
+                return sb.ToString();
+            }
+
+            if (len >= sb.Capacity)
+            {
+                sb = new StringBuilder((int)len + 2);
+                len = GetLongPathName(fullPath, sb, (uint)sb.Capacity);
+                if (len > 0 && len < sb.Capacity)
+                {
+                    return sb.ToString();
+                }
+            }
+        }
+        catch
+        {
+        }
+
+        return fullPath;
     }
 
     private static bool IsInsideSpecialFolder(string fullPath, Environment.SpecialFolder folder)
@@ -186,9 +328,21 @@ public sealed partial class PathSandbox
         return false;
     }
 
-    private static string NormalizeDirectory(string path) =>
-        Path.GetFullPath(path.Trim().Trim('"')).TrimEnd('\\', '/');
+    private static string NormalizeDirectory(string path)
+    {
+        string full = ResolveLongPath(Path.GetFullPath(path.Trim().Trim('"')));
+        string? root = Path.GetPathRoot(full);
+        if (!string.IsNullOrEmpty(root) && full.Equals(root, StringComparison.OrdinalIgnoreCase))
+        {
+            return full;
+        }
 
-    [GeneratedRegex(@"\\(\.ssh|\.aws|\.gnupg)(\\|$)|\\AppData\\Roaming\\Microsoft\\(Credentials|Protect|Crypto)(\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        return full.TrimEnd('\\', '/');
+    }
+
+    [GeneratedRegex(@"\\(\.ssh|\.aws|\.gnupg)(\\|$)|\\AppData\\(Roaming|Local)\\Microsoft\\(Credentials|Protect|Crypto|Vault)(\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SensitiveSegmentRegex();
+
+    [GeneratedRegex(@"(^|[\\/])[^\\/]*~\d+(\.[^\\/]*)?([\\/]|$)", RegexOptions.CultureInvariant)]
+    private static partial Regex ShortName83Regex();
 }
