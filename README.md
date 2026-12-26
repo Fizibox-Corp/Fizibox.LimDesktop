@@ -1,23 +1,113 @@
-# Lim Desktop
+# Fizibox Lim Desktop
 
-**Lim Desktop** là ứng dụng trợ lý AI đa phương tiện trên Windows thuộc hệ sinh thái **Luna** (viết bằng **.NET 10, WPF + WPF-UI** theo Fizibox Design System v3.1/v3.2, phát hành dưới giấy phép **MPL-2.0**).
+**Fizibox Lim Desktop** là ứng dụng trợ lý AI đa phương tiện chạy trực tiếp trên Windows thuộc hệ sinh thái **Fizibox Luna** — được xây dựng bằng **.NET 10 (WPF + WPF-UI)** theo **Fizibox Design System v3.1/v3.2** và phát hành mã nguồn mở theo giấy phép **MPL-2.0**.
+
+Ứng dụng được thiết kế để luôn đồng hành nhẹ nhàng ngay trên màn hình làm việc (qua linh vật nổi **Lim**), hỗ trợ giọng nói tiếng Việt offline, dịch nhanh tức thì, phụ đề họp song ngữ 2 kênh và tự động hoá thao tác máy tính an toàn dưới sự kiểm soát của người dùng.
+
+---
 
 ## Tính năng chính
 
-- **Hai chế độ kết nối AI bình đẳng (`IAiProvider`)**:
-  - **Luna Copilot API**: kết nối trực tiếp hệ thống Luna Cloud qua `/api/mobile/v1` (ghép nối bằng mã `POST /pair` hoặc Email OTP, chat streaming SSE, upload tệp/ảnh, đồng bộ hội thoại & thông báo).
-  - **BYOM (Bring Your Own Model)**: tự kết nối tới model AI của riêng bạn (OpenAI-compatible, Anthropic, Gemini, Azure OpenAI, Ollama / LM Studio chạy cục bộ) với API key mã hoá bằng Windows DPAPI.
-- **Bộ công cụ cục bộ an toàn (Permission & Sandbox First)**:
-  - 4 mức quyền (`Auto`, `Ask`, `Passkey`, `Denied`) + Path Sandbox chặn thư mục hệ thống và kho chứng thực.
-  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, Defender/Firewall, voiceprint) **tắt mặc định**, bật qua **Windows Hello**, luôn có dấu hiệu hiển thị khi chạy, ghi nhật ký cục bộ và hỗ trợ khoá cứng bằng **Registry/GPO** — xem [docs/risky-tools-policy.md](./docs/risky-tools-policy.md).
-- **Trải nghiệm Desktop năng suất cao**:
-  - Bong bóng trợ lý nổi (Floating Bubble) trong suốt, bảng thao tác nhanh.
-  - Dịch / Tóm tắt / Phân tích nhanh từ clipboard, phím tắt toàn cục, chụp vùng & quay vùng màn hình.
-  - Nhận diện giọng nói tiếng Việt offline (`sherpa-onnx` VietASR Apache-2.0) & TTS.
-- **Họp & Phiên dịch trực tiếp**:
-  - Overlay phụ đề nổi song ngữ trong suốt (`WS_EX_NOACTIVATE`), không cướp focus cửa sổ họp (Zoom, Teams, Google Meet).
-- **Cập nhật an toàn**:
-  - Delta auto-updater kiểm tra SHA-256, chống junction/symlink (`ReparsePoint`) và kiểm tra ACL.
+### 1. Kết nối AI linh hoạt (2 chế độ bình đẳng qua `IAiProvider`)
+- **Fizibox Luna Copilot**: kết nối trực tiếp hệ thống Luna qua `/api/mobile/v1` (ghép nối bằng mã hoặc Email OTP, chat streaming SSE, đính kèm tệp/ảnh, đồng bộ hội thoại và thông báo).
+- **Tự kết nối model AI (BYOM)**: kết nối trực tiếp tới các nhà cung cấp phổ biến — **OpenAI-compatible**, **Anthropic**, **Google Gemini**, **Azure OpenAI**, hoặc chạy hoàn toàn cục bộ với **Ollama / LM Studio**.
+- Hỗ trợ **Vision Multimodal** (gửi ảnh đính kèm hoặc ảnh chụp màn hình trực tiếp cho VLM), hiển thị khối suy luận (`reasoning_content` / thinking), tìm kiếm & xoá phiên chat, và mã hoá toàn bộ API key/token bằng **Windows DPAPI** (`CurrentUser`).
+
+### 2. Linh vật nổi Lim & Trải nghiệm năng suất cao
+- Khởi động gọn nhẹ — mặc định chỉ hiện **Lim** trên desktop mà không bật cửa sổ chính che khuất công việc.
+- **Vòng nút thao tác nhanh quanh Lim**: mở nhanh **Phụ đề họp (`CC`)**, **Hỗ trợ nhanh (`A文`)**, **Quay vùng màn hình**, và nút **Nói chuyện trực tiếp (Push-to-Talk)** có hỗ trợ ngắt lời tức thì (**Barge-In**).
+- **Double `Ctrl+C` (Sao chép 2 lần)**: tự động bật bảng Hỗ trợ nhanh để dịch/tóm tắt/viết lại đoạn văn bản đang chọn, kèm nút **Dán thay thế** quay thẳng lại cửa sổ đang làm việc.
+- **Chụp & Quay vùng màn hình**: chọn vùng tự do để gửi thẳng vào AI phân tích hoặc lưu tệp cục bộ trong sandbox.
+
+### 3. Giọng nói tiếng Việt Offline & Đọc phản hồi mượt mà
+- **Nhận diện giọng nói (STT) offline**: sử dụng `sherpa-onnx` (**VietASR Zipformer 68M int8**) kết hợp **Silero VAD** (có bộ đệm Pre-Roll 400ms chống mất chữ đầu câu) và phát hiện từ đánh thức (*"Lim ơi"* / *"Hey Lim"*).
+- **Nhận diện giọng chủ nhân (Voiceprint)**: trích xuất vector đặc trưng 192 chiều bằng **3D-Speaker CampPlus** và lưu mã hoá DPAPI cục bộ.
+- **Giọng đọc (TTS) 2 tầng chống giật**:
+  - Đọc phản hồi theo từng câu khi AI đang stream, tự động loại bỏ ký tự Markdown, emoji, URL và đường dẫn Windows trước khi đọc.
+  - Hỗ trợ **Supertonic 3 ONNX (44.1 kHz)** offline song ngữ Việt–Anh và tuỳ chọn endpoint TTS tương thích OpenAI (`/v1/audio/speech`), tự động dự phòng sang offline khi mất mạng.
+
+### 4. Phụ đề họp trực tiếp 2 kênh
+- Ghi nhận đồng thời **âm thanh hệ thống (`WASAPI Loopback` → *Đối phương*)** và **micro (`WaveIn` → *Bạn*)** có cổng lọc tiếng vọng (**Acoustic Echo Gate**).
+- Hiển thị trên **Overlay phụ đề nổi trong suốt** (`WS_EX_NOACTIVATE`) — luôn nổi trên Zoom, Microsoft Teams, Google Meet mà không cướp focus cửa sổ đang họp.
+
+### 5. Công cụ cục bộ & Tự động hoá màn hình (Computer Use)
+- **Tự động hoá màn hình kiểu `openSkydive`**: nhóm công cụ `computer.*` (`computer.observe`, `computer.focus_window`, `computer.click`, `computer.type`, `computer.hotkey`, `computer.scroll`) sử dụng Windows **UI Automation** kết hợp Set-of-Marks và `SendInput` Unicode, chạy trong vòng lặp agentic đa bước.
+- **Bảo mật theo nguyên tắc Permission & Sandbox First**:
+  - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello**), `Denied`.
+  - **Path Sandbox** chặn truy cập thư mục hệ thống và kho chứng thực nhạy cảm.
+  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [docs/risky-tools-policy.md](./docs/risky-tools-policy.md).
+
+### 6. Cập nhật an toàn & Đơn thể (Single Instance)
+- **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
+- **Delta Auto-Updater**: kiểm tra mã băm SHA-256, chặn junction/symlink (`ReparsePoint`) và kiểm tra quyền thư mục ACL trước khi áp dụng bản cập nhật.
+
+---
+
+## Phím tắt toàn cục
+
+| Phím tắt | Chức năng |
+| --- | --- |
+| `Ctrl + Alt + Q` | Mở bảng **Hỗ trợ nhanh** (dịch / tóm tắt / viết lại) |
+| `Ctrl + Alt + S` | Chụp vùng màn hình và gửi phân tích nhanh |
+| `Ctrl + Alt + M` | Bật / tắt **Overlay phụ đề họp** |
+| Nhấn nhanh `Ctrl + C` 2 lần | Tự động bắt văn bản đang chọn và chạy **Hỗ trợ nhanh** |
+
+---
+
+## Yêu cầu hệ thống & Khởi chạy
+
+### Yêu cầu
+- **Hệ điều hành**: Windows 10 (1903+) hoặc Windows 11 (x64 / ARM64)
+- **SDK**: [.NET 10 SDK](https://dotnet.microsoft.com/)
+- **Gói phụ thuộc**: Chỉ dùng gói công khai từ `nuget.org` (không cần feed nội bộ).
+
+### Build, Test & Run
+```bash
+git clone https://dev.azure.com/fizibox/Luna/_git/Lim.Desktop
+cd Lim.Desktop
+
+dotnet restore
+dotnet build
+dotnet test
+dotnet run --project src/Lim.Desktop.App
+```
+
+### Cấu hình lần đầu
+1. Khi ứng dụng khởi động, **Lim** sẽ xuất hiện ở góc màn hình (và biểu tượng dưới **System Tray**). Nhấn vào Lim hoặc biểu tượng khay hệ thống để mở cửa sổ chính.
+2. Vào mục **Kết nối AI** ở cột điều hướng bên trái để ghép nối với **Fizibox Luna** hoặc nhập endpoint & API key model AI của bạn.
+3. Vào mục **Giọng nói** để tải gói model tiếng Việt offline (`sherpa-onnx` VietASR + Silero VAD + Supertonic 3) chỉ với một lần nhấn.
+
+---
+
+## Cấu trúc mã nguồn (`Lim.Desktop.slnx`)
+
+```text
+Lim.Desktop/
+├── src/
+│   ├── Lim.Desktop.Core/        # Mô hình AI/Config, mã hoá DPAPI, lưu trữ SQLite & Audit JSONL
+│   ├── Lim.Desktop.Providers/   # IAiProvider cho Fizibox Luna (/api/mobile/v1) & BYOM (OpenAI/Anthropic/Gemini/Ollama)
+│   ├── Lim.Desktop.Tools/       # Danh mục 27 công cụ cục bộ, Path Sandbox, Windows Hello, GPO & Computer Use
+│   ├── Lim.Desktop.Voice/       # sherpa-onnx (VietASR, Silero VAD, 3D-Speaker, Supertonic 3), TTS & phụ đề 2 kênh
+│   ├── Lim.Desktop.Updater/     # Delta update planner, SHA-256 & SafeDirectoryGuard (chống ReparsePoint/ACL)
+│   └── Lim.Desktop.App/         # Ứng dụng WPF + WPF-UI, MainWindow, FloatingMascotWindow, QuickAssist & Overlay
+├── tests/
+│   ├── Lim.Desktop.Core.Tests/
+│   ├── Lim.Desktop.Providers.Tests/
+│   └── Lim.Desktop.Updater.Tests/
+└── docs/
+    ├── architecture-and-plan.md
+    └── risky-tools-policy.md
+```
+
+### Dữ liệu cục bộ trên máy người dùng
+Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá và model giọng nói offline được lưu cục bộ tại `%LocalAppData%\LimDesktop\`:
+- `settings.json` — cấu hình ứng dụng (không chứa API key dạng văn bản thuần)
+- `secrets.dpapi` — khoá API, token và voiceprint đã mã hoá bằng Windows DPAPI
+- `conversations.db` — cơ sở dữ liệu SQLite lưu hội thoại
+- `audit\*.jsonl` — nhật ký thực thi công cụ cục bộ
+- `models\sherpa-voice\` — các model giọng nói offline tải về theo nhu cầu
+
+---
 
 ## Tài liệu
 
@@ -27,20 +117,21 @@
 - [Hướng dẫn đóng góp & DCO](./CONTRIBUTING.md)
 - [Chính sách nhãn hiệu (Trademarks)](./TRADEMARKS.md)
 
-## Yêu cầu & Build
+---
 
-- Windows 10/11 (x64/ARM64)
-- [.NET 10 SDK](https://dotnet.microsoft.com/)
-- Chỉ sử dụng các gói công khai từ `nuget.org` (không yêu cầu feed nội bộ).
+## Thành phần bên thứ ba (Third-Party Notices)
 
-```bash
-dotnet restore
-dotnet build
-dotnet test
-```
+Dự án sử dụng các thư viện và tài nguyên mã nguồn mở công khai (mỗi thành phần giữ nguyên giấy phép gốc):
+- [WPF-UI](https://github.com/lepoco/wpfui) (MIT)
+- [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) (MIT)
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) cùng các mô hình nguồn mở VietASR, Silero VAD, 3D-Speaker, Supertonic
+- [NAudio](https://github.com/naudio/NAudio) (MIT) & [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (MIT)
+- Phông chữ **Oswald** và **Be Vietnam Pro** (SIL Open Font License 1.1 — xem các tệp `*-OFL.txt` trong `src/Lim.Desktop.App/Assets/Fonts/`)
+
+---
 
 ## Giấy phép
 
-Mã nguồn phát hành theo [Mozilla Public License 2.0](./LICENSE) (MPL-2.0): bạn được dùng, sửa, phân phối và ghép Lim Desktop với mã đóng; tệp nào của Lim Desktop bạn sửa và phân phối thì phải công bố mã nguồn của tệp đó theo MPL-2.0. Thư viện bên thứ ba giữ giấy phép riêng của chúng.
+Mã nguồn phát hành theo [Mozilla Public License 2.0](./LICENSE) (MPL-2.0): bạn được dùng, sửa, phân phối và ghép **Fizibox Lim Desktop** với mã đóng; tệp nào của **Fizibox Lim Desktop** bạn sửa và phân phối thì phải công bố mã nguồn của tệp đó theo MPL-2.0. Thư viện bên thứ ba giữ giấy phép riêng của chúng.
 
-Giấy phép mã nguồn **không** bao gồm quyền dùng nhãn hiệu. Các nhãn hiệu có tiền tố **Fizibox** (Fizibox, Fizibox Lim, Fizibox Luna, Fizibox.OS…) và logo thuộc Fizibox Corp — bản fork phân phối lại phải bỏ các nhãn hiệu này, đổi tên và logo, xem [Chính sách nhãn hiệu](./TRADEMARKS.md).
+Giấy phép mã nguồn **không** bao gồm quyền dùng nhãn hiệu. Các nhãn hiệu có tiền tố **Fizibox** (*Fizibox*, *Fizibox Lim*, *Fizibox Lim Desktop*, *Fizibox Luna*, *Fizibox Luna Copilot*, *Fizibox.OS*…) và logo thuộc Fizibox Corp — bản fork phân phối lại phải bỏ các nhãn hiệu này, đổi tên và logo, xem [Chính sách nhãn hiệu](./TRADEMARKS.md).
