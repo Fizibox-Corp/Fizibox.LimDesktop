@@ -301,7 +301,8 @@ public partial class App : System.Windows.Application
             onStopSpeech: () => vm.StopStreamingCommand.Execute(null),
             onOpenTasks: OpenTasksWindow,
             onOpenMedia: OpenMediaWindow,
-            onOpenDocSearch: OpenDocSearchWindow);
+            onOpenDocSearch: OpenDocSearchWindow,
+            onOpenLanShare: OpenLanShareWindow);
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

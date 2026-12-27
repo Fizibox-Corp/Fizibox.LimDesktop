@@ -57,6 +57,7 @@ public sealed class MascotShortcutSettings
     public bool ShowTasksButton { get; set; } = true;
     public bool ShowMediaButton { get; set; } = true;
     public bool ShowDocSearchButton { get; set; }
+    public bool ShowLanShareButton { get; set; }
     public bool ShowRecordButton { get; set; }
     public bool ShowMicButton { get; set; } = true;
     public bool ShowHideButton { get; set; } = true;
@@ -67,6 +68,7 @@ public sealed class MascotShortcutSettings
         (ShowTasksButton ? 1 : 0) +
         (ShowMediaButton ? 1 : 0) +
         (ShowDocSearchButton ? 1 : 0) +
+        (ShowLanShareButton ? 1 : 0) +
         (ShowRecordButton ? 1 : 0) +
         (ShowMicButton ? 1 : 0) +
         (ShowHideButton ? 1 : 0);

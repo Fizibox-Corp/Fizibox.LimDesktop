@@ -216,6 +216,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _mascotShowTasks = true;
     [ObservableProperty] private bool _mascotShowMedia = true;
     [ObservableProperty] private bool _mascotShowDocSearch;
+    [ObservableProperty] private bool _mascotShowLanShare;
     [ObservableProperty] private bool _mascotShowRecord;
     [ObservableProperty] private bool _mascotShowMic = true;
     [ObservableProperty] private bool _mascotShowHide = true;
@@ -230,6 +231,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnMascotShowTasksChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowTasks = false);
     partial void OnMascotShowMediaChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMedia = false);
     partial void OnMascotShowDocSearchChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowDocSearch = false);
+    partial void OnMascotShowLanShareChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowLanShare = false);
     partial void OnMascotShowRecordChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowRecord = false);
     partial void OnMascotShowMicChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMic = false);
     partial void OnMascotShowHideChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowHide = false);
@@ -247,6 +249,7 @@ public sealed partial class MainViewModel : ObservableObject
             (MascotShowTasks ? 1 : 0) +
             (MascotShowMedia ? 1 : 0) +
             (MascotShowDocSearch ? 1 : 0) +
+            (MascotShowLanShare ? 1 : 0) +
             (MascotShowRecord ? 1 : 0) +
             (MascotShowMic ? 1 : 0) +
             (MascotShowHide ? 1 : 0);
@@ -282,6 +285,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.MascotShortcuts.ShowTasksButton = MascotShowTasks;
         _settings.MascotShortcuts.ShowMediaButton = MascotShowMedia;
         _settings.MascotShortcuts.ShowDocSearchButton = MascotShowDocSearch;
+        _settings.MascotShortcuts.ShowLanShareButton = MascotShowLanShare;
         _settings.MascotShortcuts.ShowRecordButton = MascotShowRecord;
         _settings.MascotShortcuts.ShowMicButton = MascotShowMic;
         _settings.MascotShortcuts.ShowHideButton = MascotShowHide;
@@ -301,6 +305,7 @@ public sealed partial class MainViewModel : ObservableObject
             MascotShowTasks = true;
             MascotShowMedia = true;
             MascotShowDocSearch = false;
+            MascotShowLanShare = false;
             MascotShowRecord = false;
             MascotShowMic = true;
             MascotShowHide = true;
@@ -1304,6 +1309,7 @@ public sealed partial class MainViewModel : ObservableObject
         _mascotShowTasks = _settings.MascotShortcuts.ShowTasksButton;
         _mascotShowMedia = _settings.MascotShortcuts.ShowMediaButton;
         _mascotShowDocSearch = _settings.MascotShortcuts.ShowDocSearchButton;
+        _mascotShowLanShare = _settings.MascotShortcuts.ShowLanShareButton;
         _mascotShowRecord = _settings.MascotShortcuts.ShowRecordButton;
         _mascotShowMic = _settings.MascotShortcuts.ShowMicButton;
         _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;

@@ -663,33 +663,12 @@
                       <CheckBox Content="✓ · Việc &amp; Lịch" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="▶ · Media / Video / MP3" IsChecked="{Binding MascotShowMedia}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="🔍 · Tìm tài liệu" IsChecked="{Binding MascotShowDocSearch}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="⇄ · Chia sẻ LAN" IsChecked="{Binding MascotShowLanShare}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="● · Quay vùng" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
                       <CheckBox Content="Micro · Nói lệnh" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
                       <CheckBox Content="✕ · Ẩn nhanh Lim" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />
                     </UniformGrid>
                   </StackPanel>
-                </Border>
-
-                <Border Background="{StaticResource AccentSoft}"
-                        CornerRadius="6"
-                        Padding="12,6"
-                        Margin="0,8,0,0">
-                  <DockPanel>
-                    <ui:Button DockPanel.Dock="Right"
-                               Appearance="Secondary"
-                               Content="Đặt lại kho bí mật hỏng"
-                               Command="{Binding ResetCorruptedSecretsCommand}"
-                               Height="26"
-                               Padding="10,0"
-                               FontSize="11"
-                               Margin="10,0,0,0"
-                               ToolTip="Chỉ kích hoạt khi kho bí mật DPAPI bị hỏng; luôn sao lưu trước khi đặt lại" />
-                    <TextBlock Text="{Binding SecurityNoticeText}"
-                               FontSize="12"
-                               Foreground="{StaticResource Accent}"
-                               VerticalAlignment="Center"
-                               TextWrapping="Wrap" />
-                  </DockPanel>
                 </Border>
               </StackPanel>
             </Border>
