@@ -22,7 +22,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Chia sẻ tệp LAN (HTTPS mã hoá nội bộ · Giữa các máy Fizibox Lim)" ShowMaximize="True" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="{DynamicResource Str_LanShareTitle}" ShowMaximize="True" ShowMinimize="True" />
 
     <Border Grid.Row="1" Background="{StaticResource Canvas}" Padding="18">
       <Grid>

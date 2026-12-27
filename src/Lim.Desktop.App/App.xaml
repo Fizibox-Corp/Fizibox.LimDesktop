@@ -9,6 +9,7 @@
         <ui:ThemesDictionary Theme="Light" />
         <ui:ControlsDictionary />
         <ResourceDictionary Source="Themes/LunaTokens.xaml" />
+        <ResourceDictionary Source="Resources/Strings.vi.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

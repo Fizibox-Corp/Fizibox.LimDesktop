@@ -20,7 +20,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Media · Tải Video / Tách MP3 / Tệp hàng loạt &amp; Phụ đề .srt" ShowMaximize="True" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="{DynamicResource Str_MediaTitle}" ShowMaximize="True" ShowMinimize="True" />
 
     <Border Grid.Row="1" Background="{StaticResource Canvas}" Padding="20">
       <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="20">

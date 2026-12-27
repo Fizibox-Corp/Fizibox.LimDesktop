@@ -577,6 +577,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private bool _showFiziboxNews = true;
     [ObservableProperty] private bool _showServiceNotices = true;
+    [ObservableProperty] private string _languageToggleLabel = "VI";
+
+    [RelayCommand]
+    private void ToggleLanguage()
+    {
+        string next = string.Equals(_settings.Language, "en", StringComparison.OrdinalIgnoreCase) ? "vi" : "en";
+        _settings.Language = next;
+        _settingsStore.Save(_settings);
+        LanguageToggleLabel = next.ToUpperInvariant();
+        Lim.Desktop.App.Localization.AppLocalization.ApplyLanguage(next);
+        _ = RefreshHouseAdsAsync();
+    }
 
     [ObservableProperty] private bool _hasActiveFiziboxAd;
     [ObservableProperty] private string _activeFiziboxAdTitle = string.Empty;
@@ -1353,6 +1365,8 @@ public sealed partial class MainViewModel : ObservableObject
         _showFiziboxNews = _settings.ShowFiziboxNews;
         _showServiceNotices = _settings.ShowServiceNotices;
         _autoCheckForUpdates = _settings.AutoCheckForUpdates;
+        _languageToggleLabel = string.Equals(_settings.Language, "en", StringComparison.OrdinalIgnoreCase) ? "EN" : "VI";
+        Lim.Desktop.App.Localization.AppLocalization.ApplyLanguage(_settings.Language);
         _mascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch

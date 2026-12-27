@@ -48,20 +48,30 @@
         </StackPanel>
       </ui:TitleBar.Header>
       <ui:TitleBar.TrailingContent>
-        <Border CornerRadius="12"
-                Padding="10,4"
-                Background="{StaticResource AccentSoft}"
-                Margin="0,0,8,0"
-                VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding ActiveModeLabel}"
-                       FontSize="12"
-                       FontWeight="Medium"
-                       Foreground="{StaticResource Accent}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </Border>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+          <ui:Button Appearance="Transparent"
+                     Content="{Binding LanguageToggleLabel}"
+                     Command="{Binding ToggleLanguageCommand}"
+                     Height="26"
+                     Padding="10,0"
+                     FontSize="11.5"
+                     FontWeight="SemiBold"
+                     Margin="0,0,8,0"
+                     ToolTip="Chuyển ngôn ngữ giao diện (Tiếng Việt / English)" />
+          <Border CornerRadius="12"
+                  Padding="10,4"
+                  Background="{StaticResource AccentSoft}"
+                  VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ActiveModeLabel}"
+                         FontSize="12"
+                         FontWeight="Medium"
+                         Foreground="{StaticResource Accent}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </ui:TitleBar.TrailingContent>
     </ui:TitleBar>
 
@@ -252,7 +262,7 @@
                  Margin="0,4,12,12"
                  Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
         <DockPanel DockPanel.Dock="Top" Margin="4,4,4,10">
-          <TextBlock Text="Hội thoại"
+          <TextBlock Text="{DynamicResource Str_Conversations}"
                      FontFamily="{StaticResource HeadingFont}"
                      FontSize="15"
                      FontWeight="SemiBold"
@@ -261,7 +271,7 @@
           <ui:Button DockPanel.Dock="Right"
                      HorizontalAlignment="Right"
                      Appearance="Primary"
-                     Content="Mới"
+                     Content="{DynamicResource Str_New}"
                      Icon="{ui:SymbolIcon Add24}"
                      Command="{Binding CreateNewConversationCommand}"
                      Height="30"
@@ -270,7 +280,7 @@
 
         <ui:TextBox DockPanel.Dock="Top"
                     Text="{Binding ConversationSearch, UpdateSourceTrigger=PropertyChanged}"
-                    PlaceholderText="Tìm hội thoại…"
+                    PlaceholderText="{DynamicResource Str_SearchConversations}"
                     Icon="{ui:SymbolIcon Search24}"
                     Height="32"
                     Margin="0,0,0,10" />
@@ -395,7 +405,7 @@
                     BorderThickness="0,0,0,1">
               <DockPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="Trợ lý AI Lim" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                  <TextBlock Text="{DynamicResource Str_ChatTitle}" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                   <Border Background="{StaticResource AccentSoft}"
                           CornerRadius="12"
                           Padding="10,2"
@@ -600,14 +610,14 @@
               <StackPanel>
                 <DockPanel Margin="0,0,0,10">
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Content="Hỗ trợ nhanh" Appearance="Secondary" Command="{Binding OpenQuickAssistCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                    <ui:Button Content="Phụ đề họp" Appearance="Secondary" Command="{Binding ToggleSubtitleOverlayCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                    <ui:Button Content="Việc &amp; Lịch" Appearance="Secondary" Command="{Binding OpenTasksWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                    <ui:Button Content="Tải Video/MP3" Appearance="Secondary" Command="{Binding OpenMediaWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                    <ui:Button Content="Chia sẻ LAN" Appearance="Secondary" Command="{Binding OpenLanShareWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                    <ui:Button Content="Tìm tài liệu" Appearance="Primary" Command="{Binding OpenDocSearchWindowCommand}" Height="30" Padding="10,0" FontSize="12" />
+                    <ui:Button Content="{DynamicResource Str_ToolQuickAssist}" Appearance="Secondary" Command="{Binding OpenQuickAssistCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="{DynamicResource Str_ToolSubtitles}" Appearance="Secondary" Command="{Binding ToggleSubtitleOverlayCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="{DynamicResource Str_ToolTasks}" Appearance="Secondary" Command="{Binding OpenTasksWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="{DynamicResource Str_ToolMedia}" Appearance="Secondary" Command="{Binding OpenMediaWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="{DynamicResource Str_ToolLanShare}" Appearance="Secondary" Command="{Binding OpenLanShareWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="{DynamicResource Str_ToolDocSearch}" Appearance="Primary" Command="{Binding OpenDocSearchWindowCommand}" Height="30" Padding="10,0" FontSize="12" />
                   </StackPanel>
-                  <TextBlock Text="Công cụ &amp; Cài đặt Tool" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                  <TextBlock Text="{DynamicResource Str_ToolsTitle}" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 </DockPanel>
 
                 <Border Background="{StaticResource Surface2}"
@@ -733,12 +743,12 @@
                     Padding="24,10">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                  <CheckBox Content="Tự kiểm tra cập nhật" IsChecked="{Binding AutoCheckForUpdates}" FontSize="12" Margin="0,0,14,0" ToolTip="Tự kiểm tra phiên bản mới từ danh mục đã ký của Fizibox khi mở app" />
-                  <CheckBox Content="Hiện Tin Fizibox" IsChecked="{Binding ShowFiziboxNews}" FontSize="12" Margin="0,0,14,0" ToolTip="Tắt để không tải thẻ Tin Fizibox (tài trợ)" />
-                  <CheckBox Content="Thông báo dịch vụ" IsChecked="{Binding ShowServiceNotices}" FontSize="12" ToolTip="Nhận thông báo sự cố/bảo trì dịch vụ Fizibox" />
+                  <CheckBox Content="{DynamicResource Str_AutoUpdateCheck}" IsChecked="{Binding AutoCheckForUpdates}" FontSize="12" Margin="0,0,14,0" ToolTip="Tự kiểm tra phiên bản mới từ danh mục đã ký của Fizibox khi mở app" />
+                  <CheckBox Content="{DynamicResource Str_ShowFiziboxNews}" IsChecked="{Binding ShowFiziboxNews}" FontSize="12" Margin="0,0,14,0" ToolTip="Tắt để không tải thẻ Tin Fizibox (tài trợ)" />
+                  <CheckBox Content="{DynamicResource Str_ShowServiceNotices}" IsChecked="{Binding ShowServiceNotices}" FontSize="12" ToolTip="Nhận thông báo sự cố/bảo trì dịch vụ Fizibox" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
-                <ui:Button Content="Cấu hình AI"
+                <ui:Button Content="{DynamicResource Str_SettingsAi}"
                            Icon="{ui:SymbolIcon PlugConnected24}"
                            Command="{Binding SelectSettingsTabCommand}" CommandParameter="ai"
                            Height="32" Padding="14,0" Margin="0,0,8,0">
@@ -753,7 +763,7 @@
                     </Style>
                   </ui:Button.Style>
                 </ui:Button>
-                <ui:Button Content="Bảo mật &amp; Sandbox"
+                <ui:Button Content="{DynamicResource Str_SettingsSecurity}"
                            Icon="{ui:SymbolIcon ShieldKeyhole24}"
                            Command="{Binding SelectSettingsTabCommand}" CommandParameter="security"
                            Height="32" Padding="14,0" Margin="0,0,8,0">
@@ -768,7 +778,7 @@
                     </Style>
                   </ui:Button.Style>
                 </ui:Button>
-                <ui:Button Content="Giọng nói"
+                <ui:Button Content="{DynamicResource Str_SettingsVoice}"
                            Icon="{ui:SymbolIcon Mic24}"
                            Command="{Binding SelectSettingsTabCommand}" CommandParameter="voice"
                            Height="32" Padding="14,0" Margin="0,0,8,0">
@@ -783,7 +793,7 @@
                     </Style>
                   </ui:Button.Style>
                 </ui:Button>
-                <ui:Button Content="Nhật ký"
+                <ui:Button Content="{DynamicResource Str_SettingsAudit}"
                            Icon="{ui:SymbolIcon History24}"
                            Command="{Binding SelectSettingsTabCommand}" CommandParameter="audit"
                            Height="32" Padding="14,0">
@@ -1454,7 +1464,7 @@
             Padding="12,5">
       <DockPanel VerticalAlignment="Center">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-          <Button Content="Xem thêm →"
+          <Button Content="{DynamicResource Str_LearnMore}"
                   Command="{Binding OpenActiveFiziboxAdCommand}"
                   Background="Transparent"
                   BorderThickness="0"
@@ -1483,7 +1493,7 @@
                 Cursor="Hand">
           <DockPanel VerticalAlignment="Center">
             <Border DockPanel.Dock="Left" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
-              <TextBlock Text="Tài trợ · Fizibox" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+              <TextBlock Text="{DynamicResource Str_SponsoredLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
             </Border>
             <Image DockPanel.Dock="Left"
                    Source="{Binding ActiveFiziboxAdImage}"

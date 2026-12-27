@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <!-- Navigation & Main Window -->
+  <sys:String x:Key="Str_Conversations">Hội thoại</sys:String>
+  <sys:String x:Key="Str_New">Mới</sys:String>
+  <sys:String x:Key="Str_SearchConversations">Tìm hội thoại…</sys:String>
+  <sys:String x:Key="Str_ChatTitle">Trợ lý AI Lim</sys:String>
+  <sys:String x:Key="Str_ChatPlaceholder">Nhập tin nhắn hoặc đính kèm tệp cho Lim… (Enter để gửi)</sys:String>
+  <sys:String x:Key="Str_Send">Gửi</sys:String>
+  <sys:String x:Key="Str_Stop">Dừng</sys:String>
+
+  <!-- Tools Section -->
+  <sys:String x:Key="Str_ToolsTitle">Công cụ &amp; Cài đặt Tool</sys:String>
+  <sys:String x:Key="Str_ToolQuickAssist">Hỗ trợ nhanh</sys:String>
+  <sys:String x:Key="Str_ToolSubtitles">Phụ đề họp</sys:String>
+  <sys:String x:Key="Str_ToolTasks">Việc &amp; Lịch</sys:String>
+  <sys:String x:Key="Str_ToolMedia">Tải Video/MP3</sys:String>
+  <sys:String x:Key="Str_ToolLanShare">Chia sẻ LAN</sys:String>
+  <sys:String x:Key="Str_ToolDocSearch">Tìm tài liệu</sys:String>
+  <sys:String x:Key="Str_ComputerUseTitle">Chế độ thao tác màn hình (Computer Use)</sys:String>
+  <sys:String x:Key="Str_ComputerUseDesc">Chọn Hỏi từng bước (mặc định), Chạy thử (Dry-run chỉ vẽ khung), Chỉ tay hướng dẫn (Guide), hoặc Tự động (Windows Hello). Nhấn Esc 2 lần để dừng khẩn cấp bất cứ lúc nào.</sys:String>
+  <sys:String x:Key="Str_ShortcutsTitle">Nút tắt quanh Fizibox Lim (tối đa 6 nút)</sys:String>
+  <sys:String x:Key="Str_ResetDefaults">Khôi phục mặc định</sys:String>
+
+  <!-- Settings Section -->
+  <sys:String x:Key="Str_SettingsAi">Cấu hình AI</sys:String>
+  <sys:String x:Key="Str_SettingsSecurity">Bảo mật &amp; Sandbox</sys:String>
+  <sys:String x:Key="Str_SettingsVoice">Giọng nói</sys:String>
+  <sys:String x:Key="Str_SettingsAudit">Nhật ký</sys:String>
+  <sys:String x:Key="Str_AutoUpdateCheck">Tự kiểm tra cập nhật</sys:String>
+  <sys:String x:Key="Str_ShowFiziboxNews">Hiện Tin Fizibox</sys:String>
+  <sys:String x:Key="Str_ShowServiceNotices">Thông báo dịch vụ</sys:String>
+
+  <!-- About & Notices -->
+  <sys:String x:Key="Str_SponsoredLabel">Tài trợ · Fizibox</sys:String>
+  <sys:String x:Key="Str_LearnMore">Xem thêm →</sys:String>
+  <sys:String x:Key="Str_CheckUpdates">Kiểm tra cập nhật</sys:String>
+  <sys:String x:Key="Str_ToggleFiziboxNews">Tắt/bật Tin Fizibox</sys:String>
+  <sys:String x:Key="Str_GitHubSource">Mã nguồn GitHub</sys:String>
+  <sys:String x:Key="Str_SecurityPolicy">Chính sách bảo mật (SECURITY.md)</sys:String>
+  <sys:String x:Key="Str_TrademarksPolicy">Chính sách nhãn hiệu</sys:String>
+  <sys:String x:Key="Str_HelpAndShortcuts">Hướng dẫn nhanh &amp; Phím tắt</sys:String>
+
+  <!-- Standalone Tool Windows -->
+  <sys:String x:Key="Str_DocSearchTitle">Tìm tài liệu siêu tốc · Tên tệp &amp; Nội dung (PDF, Word, Excel, PowerPoint, Text)</sys:String>
+  <sys:String x:Key="Str_DocSearchPlaceholder">Gõ tên tệp hoặc bất kỳ cụm từ nào bên trong PDF / Word / Excel / PowerPoint / Text (có dấu hoặc không dấu)…</sys:String>
+  <sys:String x:Key="Str_AddFolder">Thêm thư mục</sys:String>
+  <sys:String x:Key="Str_RescanIndex">Quét chỉ mục</sys:String>
+  <sys:String x:Key="Str_WatchedFolders">Thư mục theo dõi:</sys:String>
+  <sys:String x:Key="Str_Open">Mở</sys:String>
+  <sys:String x:Key="Str_AskLim">Hỏi Lim</sys:String>
+
+  <sys:String x:Key="Str_MediaTitle">Media · Tải Video / Tách MP3 &amp; Phụ đề .srt</sys:String>
+  <sys:String x:Key="Str_DownloadNow">Tải ngay</sys:String>
+  <sys:String x:Key="Str_GenerateSrt">Tạo phụ đề .srt</sys:String>
+  <sys:String x:Key="Str_OpenFolder">Mở thư mục</sys:String>
+  <sys:String x:Key="Str_DownloadQueue">Hàng đợi tải xuống</sys:String>
+  <sys:String x:Key="Str_ClearList">Xóa danh sách</sys:String>
+
+  <sys:String x:Key="Str_LanShareTitle">Chia sẻ tệp LAN (HTTPS mã hoá nội bộ · Giữa các máy Fizibox Lim)</sys:String>
+  <sys:String x:Key="Str_LanPeersHeader">Máy Lim trong mạng LAN</sys:String>
+  <sys:String x:Key="Str_LanRescan">Quét lại</sys:String>
+  <sys:String x:Key="Str_LanReceivedFolder">Thư mục nhận</sys:String>
+  <sys:String x:Key="Str_LanPickFiles">Chọn tệp…</sys:String>
+  <sys:String x:Key="Str_LanSendToSelected">Gửi tới máy đã chọn</sys:String>
+  <sys:String x:Key="Str_LanConnectIp">Kết nối IP</sys:String>
+
+  <sys:String x:Key="Str_TasksTitle">Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)</sys:String>
+</ResourceDictionary>

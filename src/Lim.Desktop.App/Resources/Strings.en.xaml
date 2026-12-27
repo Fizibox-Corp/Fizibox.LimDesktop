@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+  <!-- Navigation & Main Window -->
+  <sys:String x:Key="Str_Conversations">Conversations</sys:String>
+  <sys:String x:Key="Str_New">New</sys:String>
+  <sys:String x:Key="Str_SearchConversations">Search conversations…</sys:String>
+  <sys:String x:Key="Str_ChatTitle">Lim AI Assistant</sys:String>
+  <sys:String x:Key="Str_ChatPlaceholder">Type a message or attach a file for Lim… (Enter to send)</sys:String>
+  <sys:String x:Key="Str_Send">Send</sys:String>
+  <sys:String x:Key="Str_Stop">Stop</sys:String>
+
+  <!-- Tools Section -->
+  <sys:String x:Key="Str_ToolsTitle">Tools &amp; Tool Settings</sys:String>
+  <sys:String x:Key="Str_ToolQuickAssist">Quick Assist</sys:String>
+  <sys:String x:Key="Str_ToolSubtitles">Live Subtitles</sys:String>
+  <sys:String x:Key="Str_ToolTasks">Tasks &amp; Calendar</sys:String>
+  <sys:String x:Key="Str_ToolMedia">Video / MP3</sys:String>
+  <sys:String x:Key="Str_ToolLanShare">LAN Share</sys:String>
+  <sys:String x:Key="Str_ToolDocSearch">Doc Search</sys:String>
+  <sys:String x:Key="Str_ComputerUseTitle">Screen Automation Mode (Computer Use)</sys:String>
+  <sys:String x:Key="Str_ComputerUseDesc">Choose Ask per step (default), Dry-run (highlight only), Guide (visual pointer), or Auto (Windows Hello). Press Esc twice anytime for emergency stop.</sys:String>
+  <sys:String x:Key="Str_ShortcutsTitle">Shortcuts around Fizibox Lim (max 6)</sys:String>
+  <sys:String x:Key="Str_ResetDefaults">Reset defaults</sys:String>
+
+  <!-- Settings Section -->
+  <sys:String x:Key="Str_SettingsAi">AI Configuration</sys:String>
+  <sys:String x:Key="Str_SettingsSecurity">Security &amp; Sandbox</sys:String>
+  <sys:String x:Key="Str_SettingsVoice">Voice</sys:String>
+  <sys:String x:Key="Str_SettingsAudit">Audit Log</sys:String>
+  <sys:String x:Key="Str_AutoUpdateCheck">Auto-check updates</sys:String>
+  <sys:String x:Key="Str_ShowFiziboxNews">Show Fizibox News</sys:String>
+  <sys:String x:Key="Str_ShowServiceNotices">Service notices</sys:String>
+
+  <!-- About & Notices -->
+  <sys:String x:Key="Str_SponsoredLabel">Sponsored · Fizibox</sys:String>
+  <sys:String x:Key="Str_LearnMore">Learn more →</sys:String>
+  <sys:String x:Key="Str_CheckUpdates">Check for updates</sys:String>
+  <sys:String x:Key="Str_ToggleFiziboxNews">Fizibox News settings</sys:String>
+  <sys:String x:Key="Str_GitHubSource">GitHub Source</sys:String>
+  <sys:String x:Key="Str_SecurityPolicy">Security Policy (SECURITY.md)</sys:String>
+  <sys:String x:Key="Str_TrademarksPolicy">Trademarks Policy</sys:String>
+  <sys:String x:Key="Str_HelpAndShortcuts">Quick Guide &amp; Global Shortcuts</sys:String>
+
+  <!-- Standalone Tool Windows -->
+  <sys:String x:Key="Str_DocSearchTitle">Instant Document Search · File Names &amp; Contents (PDF, Word, Excel, PowerPoint, Text)</sys:String>
+  <sys:String x:Key="Str_DocSearchPlaceholder">Type a file name or any phrase inside PDF / Word / Excel / PowerPoint / Text…</sys:String>
+  <sys:String x:Key="Str_AddFolder">Add folder</sys:String>
+  <sys:String x:Key="Str_RescanIndex">Rescan index</sys:String>
+  <sys:String x:Key="Str_WatchedFolders">Watched folders:</sys:String>
+  <sys:String x:Key="Str_Open">Open</sys:String>
+  <sys:String x:Key="Str_AskLim">Ask Lim</sys:String>
+
+  <sys:String x:Key="Str_MediaTitle">Media · Offline Video / MP3 &amp; .srt Subtitles</sys:String>
+  <sys:String x:Key="Str_DownloadNow">Download</sys:String>
+  <sys:String x:Key="Str_GenerateSrt">Generate .srt</sys:String>
+  <sys:String x:Key="Str_OpenFolder">Open folder</sys:String>
+  <sys:String x:Key="Str_DownloadQueue">Download queue</sys:String>
+  <sys:String x:Key="Str_ClearList">Clear list</sys:String>
+
+  <sys:String x:Key="Str_LanShareTitle">Encrypted LAN File Sharing (HTTPS TLS · Between Fizibox Lim Desktops)</sys:String>
+  <sys:String x:Key="Str_LanPeersHeader">Fizibox Lim devices on LAN</sys:String>
+  <sys:String x:Key="Str_LanRescan">Scan</sys:String>
+  <sys:String x:Key="Str_LanReceivedFolder">Received folder</sys:String>
+  <sys:String x:Key="Str_LanPickFiles">Select files…</sys:String>
+  <sys:String x:Key="Str_LanSendToSelected">Send to selected</sys:String>
+  <sys:String x:Key="Str_LanConnectIp">Connect IP</sys:String>
+
+  <sys:String x:Key="Str_TasksTitle">Tasks, Reminders &amp; Calendar (.ics)</sys:String>
+</ResourceDictionary>

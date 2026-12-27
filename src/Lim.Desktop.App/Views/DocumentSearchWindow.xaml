@@ -20,7 +20,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Tìm tài liệu siêu tốc · Tên tệp &amp; Nội dung (PDF, Word, Excel, PowerPoint, Text)" ShowMaximize="True" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="{DynamicResource Str_DocSearchTitle}" ShowMaximize="True" ShowMinimize="True" />
 
     <Border Grid.Row="1" Background="{StaticResource Canvas}" Padding="20">
       <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="18">
@@ -44,7 +44,7 @@
                         Text="{Binding DocSearchQuery, UpdateSourceTrigger=PropertyChanged}"
                         Icon="{ui:SymbolIcon Search24}"
                         Height="38"
-                        PlaceholderText="Gõ tên tệp hoặc bất kỳ cụm từ nào bên trong PDF / Word / Excel / PowerPoint / Text (có dấu hoặc không dấu)…" />
+                        PlaceholderText="{DynamicResource Str_DocSearchPlaceholder}" />
           </DockPanel>
 
           <!-- Row 1: Indexed Folders Strip + Worker Controls -->
