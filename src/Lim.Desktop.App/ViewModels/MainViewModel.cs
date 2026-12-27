@@ -1858,10 +1858,14 @@ public sealed partial class MainViewModel : ObservableObject
 
                 if (provider.Capabilities.SupportsLocalTools)
                 {
-                    baseSystemPrompt +=
-                        "BẠN CÓ ĐẦY ĐỦ QUYỀN HỖ TRỢ NGƯỜI DÙNG TRÊN WINDOWS qua các công cụ cục bộ: " +
-                        "việc cần làm & nhắc hẹn (todo_add, todo_list, todo_complete), lịch họp .ics (calendar_today), tệp trong sandbox, và điều khiển ứng dụng (app_launch, computer_observe, computer_focus_window, computer_click, computer_type, computer_hotkey, computer_scroll). " +
-                        "QUAN TRỌNG: Chỉ báo 'đã làm xong' sau khi đã thực sự gọi công cụ trong lượt này và nhận kết quả thành công.";
+                    baseSystemPrompt += Lim.Desktop.App.Localization.AppLocalization.IsEnglish
+                        ? "You have full permission to assist the user on Windows via local tools: " +
+                          "tasks & reminders (todo_add, todo_list, todo_complete), .ics calendar (calendar_today), document search (docs_search), sandboxed files, and desktop control (app_launch, computer_observe, computer_focus_window, computer_click, computer_type, computer_hotkey, computer_scroll). " +
+                          "IMPORTANT: Only report 'done' after actually invoking the tool in this turn and receiving a successful result. " +
+                          "LANGUAGE RULE (overrides earlier turns): UI language is currently English — reply in English unless the user explicitly writes in another language."
+                        : "BẠN CÓ ĐẦY ĐỦ QUYỀN HỖ TRỢ NGƯỜI DÙNG TRÊN WINDOWS qua các công cụ cục bộ: " +
+                          "việc cần làm & nhắc hẹn (todo_add, todo_list, todo_complete), lịch họp .ics (calendar_today), tìm tài liệu (docs_search), tệp trong sandbox, và điều khiển ứng dụng (app_launch, computer_observe, computer_focus_window, computer_click, computer_type, computer_hotkey, computer_scroll). " +
+                          "QUAN TRỌNG: Chỉ báo 'đã làm xong' sau khi đã thực sự gọi công cụ trong lượt này và nhận kết quả thành công.";
                 }
 
                 workingHistory.Insert(0, new AiChatMessage(AiRole.System, baseSystemPrompt));
