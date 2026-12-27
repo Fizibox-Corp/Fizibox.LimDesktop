@@ -2064,7 +2064,7 @@ public sealed partial class MainViewModel : ObservableObject
         AddIfAllowed("todo.add", "Thêm một việc cần làm mới hoặc đặt nhắc hẹn (dùng inMinutes cho số phút nữa, hoặc remindAt ISO-8601).", """{"type":"object","properties":{"title":{"type":"string"},"notes":{"type":"string"},"inMinutes":{"type":"integer"},"remindAt":{"type":"string"}},"required":["title"]}""");
         AddIfAllowed("todo.complete", "Đánh dấu hoàn thành một việc cần làm theo id hoặc từ khoá tiêu đề.", """{"type":"object","properties":{"id":{"type":"string"},"keyword":{"type":"string"}}}""");
         AddIfAllowed("calendar.today", "Xem lịch họp hôm nay và các sự kiện sắp tới từ lịch .ics đã đồng bộ.", """{"type":"object","properties":{"days":{"type":"integer"}}}""");
-        AddIfAllowed("media.download", "Tải video (MP4) hoặc tách âm thanh (MP3) sạch không quảng cáo từ URL (YouTube, TikTok, Facebook, Instagram, X…). Format: best | 1080p | 720p | mp3.", """{"type":"object","properties":{"url":{"type":"string"},"format":{"type":"string","enum":["best","1080p","720p","mp3"]}},"required":["url"]}""");
+        AddIfAllowed("media.download", "Tải video (MP4) hoặc tách âm thanh (MP3) từ URL (YouTube, TikTok, Facebook, Instagram, X…). Format: best | 1080p | 720p | mp3. Chỉ tải nội dung người dùng có quyền sử dụng.", """{"type":"object","properties":{"url":{"type":"string"},"format":{"type":"string","enum":["best","1080p","720p","mp3"]}},"required":["url"]}""");
 
         return list;
     }
