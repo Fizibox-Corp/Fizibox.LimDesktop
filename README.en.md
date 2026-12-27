@@ -9,11 +9,11 @@
 **Fizibox Lim Desktop** is an open-source Windows AI desktop companion built with **.NET 10 (WPF + WPF-UI)** under the **Mozilla Public License 2.0 (MPL-2.0)**. It lives quietly at the corner of your screen as **Fizibox Lim** with **33 local tools**, helping you search files & document contents in milliseconds, download video/audio for offline viewing, extract MP3 & `.srt` subtitles, share files over encrypted LAN between Lim desktops, translate & summarize on the spot, caption live meetings, manage tasks & `.ics` calendars, and safely automate repetitive desktop work — while keeping your data and control firmly in your hands.
 
 <p align="center">
-  <a href="./docs/media/showcase-carousel.mp4">
-    <img src="./docs/media/showcase-carousel.webp" alt="Fizibox Lim Desktop Feature Showcase" width="100%" />
+  <a href="./docs/media/en/showcase-carousel-en.mp4">
+    <img src="./docs/media/en/showcase-carousel-en.webp" alt="Fizibox Lim Desktop Feature Showcase" width="100%" />
   </a>
   <br />
-  <sub><em>Auto-playing 7-slide feature tour · <a href="./docs/media/showcase-carousel.mp4">Watch Full HD Video (MP4)</a></em></sub>
+  <sub><em>Auto-playing 7-slide feature tour · <a href="./docs/media/en/showcase-carousel-en.mp4">Watch Full HD Video (MP4)</a></em></sub>
 </p>
 
 ---
@@ -22,14 +22,14 @@
 
 | Fizibox Lim & 6 Pinned Shortcuts | Instant Document Search (FTS5 Worker) |
 | :---: | :---: |
-| ![Fizibox Lim](./docs/media/01-hero-lim.png) | ![Document Search](./docs/media/02-doc-search.png) |
+| ![Fizibox Lim](./docs/media/en/01-hero-lim.png) | ![Document Search](./docs/media/en/02-doc-search.png) |
 | **Offline Video / MP3 & .srt Subtitles** | **Tasks, Reminders & .ics Calendar** |
-| ![Media Downloader](./docs/media/03-media-downloader.png) | ![Tasks and Calendar](./docs/media/04-tasks-calendar.png) |
+| ![Media Downloader](./docs/media/en/03-media-downloader.png) | ![Tasks and Calendar](./docs/media/en/04-tasks-calendar.png) |
 | **2-Channel Live Meeting Subtitles** | **Encrypted LAN File Share (TLS)** |
-| ![Live Subtitles](./docs/media/05-voice-subtitles.png) | ![LAN File Share](./docs/media/07-lan-share.png) |
+| ![Live Subtitles](./docs/media/en/05-voice-subtitles.png) | ![LAN File Share](./docs/media/en/07-lan-share.png) |
 
 <p align="center">
-  <img src="./docs/media/06-safety-control.png" alt="Safety Controls" width="75%" />
+  <img src="./docs/media/en/06-safety-control.png" alt="Safety Controls" width="75%" />
 </p>
 
 ---
