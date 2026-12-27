@@ -209,6 +209,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowTools))]
     [NotifyPropertyChangedFor(nameof(ShowAudit))]
     [NotifyPropertyChangedFor(nameof(ShowVoice))]
+    [NotifyPropertyChangedFor(nameof(ShowAbout))]
     private string _activeSection = "chat";
 
     public bool ShowChat => ActiveSection == "chat";
@@ -217,6 +218,22 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowTools => ActiveSection == "tools";
     public bool ShowAudit => ActiveSection == "audit";
     public bool ShowVoice => ActiveSection == "voice";
+    public bool ShowAbout => ActiveSection == "about";
+
+    // About / Help / Feedback state
+    public IReadOnlyList<string> FeedbackCategories { get; } = ["Báo lỗi (Bug)", "Đề xuất tính năng", "Góp ý trải nghiệm"];
+
+    [ObservableProperty]
+    private string _selectedFeedbackCategory = "Góp ý trải nghiệm";
+
+    [ObservableProperty]
+    private string _feedbackTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _feedbackBody = string.Empty;
+
+    [ObservableProperty]
+    private string _feedbackStatusText = string.Empty;
 
     // Tasks, Reminders & Calendar (.ics) state
     public ObservableCollection<TodoRowItem> TodoItems { get; } = [];
@@ -2021,6 +2038,90 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         return null;
+    }
+
+    [RelayCommand]
+    private void OpenExternalUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri? uri))
+        {
+            return;
+        }
+
+        if (!uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) &&
+            !uri.Scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLocalDataFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.DataRoot);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", AppPaths.DataRoot) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void OpenUserGuide()
+    {
+        string localGuide = Path.Combine(AppContext.BaseDirectory, "USER_GUIDE.md");
+        if (File.Exists(localGuide))
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(localGuide) { UseShellExecute = true });
+                return;
+            }
+            catch
+            {
+            }
+        }
+
+        OpenExternalUrl("https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/USER_GUIDE.md");
+    }
+
+    [RelayCommand]
+    private void SubmitFeedbackToGitHub()
+    {
+        string title = FeedbackTitle.Trim();
+        string body = FeedbackBody.Trim();
+        if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(body))
+        {
+            FeedbackStatusText = "Hãy nhập tiêu đề hoặc nội dung góp ý trước khi gửi.";
+            return;
+        }
+
+        string fullTitle = $"[{SelectedFeedbackCategory}] {(string.IsNullOrWhiteSpace(title) ? "Góp ý từ Fizibox Lim Desktop" : title)}";
+        string fullBody =
+            $"{body}\n\n" +
+            $"---\n" +
+            $"- Phiên bản: {AppVersionText}\n" +
+            $"- Hệ điều hành: {Environment.OSVersion}\n" +
+            $"- Chế độ AI: {(IsLunaMode ? "Fizibox Luna" : "BYOM")}\n";
+
+        string url = "https://github.com/Fizibox-Corp/Fizibox.LimDesktop/issues/new"
+            + $"?title={Uri.EscapeDataString(fullTitle)}"
+            + $"&body={Uri.EscapeDataString(fullBody)}";
+
+        OpenExternalUrl(url);
+        FeedbackStatusText = "Đã mở trang GitHub Issue với nội dung điền sẵn để bạn xem lại và gửi.";
+        FeedbackTitle = string.Empty;
+        FeedbackBody = string.Empty;
     }
 
     public void ShutdownVoice()

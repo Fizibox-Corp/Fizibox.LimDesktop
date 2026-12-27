@@ -252,11 +252,29 @@
 
           <ui:Button Appearance="Transparent"
                      Icon="{ui:SymbolIcon Settings24}"
-                     Width="40" Height="40" Padding="0"
+                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
                      Command="{Binding NavigateSectionCommand}"
                      CommandParameter="connections"
                      ToolTip="Cài đặt kết nối AI"
                      AutomationProperties.Name="Cài đặt kết nối AI" />
+
+          <ui:Button Icon="{ui:SymbolIcon Info24}"
+                     Width="40" Height="40" Padding="0"
+                     Command="{Binding NavigateSectionCommand}"
+                     CommandParameter="about"
+                     ToolTip="Giới thiệu, Hướng dẫn &amp; Góp ý"
+                     AutomationProperties.Name="Giới thiệu, hướng dẫn và góp ý">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowAbout}" Value="True">
+                    <Setter Property="Appearance" Value="Primary" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
         </StackPanel>
       </DockPanel>
 
@@ -1253,6 +1271,172 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ==================== SECTION 7: ABOUT, HELP & FEEDBACK ==================== -->
+          <ScrollViewer Visibility="{Binding ShowAbout, Converter={StaticResource BoolVis}}"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24">
+              <TextBlock Text="Giới thiệu · Hướng dẫn · Góp ý" Style="{StaticResource ScreenTitle}" />
+              <TextBlock Text="Thông tin phiên bản Fizibox Lim Desktop, bảng phím tắt nhanh và kênh gửi góp ý / báo lỗi."
+                         FontSize="13"
+                         Foreground="{StaticResource Muted}"
+                         Margin="0,4,0,16" />
+
+              <!-- Card 1: About -->
+              <Border Background="{StaticResource Surface}"
+                      BorderBrush="{StaticResource Line}"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="20"
+                      Margin="0,0,0,16">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <ui:Button Appearance="Secondary"
+                                 Content="Kiểm tra cập nhật"
+                                 Command="{Binding CheckForUpdatesCommand}"
+                                 Height="30"
+                                 Padding="12,0"
+                                 FontSize="12"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Primary"
+                                 Content="fizibox.com"
+                                 Command="{Binding OpenExternalUrlCommand}"
+                                 CommandParameter="https://fizibox.com"
+                                 Height="30"
+                                 Padding="12,0"
+                                 FontSize="12" />
+                    </StackPanel>
+                    <StackPanel>
+                      <TextBlock Text="Fizibox Lim Desktop" Style="{StaticResource CardTitle}" />
+                      <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0">
+                        <Run Text="Phiên bản " />
+                        <Run Text="{Binding AppVersionText, Mode=OneWay}" />
+                        <Run Text="  ·  © 2026 Fizibox Corp  ·  Giấy phép mã nguồn mở MPL-2.0" />
+                      </TextBlock>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <TextBlock Text="Fizibox Lim Desktop đưa trợ lý AI Fizibox Luna (hoặc model AI của riêng bạn) xuống ngay màn hình làm việc trên Windows — gọn nhẹ, dữ liệu nằm trên máy bạn, giọng nói tiếng Việt offline và con người luôn kiểm soát mọi thao tác quan trọng."
+                             TextWrapping="Wrap"
+                             FontSize="13"
+                             Foreground="{StaticResource InkSecondary}"
+                             Margin="0,4,0,12" />
+
+                  <StackPanel Orientation="Horizontal">
+                    <ui:Button Appearance="Transparent"
+                               Content="Mã nguồn GitHub"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Transparent"
+                               Content="Chính sách bảo mật (SECURITY.md)"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/SECURITY.md"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Transparent"
+                               Content="Chính sách nhãn hiệu"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Card 2: Help & Shortcuts -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Hướng dẫn nhanh &amp; Phím tắt" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                    <TextBlock Text="• Ctrl + Alt + Q — Mở Hỗ trợ nhanh (Dịch / Tóm tắt / Viết lại)" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Ctrl + Alt + S — Chụp vùng màn hình gửi AI phân tích" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Ctrl + Alt + M — Bật / tắt Overlay phụ đề họp 2 kênh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Nhấn nhanh Ctrl + C hai lần — Đưa đoạn chữ vào Hỗ trợ nhanh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Gọi giọng nói: nói 'Lim ơi' hoặc bấm nút Micro quanh Lim" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal">
+                      <ui:Button Appearance="Secondary"
+                                 Content="Mở hướng dẫn sử dụng"
+                                 Command="{Binding OpenUserGuideCommand}"
+                                 Height="32"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Transparent"
+                                 Content="Mở thư mục dữ liệu"
+                                 Command="{Binding OpenLocalDataFolderCommand}"
+                                 Height="32" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card 3: Feedback & Bug Report -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Góp ý &amp; Báo lỗi" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                    <TextBlock Text="Loại phản hồi" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding FeedbackCategories}"
+                              SelectedItem="{Binding SelectedFeedbackCategory}"
+                              Margin="0,0,0,8" />
+
+                    <TextBlock Text="Tiêu đề ngắn" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding FeedbackTitle, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Ví dụ: Đề xuất thêm phím tắt..."
+                                Margin="0,0,0,8" />
+
+                    <TextBlock Text="Nội dung chi tiết" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding FeedbackBody, UpdateSourceTrigger=PropertyChanged}"
+                                AcceptsReturn="True"
+                                TextWrapping="Wrap"
+                                Height="76"
+                                VerticalScrollBarVisibility="Auto"
+                                PlaceholderText="Mô tả ngắn điều bạn muốn cải thiện hoặc lỗi gặp phải..."
+                                Margin="0,0,0,12" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                      <ui:Button Appearance="Primary"
+                                 Content="Gửi qua GitHub Issue"
+                                 Command="{Binding SubmitFeedbackToGitHubCommand}"
+                                 Height="32"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Transparent"
+                                 Content="Báo lỗi bảo mật"
+                                 Command="{Binding OpenExternalUrlCommand}"
+                                 CommandParameter="mailto:security@fizibox.com?subject=Fizibox%20Lim%20Desktop%20Security%20Report"
+                                 Height="32" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding FeedbackStatusText}"
+                               FontSize="12"
+                               Foreground="{StaticResource Accent}"
+                               TextWrapping="Wrap" />
                   </StackPanel>
                 </Border>
               </Grid>
