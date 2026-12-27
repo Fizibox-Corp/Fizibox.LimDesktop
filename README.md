@@ -139,10 +139,22 @@ dotnet test
 dotnet run --project src/Lim.Desktop.App
 ```
 
-### Cấu hình lần đầu
+### Cấu hình kết nối AI lần đầu
 1. Khi ứng dụng khởi động, **Lim** sẽ xuất hiện ở góc màn hình (và biểu tượng dưới **System Tray**). Nhấn vào Lim hoặc biểu tượng khay hệ thống để mở cửa sổ chính.
-2. Vào mục **Kết nối AI** ở cột điều hướng bên trái để ghép nối với **Fizibox Luna** hoặc nhập endpoint & API key model AI của bạn.
-3. Vào mục **Giọng nói** để tải gói model tiếng Việt offline (`sherpa-onnx` VietASR + Silero VAD + Supertonic 3) chỉ với một lần nhấn.
+2. Vào mục **Cài đặt → Cấu hình AI** để chọn **Fizibox Luna Copilot** hoặc tự kết nối bất kỳ nhà cung cấp/gateway/model cục bộ nào:
+
+| Nhóm | Nhà cung cấp / Gateway tiêu biểu | Loại (`Kind`) | Endpoint mẫu |
+| --- | --- | --- | --- |
+| **Doanh nghiệp** | **Fizibox Luna Copilot** | Chế độ Luna | `https://<may-chu-luna-cua-ban>` |
+| **Gateway đa model** | **OpenRouter**, **LiteLLM**, **One API / New API** | `OpenAiCompatible` | `https://openrouter.ai/api/v1` |
+| **AI tại Việt Nam** | **FPT AI Factory**, **VNG Cloud GreenNode**, **VNPT AI / 9Router…** | `OpenAiCompatible` | `https://mkp-api.fptcloud.com/v1` |
+| **Quốc tế** | **OpenAI**, **DeepSeek**, **Groq**, **xAI**, **Mistral** | `OpenAiCompatible` | `https://api.openai.com/v1` |
+| **Quốc tế (riêng)** | **Anthropic Claude**, **Google Gemini**, **Azure OpenAI** | `Anthropic` / `Gemini` / `AzureOpenAi` | `https://api.anthropic.com/v1` · `https://generativelanguage.googleapis.com/v1beta` |
+| **Offline trên máy** | **Ollama**, **LM Studio**, **vLLM** (không cần API Key) | `Ollama` / `OpenAiCompatible` | `http://localhost:11434/v1` · `http://localhost:1234/v1` |
+
+> Xem bảng hướng dẫn chi tiết từng nhà cung cấp, ví dụ Model ID và lưu ý bảo mật tại [Hướng dẫn cấu hình kết nối AI](./USER_GUIDE.md#2-cấu-hình-kết-nối-ai-đầy-đủ-mọi-nhà-cung-cấp).
+
+3. Vào mục **Cài đặt → Giọng nói** để tải gói model tiếng Việt offline (`sherpa-onnx` VietASR + Silero VAD + Supertonic 3) chỉ với một lần nhấn.
 
 ---
 

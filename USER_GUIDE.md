@@ -15,19 +15,65 @@ Tài liệu này hướng dẫn cách cài đặt, thiết lập và sử dụng
 
 ---
 
-## 2. Kết nối AI
+## 2. Cấu hình kết nối AI (Đầy đủ mọi nhà cung cấp)
 
-Vào mục **Kết nối AI** ở cột điều hướng bên trái và chọn một trong hai cách:
+Vào mục **Cài đặt → Cấu hình AI** ở cột điều hướng bên trái. Bạn có thể chuyển đổi linh hoạt giữa **Fizibox Luna Copilot** và bất kỳ nhà cung cấp / gateway / model cục bộ nào dưới đây (có thể lưu nhiều hồ sơ cùng lúc để đổi nhanh).
 
-### Cách A — Kết nối Fizibox Luna Copilot
-- Nhập **Địa chỉ máy chủ Luna** (`https://…`) và **Mã tổ chức (Tenant)**.
-- Chọn **Ghép nối bằng mã** (từ ứng dụng quản trị Luna) hoặc đăng nhập bằng **Email OTP**.
-- Phiên đăng nhập được bảo vệ bằng **DPoP** và mã hoá cục bộ theo tài khoản Windows của bạn.
+### Cách A — Kết nối Fizibox Luna Copilot (Dành cho doanh nghiệp / tổ chức)
+- **Địa chỉ máy chủ Luna**: `https://<ten-may-chu-luna-cua-ban>` (Cloud hoặc On-Premise nội bộ).
+- **Mã tổ chức (Tenant)**: mã tổ chức do quản trị viên Luna cung cấp.
+- **Đăng nhập**: chọn **Ghép nối bằng mã** (từ cổng quản trị Luna) hoặc **Email OTP**. Phiên được bảo vệ tự động bằng **DPoP** và mã hoá cục bộ theo tài khoản Windows của bạn.
 
-### Cách B — Tự kết nối model AI của bạn
-- Chọn hoặc thêm hồ sơ kết nối mới (**OpenAI-compatible**, **Anthropic**, **Google Gemini**, **Azure OpenAI**, hoặc **Ollama / LM Studio** chạy cục bộ).
-- Nhập **Endpoint** (`https://…`, hoặc `http://localhost:…` cho model chạy trên máy), **Model ID** và **API Key** (nếu cần), sau đó nhấn **Lưu & Kiểm tra**.
-- Toàn bộ API Key được mã hoá bằng **Windows DPAPI** và lưu riêng trên máy của bạn.
+---
+
+### Cách B — Tự kết nối model AI (BYOM)
+
+> **Lưu ý về định dạng Endpoint**: bạn chỉ cần nhập địa chỉ gốc (thường kết thúc bằng `/v1` với chuẩn OpenAI/Anthropic, hoặc gốc domain với Azure OpenAI) — Lim sẽ tự động nối phần đường dẫn còn lại (`/chat/completions`, `/messages`, …).
+
+#### 1. Gateway đa model (1 API Key dùng hàng trăm model)
+
+| Nhà cung cấp / Gateway | Loại kết nối (`Kind`) | Endpoint | Ví dụ Model ID | Ghi chú |
+| --- | --- | --- | --- | --- |
+| **OpenRouter** | `OpenAiCompatible` | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini`, `anthropic/claude-sonnet-4`, `google/gemini-2.5-flash`, `deepseek/deepseek-chat-v3` | Hỗ trợ gọi công cụ (Tool Calling) & Vision với đa số model lớn; lấy key tại `openrouter.ai/keys`. |
+| **LiteLLM Proxy** | `OpenAiCompatible` | `https://<domain-cua-ban>/v1` | Tên alias model cấu hình trên LiteLLM | Phù hợp công ty muốn quản lý quota & kiểm soát chi phí tập trung. |
+| **One API / New API** | `OpenAiCompatible` | `https://<domain-cua-ban>/v1` | Theo danh sách model trên gateway | Tương thích đầy đủ chuẩn OpenAI Chat Completions + Streaming. |
+
+#### 2. Nhà cung cấp & nền tảng AI tại Việt Nam
+
+| Nhà cung cấp | Loại kết nối (`Kind`) | Endpoint | Ví dụ Model ID | Ghi chú |
+| --- | --- | --- | --- | --- |
+| **FPT AI Factory / FPT Cloud AI Marketplace** | `OpenAiCompatible` | `https://mkp-api.fptcloud.com/v1` | `Llama-3.3-70B-Instruct`, `DeepSeek-R1`, `Qwen2.5-72B-Instruct`, `FPT.AI-Code` | Hạ tầng GPU tại Việt Nam, độ trễ thấp; lấy API Key tại `ai.fptcloud.com`. |
+| **VNG Cloud (GreenNode AI)** | `OpenAiCompatible` | `https://<endpoint-greennode-cua-ban>/v1` | Theo model triển khai trên GreenNode AI Portal | Dán Serverless / Dedicated Endpoint chuẩn OpenAI từ bảng điều khiển GreenNode. |
+| **VNPT AI / Viettel AI / Gateway VN (9Router…)** | `OpenAiCompatible` | `https://<endpoint-nha-cung-cap>/v1` | Theo mã model nhà cung cấp cấp | Mọi nền tảng/gateway tại Việt Nam hỗ trợ chuẩn OpenAI `/v1/chat/completions` đều cắm chạy trực tiếp. |
+
+#### 3. Nhà cung cấp quốc tế phổ biến
+
+| Nhà cung cấp | Loại kết nối (`Kind`) | Endpoint | Ví dụ Model ID | Ghi chú |
+| --- | --- | --- | --- | --- |
+| **OpenAI** | `OpenAiCompatible` | `https://api.openai.com/v1` | `gpt-4o-mini`, `gpt-4.1`, `gpt-4o` | Hỗ trợ đầy đủ Vision & 33 công cụ cục bộ. |
+| **Anthropic (Claude)** | `Anthropic` | `https://api.anthropic.com/v1` | `claude-sonnet-4-20250514`, `claude-3-5-haiku-latest` | Lim tự nối `/messages` và gửi header `x-api-key`. |
+| **Google Gemini** | `Gemini` | `https://generativelanguage.googleapis.com/v1beta` | `gemini-2.5-flash`, `gemini-2.5-pro` | Lấy API Key miễn phí/trả phí tại Google AI Studio; hỗ trợ ảnh/Vision rất nhanh. |
+| **Azure OpenAI / Microsoft Foundry** | `AzureOpenAi` | `https://<ten-resource>.openai.azure.com` | Tên **Deployment** (ví dụ `gpt-4o-mini`) | Điền thêm `API Version` (ví dụ `2024-10-21`); Lim tự ghép URL deployment. |
+| **DeepSeek** | `OpenAiCompatible` | `https://api.deepseek.com/v1` | `deepseek-chat`, `deepseek-reasoner` | Hiển thị rõ khung suy luận (Thinking) khi dùng `deepseek-reasoner`. |
+| **Groq** | `OpenAiCompatible` | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile`, `qwen-qwq-32b` | Tốc độ phản hồi cực nhanh, rất hợp cho **Hỗ trợ nhanh** & dịch tức thì. |
+| **xAI (Grok)** | `OpenAiCompatible` | `https://api.x.ai/v1` | `grok-3-mini`, `grok-3` | Hỗ trợ chuẩn OpenAI + suy luận. |
+| **Mistral / Together / Fireworks** | `OpenAiCompatible` | `https://api.mistral.ai/v1` (hoặc `/v1` tương ứng) | `mistral-large-latest`, `Qwen/Qwen2.5-72B-Instruct-Turbo` | Dùng chung chuẩn `OpenAiCompatible`. |
+
+#### 4. Chạy 100% trên máy của bạn (Offline, miễn phí, không gửi dữ liệu ra ngoài)
+
+| Phần mềm cục bộ | Loại kết nối (`Kind`) | Endpoint | Ví dụ Model ID | API Key |
+| --- | --- | --- | --- | --- |
+| **Ollama** | `Ollama` (hoặc `OpenAiCompatible`) | `http://localhost:11434/v1` | `qwen2.5:7b`, `gemma3:4b`, `llama3.2` | Để trống |
+| **LM Studio** | `OpenAiCompatible` | `http://localhost:1234/v1` | Tên model đang bật Local Server | Để trống |
+| **vLLM / llama.cpp server** | `OpenAiCompatible` | `http://localhost:8000/v1` | Tên model đang phục vụ | Để trống (hoặc key nội bộ) |
+
+---
+
+### Mẹo tối ưu & Lưu ý bảo mật khi cấu hình
+- **Lưu & Kiểm tra kết nối**: sau khi điền thông tin, bấm **Lưu & Kiểm tra** — Lim sẽ gửi một yêu cầu nhỏ xác nhận endpoint, model và API Key hoạt động ổn định.
+- **Model nhanh tùy chọn**: trong mục **Công cụ**, bạn có thể nhập thêm một model nhẹ/nhanh (ví dụ `gpt-4o-mini`, `gemini-2.5-flash` hoặc `llama-3.3-70b-versatile`) chuyên phục vụ **Hỗ trợ nhanh** và **Phụ đề họp**, giúp phản hồi tức thì mà tiết kiệm chi phí.
+- **Khoá API gắn chặt theo domain (`Origin`)**: toàn bộ API Key được mã hoá bằng **Windows DPAPI** theo tài khoản Windows của bạn và gắn chặt với đúng tên miền bạn đã nhập. Nếu bạn sửa Endpoint sang một tên miền khác, Lim sẽ yêu cầu nhập lại API Key 1 lần để tránh rò rỉ khoá sang máy chủ ngoài ý muốn.
+- **Giọng đọc TTS qua API (tuỳ chọn)**: ngoài giọng đọc tiếng Việt offline có sẵn, trong **Cài đặt → Giọng nói** bạn có thể trỏ tới bất kỳ endpoint tương thích OpenAI `/v1/audio/speech` nào (và khi mất mạng, Lim tự chuyển mượt về giọng đọc offline).
 
 ---
 

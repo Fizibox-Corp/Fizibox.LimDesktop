@@ -78,6 +78,23 @@ dotnet run --project src/Lim.Desktop.App
 
 ---
 
+## Supported AI Providers & Gateways
+
+Open **Settings → AI Configuration** to connect **Fizibox Luna Copilot** or add any BYOM profile (all API keys are encrypted locally with Windows DPAPI and origin-bound):
+
+| Category | Providers / Gateways | Kind | Example Endpoint |
+| --- | --- | --- | --- |
+| **Enterprise** | **Fizibox Luna Copilot** (Cloud or On-Premise) | Luna Mode | `https://<your-luna-server>` |
+| **Multi-Model Gateways** | **OpenRouter**, **LiteLLM Proxy**, **One API / New API** | `OpenAiCompatible` | `https://openrouter.ai/api/v1` |
+| **Vietnam AI Platforms** | **FPT AI Factory**, **VNG Cloud GreenNode**, **VNPT AI**, local OpenAI gateways | `OpenAiCompatible` | `https://mkp-api.fptcloud.com/v1` |
+| **Global Providers** | **OpenAI**, **DeepSeek**, **Groq**, **xAI**, **Mistral**, **Together** | `OpenAiCompatible` | `https://api.openai.com/v1` |
+| **Native APIs** | **Anthropic Claude**, **Google Gemini**, **Azure OpenAI / Foundry** | `Anthropic` / `Gemini` / `AzureOpenAi` | `https://api.anthropic.com/v1` · `https://generativelanguage.googleapis.com/v1beta` |
+| **100% Local / Offline** | **Ollama**, **LM Studio**, **vLLM / llama.cpp** (no API key needed) | `Ollama` / `OpenAiCompatible` | `http://localhost:11434/v1` · `http://localhost:1234/v1` |
+
+See the complete step-by-step table with example Model IDs in [USER_GUIDE.md](./USER_GUIDE.md#2-cấu-hình-kết-nối-ai-đầy-đủ-mọi-nhà-cung-cấp).
+
+---
+
 ## Documentation & Licensing
 
 - [User Guide (Vietnamese)](./USER_GUIDE.md) · [Security Policy](./SECURITY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [Contributing & DCO](./CONTRIBUTING.md) · [Trademarks](./TRADEMARKS.md)
