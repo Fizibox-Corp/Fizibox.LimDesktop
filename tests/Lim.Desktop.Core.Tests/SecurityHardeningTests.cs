@@ -219,6 +219,40 @@ public sealed class SecurityHardeningTests : IDisposable
         Assert.Contains("32768", res.Error ?? "");
     }
 
+    [Fact]
+    public async Task LocalToolExecutor_AutoComputerUseOptInRespectsGpoAndValidation()
+    {
+        string ws = Path.Combine(_tempRoot, "ws_auto_cu");
+        PathSandbox sandbox = new(ws);
+        ActiveToolRegistry active = new();
+
+        // When GPO DisableAllRiskyTools=true, AllowAutoComputerUse must NOT bypass confirmation
+        ToolPolicyEngine gpoPolicy = new(new StaticPolicyReader(new EnterpriseToolPolicy(DisableAllRiskyTools: true)));
+        LocalToolExecutor gpoExec = new(sandbox, gpoPolicy, active, new AlwaysVerifyConsent(), new NoopAuditLogger());
+        bool askedUnderGpo = false;
+        using JsonDocument typeDoc = JsonDocument.Parse("""{"text":"hello"}""");
+        ToolExecutionResult gpoRes = await gpoExec.ExecuteAsync(
+            "computer.type",
+            typeDoc.RootElement,
+            new ToolExecutionContext(
+                new Dictionary<string, bool>(),
+                ConfirmAsync: (_, _) => { askedUnderGpo = true; return Task.FromResult(false); },
+                AllowAutoComputerUse: true));
+        Assert.True(askedUnderGpo);
+        Assert.False(gpoRes.Succeeded);
+
+        // Even with AllowAutoComputerUse=true, pre-flight invalid elementId is still rejected
+        ToolPolicyEngine openPolicy = new(new StaticPolicyReader(new EnterpriseToolPolicy()));
+        LocalToolExecutor openExec = new(sandbox, openPolicy, active, new AlwaysVerifyConsent(), new NoopAuditLogger());
+        using JsonDocument badClick = JsonDocument.Parse("""{"elementId":"Cancel","x":5,"y":5}""");
+        ToolExecutionResult badRes = await openExec.ExecuteAsync(
+            "computer.click",
+            badClick.RootElement,
+            new ToolExecutionContext(new Dictionary<string, bool>(), AllowAutoComputerUse: true));
+        Assert.False(badRes.Succeeded);
+        Assert.Contains("số nguyên", badRes.Error ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData("xem phim ơi hay lắm", false)]
     [InlineData("con chim ơi bay đi", false)]

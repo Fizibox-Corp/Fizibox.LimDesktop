@@ -25,6 +25,8 @@ public sealed class ToolPolicyEngine
         _policyReader = policyReader;
     }
 
+    public bool IsRiskyLockedByEnterprisePolicy() => _policyReader.Read().DisableAllRiskyTools;
+
     public ToolPolicyDecision Evaluate(
         string toolId,
         IReadOnlyDictionary<string, bool> userEnabledRiskyTools,

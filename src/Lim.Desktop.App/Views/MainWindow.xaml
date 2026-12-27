@@ -812,6 +812,30 @@
                              Height="32" />
                 </Grid>
 
+                <Border Background="{StaticResource Surface2}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,8"
+                        Margin="0,10,0,0">
+                  <DockPanel>
+                    <ui:Button DockPanel.Dock="Right"
+                               Appearance="Secondary"
+                               Content="{Binding AutoComputerUseButtonText}"
+                               Command="{Binding ToggleAutoComputerUseCommand}"
+                               Height="28"
+                               Padding="12,0"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Tự động thao tác màn hình (Auto Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                      <TextBlock Text="Mặc định hỏi xác nhận từng bước (click/gõ/phím tắt). Bật qua Windows Hello nếu bạn muốn Lim tự chạy liền mạch không hỏi giữa chừng."
+                                 FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+
                 <Border Background="{StaticResource AccentSoft}"
                         CornerRadius="6"
                         Padding="12,6"

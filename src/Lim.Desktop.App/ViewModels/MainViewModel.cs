@@ -362,6 +362,67 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _securityNoticeText = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AutoComputerUseButtonText))]
+    private bool _autoComputerUseEnabled;
+
+    public string AutoComputerUseButtonText =>
+        AutoComputerUseEnabled ? "Tắt chế độ Auto" : "Bật chế độ Auto (Windows Hello)";
+
+    [RelayCommand]
+    private async Task ToggleAutoComputerUseAsync()
+    {
+        if (AutoComputerUseEnabled)
+        {
+            AutoComputerUseEnabled = false;
+            _settings.AutoComputerUseEnabled = false;
+            _settingsStore.Save(_settings);
+            _auditLogger.Record("security", "computer_use.auto.disable", "succeeded");
+            SecurityNoticeText = "Đã tắt Auto Computer Use — Lim sẽ hỏi xác nhận trước mỗi thao tác chuột/phím.";
+            RefreshAuditLog();
+            return;
+        }
+
+        if (_policyEngine.IsRiskyLockedByEnterprisePolicy())
+        {
+            SecurityNoticeText = "Quản trị viên (GPO) đã khoá chế độ tự động thao tác màn hình.";
+            return;
+        }
+
+        MessageBoxResult warn = System.Windows.MessageBox.Show(
+            "Bạn đang bật chế độ Tự động thao tác màn hình (Auto Computer Use).\n\n" +
+            "Khi bật, Lim có thể thực hiện chuỗi thao tác nhấp chuột, gõ phím và nhấn phím tắt liên tục mà không hiện hộp hỏi từng bước.\n" +
+            "Vẫn giữ nguyên: danh sách ứng dụng an toàn, nút Dừng ngay, tự dừng khi khoá màn hình (Win+L) và ghi đầy đủ nhật ký.\n\n" +
+            "Bước tiếp theo yêu cầu xác thực Windows Hello. Bạn có muốn bật không?",
+            "Bật Auto Computer Use — Fizibox Lim Desktop",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (warn != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        ConsentVerificationResult consent = await _consentVerifier.VerifyAsync(
+            OwnerHwndProvider?.Invoke() ?? 0,
+            "Fizibox Lim Desktop yêu cầu xác thực Windows Hello để bật chế độ Auto Computer Use");
+
+        if (!consent.Verified)
+        {
+            SecurityNoticeText = consent.ErrorMessage ?? "Xác thực Windows Hello không thành công.";
+            _auditLogger.Record("security", "computer_use.auto.enable", "passkey_failed", SecurityNoticeText);
+            RefreshAuditLog();
+            return;
+        }
+
+        AutoComputerUseEnabled = true;
+        _settings.AutoComputerUseEnabled = true;
+        _settingsStore.Save(_settings);
+        _auditLogger.Record("security", "computer_use.auto.enable", "succeeded");
+        SecurityNoticeText = "Đã bật Auto Computer Use — Lim sẽ tự thực hiện chuỗi thao tác chuột/phím (bấm Dừng ngay bất cứ lúc nào).";
+        RefreshAuditLog();
+    }
+
     [RelayCommand]
     private void NavigateSection(string section)
     {
@@ -780,6 +841,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshVoiceStatus();
 
         _isLunaMode = _settings.ActiveMode == AiConnectionMode.LunaCopilot;
+        _autoComputerUseEnabled = _settings.AutoComputerUseEnabled && !_policyEngine.IsRiskyLockedByEnterprisePolicy();
         _lunaBaseUrl = _settings.Luna.BaseUrl;
         _lunaTenantSlug = _settings.Luna.TenantSlug;
 
@@ -1143,7 +1205,8 @@ public sealed partial class MainViewModel : ObservableObject
                             approved = ShowScrollableToolConfirmationDialog(desc, argsPreview);
                         });
                         return Task.FromResult(approved);
-                    });
+                    },
+                    AllowAutoComputerUse: AutoComputerUseEnabled);
 
                 foreach (AiToolCall call in roundToolCalls)
                 {

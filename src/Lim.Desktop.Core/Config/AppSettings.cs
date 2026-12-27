@@ -71,6 +71,7 @@ public sealed class AppSettings
 
     public List<string> AllowedDirectories { get; set; } = [];
     public Dictionary<string, bool> EnabledRiskyTools { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public bool AutoComputerUseEnabled { get; set; }
     public bool VoiceListeningEnabled { get; set; } = true;
     public string WakePhrase { get; set; } = "lim ơi";
     public bool RequireOwnerVoiceprint { get; set; }

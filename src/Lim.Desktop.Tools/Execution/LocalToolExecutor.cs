@@ -23,7 +23,8 @@ public sealed record ToolExecutionContext(
     IReadOnlyDictionary<string, bool> EnabledRiskyTools,
     bool IsSessionLocked = false,
     nint OwnerHwnd = 0,
-    Func<ToolDescriptor, string, Task<bool>>? ConfirmAsync = null);
+    Func<ToolDescriptor, string, Task<bool>>? ConfirmAsync = null,
+    bool AllowAutoComputerUse = false);
 
 public sealed class LocalToolExecutor
 {
@@ -141,6 +142,19 @@ public sealed class LocalToolExecutor
         ToolDecisionOutcome effectiveOutcome = forceAsk && decision.Outcome == ToolDecisionOutcome.AllowAuto
             ? ToolDecisionOutcome.RequireConfirmation
             : decision.Outcome;
+
+        // Opt-in Auto Computer Use: when explicitly enabled by user (via Windows Hello) and not locked by GPO,
+        // allow computer.click/type/hotkey to run fluidly without per-step prompts while keeping all pre-flight & lock guards
+        bool isComputerInputTool = descriptor.Id.Equals("computer.click", StringComparison.OrdinalIgnoreCase)
+            || descriptor.Id.Equals("computer.type", StringComparison.OrdinalIgnoreCase)
+            || descriptor.Id.Equals("computer.hotkey", StringComparison.OrdinalIgnoreCase);
+        if (effectiveOutcome == ToolDecisionOutcome.RequireConfirmation &&
+            isComputerInputTool &&
+            context.AllowAutoComputerUse &&
+            !_policyEngine.IsRiskyLockedByEnterprisePolicy())
+        {
+            effectiveOutcome = ToolDecisionOutcome.AllowAuto;
+        }
 
         string detailedPreview = BuildDetailedPreview(descriptor, arguments);
 
