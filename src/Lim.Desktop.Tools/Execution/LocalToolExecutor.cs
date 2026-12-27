@@ -12,6 +12,7 @@ using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Tools.Catalog;
 using Lim.Desktop.Tools.ComputerUse;
+using Lim.Desktop.Tools.Media;
 using Lim.Desktop.Tools.Policy;
 using Lim.Desktop.Tools.Sandbox;
 using Lim.Desktop.Tools.Security;
@@ -246,6 +247,7 @@ public sealed class LocalToolExecutor
                 "todo.add" => await ExecuteTodoAddAsync(arguments, linkedCts.Token),
                 "todo.complete" => await ExecuteTodoCompleteAsync(arguments, linkedCts.Token),
                 "calendar.today" => await ExecuteCalendarUpcomingAsync(arguments, linkedCts.Token),
+                "media.download" => await ExecuteMediaDownloadAsync(arguments, linkedCts.Token),
                 _ => new ToolExecutionResult(false, string.Empty, $"Công cụ '{descriptor.Id}' được xử lý ở lớp giao diện/đa phương tiện.")
             };
 
@@ -922,6 +924,15 @@ public sealed class LocalToolExecutor
         return new ToolExecutionResult(true, sb.ToString().TrimEnd());
     }
 
+    private async Task<ToolExecutionResult> ExecuteMediaDownloadAsync(JsonElement args, CancellationToken ct)
+    {
+        string url = ReadString(args, "url");
+        MediaDownloadPreset preset = MediaDownloadService.ParsePreset(ReadString(args, "format"));
+        MediaDownloadService svc = new(_sandbox.WorkspaceRoot);
+        MediaDownloadResult res = await svc.DownloadAsync(url, preset, ct: ct);
+        return new ToolExecutionResult(res.Succeeded, res.Succeeded ? res.Message : string.Empty, res.Succeeded ? null : res.Message);
+    }
+
     private ToolExecutionResult ExecuteComputerScroll(JsonElement args, CancellationToken ct)
     {
         int delta = ReadInt(args, "delta", -360);
@@ -1122,6 +1133,7 @@ public sealed class LocalToolExecutor
         return descriptor.Id.ToLowerInvariant() switch
         {
             "app.launch" => $"Mở liên kết/ứng dụng: {ReadString(args, "target").Trim()}",
+            "media.download" => $"Tải media ({(string.IsNullOrWhiteSpace(ReadString(args, "format")) ? "best MP4" : ReadString(args, "format"))})\nURL: {ReadString(args, "url").Trim()}\n(Lưu vào thư mục workspace\\downloads; chỉ tải nội dung bạn có quyền lưu trữ.)",
             "file.write" => $"Đường dẫn: {ReadString(args, "path")}\nĐộ dài nội dung: {ReadString(args, "content").Length} ký tự\n--- Nội dung ---\n{ReadString(args, "content")}",
             "file.delete" => $"Đường dẫn đưa vào Thùng rác: {ReadString(args, "path")}",
             "shell.exec" => $"Shell: {(ReadBool(args, "powershell", false) ? "PowerShell" : "cmd")}\nLệnh đầy đủ:\n{ReadString(args, "command")}",

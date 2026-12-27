@@ -77,7 +77,7 @@ public sealed class CoreAndSecurityTests : IDisposable
     [Fact]
     public void ToolPolicyEngine_EnforcesHardDeny_RiskyOptIn_AndEnterpriseGpo()
     {
-        Assert.Equal(31, LimToolCatalog.All.Count);
+        Assert.Equal(32, LimToolCatalog.All.Count);
 
         StubPolicyReader gpo = new(new EnterpriseToolPolicy());
         ToolPolicyEngine engine = new(gpo);

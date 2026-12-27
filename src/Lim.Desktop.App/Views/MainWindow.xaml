@@ -1311,6 +1311,61 @@
                   </StackPanel>
                 </Border>
               </Grid>
+
+              <!-- Media Downloader Card (Yoinks-style clean video/MP3 downloader) -->
+              <Border Margin="0,16,0,0"
+                      Background="{StaticResource Surface}"
+                      BorderBrush="{StaticResource Line}"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="20">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,10">
+                    <ui:Button DockPanel.Dock="Right"
+                               Appearance="Transparent"
+                               Content="Mở thư mục tải về"
+                               Command="{Binding OpenDownloadsFolderCommand}"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <ui:SymbolIcon Symbol="ArrowDownload24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
+                      <TextBlock Text="Tải Video / Tách MP3 sạch không quảng cáo" Style="{StaticResource CardTitle}" />
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="190" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0"
+                                Text="{Binding MediaDownloadUrl, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Dán link YouTube, TikTok, Facebook, Instagram, X (https://...)…"
+                                Margin="0,0,8,0" />
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding MediaFormatOptions}"
+                              SelectedItem="{Binding SelectedMediaFormatOption}"
+                              Margin="0,0,8,0" />
+                    <ui:Button Grid.Column="2"
+                               Appearance="Primary"
+                               Content="Tải về"
+                               Icon="{ui:SymbolIcon ArrowDownload24}"
+                               Command="{Binding DownloadMediaCommand}"
+                               Height="32" />
+                  </Grid>
+
+                  <TextBlock Text="{Binding MediaDownloadStatusText}"
+                             FontSize="12"
+                             Foreground="{StaticResource Accent}"
+                             TextWrapping="Wrap"
+                             Margin="0,0,0,4" />
+                  <TextBlock Text="Tự tải yt-dlp chính chủ (có kiểm mã SHA-256) khi dùng lần đầu. Chỉ tải nội dung bạn có quyền lưu trữ."
+                             FontSize="11"
+                             Foreground="{StaticResource Muted}" />
+                </StackPanel>
+              </Border>
             </StackPanel>
           </ScrollViewer>
 

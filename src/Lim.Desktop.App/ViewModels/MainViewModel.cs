@@ -15,6 +15,7 @@ using Lim.Desktop.Providers.Byom;
 using Lim.Desktop.Providers.Luna;
 using Lim.Desktop.Tools.Catalog;
 using Lim.Desktop.Tools.Execution;
+using Lim.Desktop.Tools.Media;
 using Lim.Desktop.Tools.Policy;
 using Lim.Desktop.Tools.Sandbox;
 using Lim.Desktop.Tools.Security;
@@ -256,6 +257,27 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _productivityStatusText = "Sẵn sàng quản lý việc cần làm, nhắc hẹn & lịch .ics.";
+
+    // Media Downloader (Yoinks-style) state
+    public IReadOnlyList<string> MediaFormatOptions { get; } =
+    [
+        "Video tốt nhất (MP4)",
+        "Video 1080p (MP4)",
+        "Video 720p (MP4)",
+        "Chỉ âm thanh (MP3)"
+    ];
+
+    [ObservableProperty]
+    private string _mediaDownloadUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _selectedMediaFormatOption = "Video tốt nhất (MP4)";
+
+    [ObservableProperty]
+    private bool _isDownloadingMedia;
+
+    [ObservableProperty]
+    private string _mediaDownloadStatusText = "Dán liên kết YouTube, TikTok, Facebook, Instagram, X… để tải sạch không quảng cáo.";
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -1626,6 +1648,7 @@ public sealed partial class MainViewModel : ObservableObject
         AddIfAllowed("todo.add", "Thêm một việc cần làm mới hoặc đặt nhắc hẹn (dùng inMinutes cho số phút nữa, hoặc remindAt ISO-8601).", """{"type":"object","properties":{"title":{"type":"string"},"notes":{"type":"string"},"inMinutes":{"type":"integer"},"remindAt":{"type":"string"}},"required":["title"]}""");
         AddIfAllowed("todo.complete", "Đánh dấu hoàn thành một việc cần làm theo id hoặc từ khoá tiêu đề.", """{"type":"object","properties":{"id":{"type":"string"},"keyword":{"type":"string"}}}""");
         AddIfAllowed("calendar.today", "Xem lịch họp hôm nay và các sự kiện sắp tới từ lịch .ics đã đồng bộ.", """{"type":"object","properties":{"days":{"type":"integer"}}}""");
+        AddIfAllowed("media.download", "Tải video (MP4) hoặc tách âm thanh (MP3) sạch không quảng cáo từ URL (YouTube, TikTok, Facebook, Instagram, X…). Format: best | 1080p | 720p | mp3.", """{"type":"object","properties":{"url":{"type":"string"},"format":{"type":"string","enum":["best","1080p","720p","mp3"]}},"required":["url"]}""");
 
         return list;
     }
@@ -2081,6 +2104,71 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             ProductivityStatusText = $"Không đọc được tệp .ics: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task DownloadMediaAsync()
+    {
+        if (IsDownloadingMedia)
+        {
+            return;
+        }
+
+        string url = MediaDownloadUrl.Trim();
+        var (valid, _, err) = MediaDownloadService.ValidateMediaUrl(url);
+        if (!valid)
+        {
+            MediaDownloadStatusText = err ?? "Liên kết không hợp lệ.";
+            return;
+        }
+
+        MediaDownloadPreset preset = SelectedMediaFormatOption switch
+        {
+            "Video 1080p (MP4)" => MediaDownloadPreset.Mp41080p,
+            "Video 720p (MP4)" => MediaDownloadPreset.Mp4720p,
+            "Chỉ âm thanh (MP3)" => MediaDownloadPreset.AudioMp3,
+            _ => MediaDownloadPreset.BestMp4
+        };
+
+        IsDownloadingMedia = true;
+        MediaDownloadStatusText = "Đang chuẩn bị tải media…";
+        try
+        {
+            MediaDownloadService svc = new(_sandbox.WorkspaceRoot);
+            MediaDownloadResult res = await svc.DownloadAsync(
+                url,
+                preset,
+                onProgress: msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MediaDownloadStatusText = msg));
+
+            MediaDownloadStatusText = res.Message;
+            if (res.Succeeded)
+            {
+                MediaDownloadUrl = string.Empty;
+                MascotSpeechRequested?.Invoke("Đã tải media xong rồi nè!", MascotMood.Happy, 6);
+            }
+        }
+        catch (Exception ex)
+        {
+            MediaDownloadStatusText = $"Tải thất bại: {ex.Message}";
+        }
+        finally
+        {
+            IsDownloadingMedia = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenDownloadsFolder()
+    {
+        try
+        {
+            string dir = Path.Combine(_sandbox.WorkspaceRoot, "downloads");
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
+        }
+        catch
+        {
         }
     }
 

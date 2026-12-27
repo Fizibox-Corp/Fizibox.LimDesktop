@@ -73,6 +73,9 @@ public static class LimToolCatalog
         new("todo.complete", "Công việc", "Hoàn thành việc cần làm", "Đánh dấu hoàn thành một việc cần làm theo mã hoặc từ khoá", ToolPermissionLevel.Auto, ToolRiskTier.Standard),
         new("calendar.today", "Công việc", "Xem lịch họp (.ics)", "Xem các cuộc họp hôm nay và sắp tới từ lịch .ics đã đồng bộ", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: true),
 
+        // Media (1)
+        new("media.download", "Tiện ích", "Tải Video / Tách MP3", "Tải video (MP4) hoặc tách âm thanh (MP3) sạch không quảng cáo vào thư mục tải về", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
+
         // Hard-Denied (3)
         new("denied.arbitrary_bypass", "Cấm", "Chạy mã bỏ qua kiểm duyệt", "Bị cấm cứng: thực thi lệnh tự do không qua danh mục", ToolPermissionLevel.Denied, ToolRiskTier.HardDenied),
         new("denied.disable_av", "Cấm", "Tắt diệt virus", "Bị cấm cứng: tắt phần mềm bảo vệ hoặc Windows Defender", ToolPermissionLevel.Denied, ToolRiskTier.HardDenied),
