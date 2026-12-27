@@ -169,6 +169,52 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event Action<MascotMood>? MascotMoodChanged;
     public event Action<bool>? MascotVisibilityRequested;
+    public event Action<MascotShortcutSettings>? MascotShortcutsChanged;
+
+    public MascotShortcutSettings GetMascotShortcuts() => _settings.MascotShortcuts;
+
+    [ObservableProperty] private bool _mascotShowSubtitle = true;
+    [ObservableProperty] private bool _mascotShowQuickAssist = true;
+    [ObservableProperty] private bool _mascotShowTasks = true;
+    [ObservableProperty] private bool _mascotShowRecord = true;
+    [ObservableProperty] private bool _mascotShowMic = true;
+    [ObservableProperty] private bool _mascotShowHide = true;
+
+    partial void OnMascotShowSubtitleChanged(bool value) => SaveAndEmitMascotShortcuts();
+    partial void OnMascotShowQuickAssistChanged(bool value) => SaveAndEmitMascotShortcuts();
+    partial void OnMascotShowTasksChanged(bool value) => SaveAndEmitMascotShortcuts();
+    partial void OnMascotShowRecordChanged(bool value) => SaveAndEmitMascotShortcuts();
+    partial void OnMascotShowMicChanged(bool value) => SaveAndEmitMascotShortcuts();
+    partial void OnMascotShowHideChanged(bool value) => SaveAndEmitMascotShortcuts();
+
+    private void SaveAndEmitMascotShortcuts()
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        _settings.MascotShortcuts.ShowSubtitleButton = MascotShowSubtitle;
+        _settings.MascotShortcuts.ShowQuickAssistButton = MascotShowQuickAssist;
+        _settings.MascotShortcuts.ShowTasksButton = MascotShowTasks;
+        _settings.MascotShortcuts.ShowRecordButton = MascotShowRecord;
+        _settings.MascotShortcuts.ShowMicButton = MascotShowMic;
+        _settings.MascotShortcuts.ShowHideButton = MascotShowHide;
+        _settingsStore.Save(_settings);
+        MascotShortcutsChanged?.Invoke(_settings.MascotShortcuts);
+    }
+
+    [RelayCommand]
+    private void ResetMascotShortcuts()
+    {
+        MascotShowSubtitle = true;
+        MascotShowQuickAssist = true;
+        MascotShowTasks = true;
+        MascotShowRecord = true;
+        MascotShowMic = true;
+        MascotShowHide = true;
+        SecurityNoticeText = "Đã khôi phục mặc định toàn bộ 6 nút tắt quanh Lim Mascot.";
+    }
     public event Action<string, MascotMood, int>? MascotSpeechRequested;
     public event Action? ChatScrollRequested;
 
@@ -917,6 +963,12 @@ public sealed partial class MainViewModel : ObservableObject
         _isLunaMode = _settings.ActiveMode == AiConnectionMode.LunaCopilot;
         _autoComputerUseEnabled = _settings.AutoComputerUseEnabled && !_policyEngine.IsRiskyLockedByEnterprisePolicy();
         _fastDecisionModelIdInput = _settings.FastDecisionModelId;
+        _mascotShowSubtitle = _settings.MascotShortcuts.ShowSubtitleButton;
+        _mascotShowQuickAssist = _settings.MascotShortcuts.ShowQuickAssistButton;
+        _mascotShowTasks = _settings.MascotShortcuts.ShowTasksButton;
+        _mascotShowRecord = _settings.MascotShortcuts.ShowRecordButton;
+        _mascotShowMic = _settings.MascotShortcuts.ShowMicButton;
+        _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch
         {

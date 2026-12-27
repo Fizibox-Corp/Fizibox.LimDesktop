@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Lim.Desktop.App.ViewModels;
+using Lim.Desktop.Core.Config;
 using MediaColor = System.Windows.Media.Color;
 using WpfPoint = System.Windows.Point;
 
@@ -236,6 +237,24 @@ public partial class FloatingMascotWindow : Window
     private void MoodHappy_Click(object sender, RoutedEventArgs e) => SetMood(MascotMood.Happy);
     private void MoodThinking_Click(object sender, RoutedEventArgs e) => SetMood(MascotMood.Thinking);
     private void HideMascot_Click(object sender, RoutedEventArgs e) => _onHideRequested();
+
+    public void ApplyShortcutConfig(MascotShortcutSettings config)
+    {
+        if (config is null)
+        {
+            return;
+        }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            SubtitleBtn.Visibility = config.ShowSubtitleButton ? Visibility.Visible : Visibility.Collapsed;
+            QuickAssistBtn.Visibility = config.ShowQuickAssistButton ? Visibility.Visible : Visibility.Collapsed;
+            TasksBtn.Visibility = config.ShowTasksButton ? Visibility.Visible : Visibility.Collapsed;
+            RecordBtn.Visibility = config.ShowRecordButton ? Visibility.Visible : Visibility.Collapsed;
+            MicButton.Visibility = config.ShowMicButton ? Visibility.Visible : Visibility.Collapsed;
+            HideBtn.Visibility = config.ShowHideButton ? Visibility.Visible : Visibility.Collapsed;
+        });
+    }
 
     public void SetSubtitleActive(bool active)
     {

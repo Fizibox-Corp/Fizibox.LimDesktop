@@ -254,6 +254,8 @@ public partial class App : System.Windows.Application
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);
+        vm.MascotShortcutsChanged += cfg => _mascotWindow?.ApplyShortcutConfig(cfg);
+        _mascotWindow.ApplyShortcutConfig(vm.GetMascotShortcuts());
         vm.MascotVisibilityRequested += visible =>
         {
             if (_mascotWindow is null)

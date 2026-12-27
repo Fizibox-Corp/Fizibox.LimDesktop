@@ -48,6 +48,16 @@ public sealed class ByomProfile
     public bool RequiresApiKey { get; set; }
 }
 
+public sealed class MascotShortcutSettings
+{
+    public bool ShowSubtitleButton { get; set; } = true;
+    public bool ShowQuickAssistButton { get; set; } = true;
+    public bool ShowTasksButton { get; set; } = true;
+    public bool ShowRecordButton { get; set; } = true;
+    public bool ShowMicButton { get; set; } = true;
+    public bool ShowHideButton { get; set; } = true;
+}
+
 public sealed class AppSettings
 {
     public AiConnectionMode ActiveMode { get; set; } = AiConnectionMode.Byom;
@@ -92,6 +102,7 @@ public sealed class AppSettings
     public string TtsVoice { get; set; } = string.Empty;
     public List<string> CalendarIcsUrls { get; set; } = [];
     public int MeetingReminderMinutesBefore { get; set; } = 5;
+    public MascotShortcutSettings MascotShortcuts { get; set; } = new();
 
     public ByomProfile GetActiveByomProfile()
     {
