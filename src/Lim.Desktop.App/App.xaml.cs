@@ -184,10 +184,12 @@ public partial class App : System.Windows.Application
                 if (_subtitleOverlay.IsVisible)
                 {
                     _subtitleOverlay.StopCaptureAndHide();
+                    _mascotWindow?.SetSubtitleActive(false);
                 }
                 else
                 {
                     _subtitleOverlay.Show();
+                    _mascotWindow?.SetSubtitleActive(true);
                 }
             });
 
@@ -237,7 +239,12 @@ public partial class App : System.Windows.Application
             onRecordRegion: RecordRegion,
             onSubtitleOverlay: ToggleSubtitleOverlay,
             onVoiceCommand: () => vm.ListenForCommandNowCommand.Execute(null),
-            onStopSpeech: () => vm.StopStreamingCommand.Execute(null));
+            onStopSpeech: () => vm.StopStreamingCommand.Execute(null),
+            onOpenTasks: () => Dispatcher.Invoke(() =>
+            {
+                vm.NavigateSectionCommand.Execute("tasks");
+                ShowMainWindow();
+            }));
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

@@ -18,9 +18,13 @@ public partial class FloatingMascotWindow : Window
     private readonly Action? _onSubtitleOverlay;
     private readonly Action? _onVoiceCommand;
     private readonly Action? _onStopSpeech;
+    private readonly Action? _onOpenTasks;
     private readonly DispatcherTimer _animTimer;
     private readonly DispatcherTimer _calloutTimer;
     private readonly Random _rng = new();
+
+    private bool _isSubtitleActive;
+    private bool _isMicActive;
 
     private MascotMood _mood = MascotMood.Idle;
     private double _phase;
@@ -41,7 +45,8 @@ public partial class FloatingMascotWindow : Window
         Action? onRecordRegion = null,
         Action? onSubtitleOverlay = null,
         Action? onVoiceCommand = null,
-        Action? onStopSpeech = null)
+        Action? onStopSpeech = null,
+        Action? onOpenTasks = null)
     {
         InitializeComponent();
         _onOpenMain = onOpenMain;
@@ -52,6 +57,7 @@ public partial class FloatingMascotWindow : Window
         _onSubtitleOverlay = onSubtitleOverlay;
         _onVoiceCommand = onVoiceCommand;
         _onStopSpeech = onStopSpeech;
+        _onOpenTasks = onOpenTasks;
 
         Rect workArea = SystemParameters.WorkArea;
         Left = workArea.Right - Width - 24;
@@ -231,33 +237,160 @@ public partial class FloatingMascotWindow : Window
     private void MoodThinking_Click(object sender, RoutedEventArgs e) => SetMood(MascotMood.Thinking);
     private void HideMascot_Click(object sender, RoutedEventArgs e) => _onHideRequested();
 
+    public void SetSubtitleActive(bool active)
+    {
+        _isSubtitleActive = active;
+        Dispatcher.BeginInvoke(() =>
+        {
+            SubtitleBtn.Background = new SolidColorBrush(active
+                ? MediaColor.FromRgb(0x7E, 0x53, 0x94)
+                : MediaColor.FromArgb(0xF5, 0xFF, 0xFF, 0xFF));
+            SubtitleBtnText.Foreground = new SolidColorBrush(active
+                ? MediaColor.FromRgb(0xFF, 0xFF, 0xFF)
+                : MediaColor.FromRgb(0x7E, 0x53, 0x94));
+            SubtitleBtn.Tag = active ? "Phụ đề họp · Đang bật" : "Phụ đề họp (Ctrl+Alt+M)";
+        });
+    }
+
+    public void SetMicActive(bool active)
+    {
+        _isMicActive = active;
+        Dispatcher.BeginInvoke(() =>
+        {
+            MicButton.Background = new SolidColorBrush(active
+                ? MediaColor.FromRgb(0x16, 0xA3, 0x4A)
+                : MediaColor.FromRgb(0x7E, 0x53, 0x94));
+            MicButton.Tag = active ? "Đang nghe lệnh của bạn…" : "Nói chuyện / Ngắt lời Lim";
+        });
+    }
+
+    private void RadialBtn_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Border b)
+        {
+            if (b.RenderTransform is ScaleTransform st)
+            {
+                st.ScaleX = 1.15;
+                st.ScaleY = 1.15;
+            }
+
+            b.BorderThickness = new Thickness(2.0);
+            if (b == HideBtn)
+            {
+                b.Background = new SolidColorBrush(MediaColor.FromRgb(0xFE, 0xE2, 0xE2));
+                b.BorderBrush = new SolidColorBrush(MediaColor.FromRgb(0xDC, 0x26, 0x26));
+            }
+
+            if (b.Tag is string label && !string.IsNullOrWhiteSpace(label))
+            {
+                ActionHintText.Text = label;
+                ActionHintBadge.Visibility = Visibility.Visible;
+            }
+        }
+    }
+
+    private void RadialBtn_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Border b)
+        {
+            if (b.RenderTransform is ScaleTransform st)
+            {
+                st.ScaleX = 1.0;
+                st.ScaleY = 1.0;
+            }
+
+            b.BorderThickness = new Thickness(b == MicButton ? 1.6 : 1.3);
+            if (b == HideBtn)
+            {
+                b.Background = new SolidColorBrush(MediaColor.FromArgb(0xE8, 0xFF, 0xFF, 0xFF));
+                b.BorderBrush = new SolidColorBrush(MediaColor.FromRgb(0x94, 0xA3, 0xB8));
+            }
+            else if (b == SubtitleBtn)
+            {
+                SetSubtitleActive(_isSubtitleActive);
+            }
+            else if (b == MicButton)
+            {
+                SetMicActive(_isMicActive);
+            }
+        }
+
+        ActionHintBadge.Visibility = Visibility.Collapsed;
+    }
+
+    private static void PulseButtonPress(object sender)
+    {
+        if (sender is not System.Windows.Controls.Border b || b.RenderTransform is not ScaleTransform st)
+        {
+            return;
+        }
+
+        st.ScaleX = 0.88;
+        st.ScaleY = 0.88;
+        DispatcherTimer t = new() { Interval = TimeSpan.FromMilliseconds(150) };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            st.ScaleX = b.IsMouseOver ? 1.15 : 1.0;
+            st.ScaleY = b.IsMouseOver ? 1.15 : 1.0;
+        };
+        t.Start();
+    }
+
     private void MicButton_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PulseButtonPress(sender);
+        SetMicActive(true);
         _onVoiceCommand?.Invoke();
+        DispatcherTimer resetTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+        resetTimer.Tick += (_, _) =>
+        {
+            resetTimer.Stop();
+            SetMicActive(false);
+        };
+        resetTimer.Start();
     }
 
     private void QuickAssistBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PulseButtonPress(sender);
         _onQuickAssist?.Invoke();
+    }
+
+    private void TasksBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        PulseButtonPress(sender);
+        _onOpenTasks?.Invoke();
+    }
+
+    private void HideBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        PulseButtonPress(sender);
+        _onHideRequested();
     }
 
     private void CaptureBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PulseButtonPress(sender);
         _onCaptureRegion?.Invoke();
     }
 
     private void RecordBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PulseButtonPress(sender);
         _onRecordRegion?.Invoke();
     }
 
     private void SubtitleBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        PulseButtonPress(sender);
         _onSubtitleOverlay?.Invoke();
     }
 }

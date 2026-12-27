@@ -58,46 +58,104 @@
                  TextTrimming="CharacterEllipsis" />
     </Border>
 
-    <Canvas Grid.Row="1" Width="168" Height="132" HorizontalAlignment="Right">
-      <!-- Radial Quick Action Buttons around Lim (4 balanced buttons on left arc) -->
-      <Canvas x:Name="ActionRing" Width="168" Height="132" Opacity="0.92">
+    <Canvas Grid.Row="1" Width="184" Height="132" HorizontalAlignment="Right">
+      <!-- Live hover pill badge so user immediately sees which radial button is focused/pressed -->
+      <Border x:Name="ActionHintBadge"
+              Canvas.Left="0"
+              Canvas.Top="-24"
+              Visibility="Collapsed"
+              Background="#E61E1B24"
+              CornerRadius="10"
+              Padding="8,3"
+              IsHitTestVisible="False">
+        <TextBlock x:Name="ActionHintText"
+                   FontFamily="{StaticResource BodyFont}"
+                   FontSize="11"
+                   FontWeight="Medium"
+                   Foreground="White" />
+      </Border>
+
+      <!-- Radial Quick Action Buttons around Lim -->
+      <Canvas x:Name="ActionRing" Width="184" Height="132" Opacity="0.96">
         <!-- 1. Live Meeting Subtitles (top-left) -->
-        <Border Canvas.Left="24" Canvas.Top="14" Width="28" Height="28" CornerRadius="14"
-                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.2" Cursor="Hand"
+        <Border x:Name="SubtitleBtn"
+                Canvas.Left="30" Canvas.Top="6" Width="28" Height="28" CornerRadius="14"
+                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Phụ đề họp (Ctrl+Alt+M)"
                 ToolTip="Phụ đề họp song ngữ (Ctrl+Alt+M)"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="SubtitleBtn_MouseLeftButtonDown">
-          <TextBlock Text="CC" FontSize="10" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
+          <TextBlock x:Name="SubtitleBtnText" Text="CC" FontSize="10" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
 
-        <!-- 2. Quick Translate / Summarize + Region Capture inside (mid-left) -->
-        <Border Canvas.Left="8" Canvas.Top="50" Width="28" Height="28" CornerRadius="14"
-                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.2" Cursor="Hand"
+        <!-- 2. Quick Translate / Summarize (upper-mid-left) -->
+        <Border x:Name="QuickAssistBtn"
+                Canvas.Left="10" Canvas.Top="36" Width="28" Height="28" CornerRadius="14"
+                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)"
                 ToolTip="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="QuickAssistBtn_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
           <TextBlock Text="A文" FontSize="9.5" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
 
-        <!-- 3. Region Screen Record (lower-left) -->
-        <Border Canvas.Left="20" Canvas.Top="88" Width="28" Height="28" CornerRadius="14"
-                Background="#F5FFFFFF" BorderBrush="#DC2626" BorderThickness="1.2" Cursor="Hand"
+        <!-- 3. Tasks, Reminders & .ics Calendar (lower-mid-left) -->
+        <Border x:Name="TasksBtn"
+                Canvas.Left="8" Canvas.Top="70" Width="28" Height="28" CornerRadius="14"
+                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Việc cần làm &amp; Lịch (.ics)"
+                ToolTip="Mở Việc cần làm, Nhắc hẹn &amp; Lịch (.ics)"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
+                MouseLeftButtonDown="TasksBtn_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
+          <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
+        <!-- 4. Region Screen Record (bottom-left) -->
+        <Border x:Name="RecordBtn"
+                Canvas.Left="28" Canvas.Top="98" Width="28" Height="28" CornerRadius="14"
+                Background="#F5FFFFFF" BorderBrush="#DC2626" BorderThickness="1.3" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Quay vùng màn hình"
                 ToolTip="Quay vùng màn hình gửi AI phân tích"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="RecordBtn_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
           <Ellipse Width="10" Height="10" Fill="#DC2626" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
 
-        <!-- 4. Direct Push-to-Talk Mic Button (primary accent, bottom-center-left) -->
+        <!-- 5. Direct Push-to-Talk Mic Button (primary accent, bottom-center) -->
         <Border x:Name="MicButton"
-                Canvas.Left="54"
-                Canvas.Top="98"
+                Canvas.Left="62"
+                Canvas.Top="100"
                 Width="32"
                 Height="32"
                 CornerRadius="16"
                 Background="#7E5394"
                 BorderBrush="#FFFFFF"
-                BorderThickness="1.5"
+                BorderThickness="1.6"
                 Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Nói chuyện / Ngắt lời Lim"
                 ToolTip="Bấm để nói lệnh trực tiếp hoặc ngắt lời Lim"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="MicButton_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
           <Canvas Width="16" Height="16">
             <Rectangle Canvas.Left="5.5" Canvas.Top="1.5" Width="5" Height="8.5" RadiusX="2.5" RadiusY="2.5" Fill="White" />
             <Path Data="M 3.2,7.5 A 4.8,4.8 0 0 0 12.8,7.5" Stroke="White" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
@@ -105,10 +163,25 @@
             <Line X1="5.5" Y1="14.8" X2="10.5" Y2="14.8" Stroke="White" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
           </Canvas>
         </Border>
+
+        <!-- 6. Quick Hide / Dismiss Mascot Button (top-right corner of Lim) -->
+        <Border x:Name="HideBtn"
+                Canvas.Left="152" Canvas.Top="8" Width="24" Height="24" CornerRadius="12"
+                Background="#E8FFFFFF" BorderBrush="#94A3B8" BorderThickness="1.1" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Ẩn trợ lý Lim (mở lại ở khay hệ thống)"
+                ToolTip="Ẩn trợ lý nổi Lim (mở lại từ biểu tượng khay hệ thống)"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
+                MouseLeftButtonDown="HideBtn_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
+          <TextBlock Text="✕" FontSize="10" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
       </Canvas>
 
       <!-- Character shifted right so radial buttons sit cleanly on left arc -->
-      <Canvas Canvas.Left="54" Canvas.Top="4" Width="112" Height="120">
+      <Canvas Canvas.Left="62" Canvas.Top="4" Width="112" Height="120">
       <!-- Luna Brand Aura -->
       <Ellipse x:Name="AuraEllipse"
                Canvas.Left="10"
