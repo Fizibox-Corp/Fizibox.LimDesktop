@@ -147,6 +147,13 @@ public sealed class VoiceAndProductivityTests : IDisposable
         Assert.DoesNotContain("1.", clean);
         Assert.Contains("12 giờ", clean);
         Assert.Contains("ví dụ", clean);
+
+        string timeSample = "Tôi sẽ nhắc bạn vào lúc 14:11 (một tiếng nữa) và đặt lịch (.ics) hoặc nhập .ics lúc 09:00.";
+        string cleanTime = TextToSpeechService.StripMarkdownForSpeech(timeSample);
+        Assert.Contains("14 giờ 11", cleanTime);
+        Assert.Contains("09 giờ", cleanTime);
+        Assert.Contains("tệp lịch", cleanTime);
+        Assert.DoesNotContain("ics", cleanTime, StringComparison.OrdinalIgnoreCase);
     }
 
     public void Dispose()

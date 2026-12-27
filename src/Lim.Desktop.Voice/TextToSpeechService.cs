@@ -416,6 +416,14 @@ public sealed partial class TextToSpeechService : IDisposable
             s = Regex.Replace(s, pattern, replacement, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
+        // Convert clock times ("14:11" -> "14 giờ 11", "14:00" -> "14 giờ") BEFORE replacing ':' with ','
+        s = ClockTimeRegex().Replace(s, m =>
+            m.Groups[2].Value == "00" ? $"{m.Groups[1].Value} giờ" : $"{m.Groups[1].Value} giờ {m.Groups[2].Value}");
+
+        // Convert "(.ics)" parentheticals out and standalone ".ics" to natural Vietnamese
+        s = IcsParenRegex().Replace(s, " ");
+        s = IcsExtRegex().Replace(s, " tệp lịch ");
+
         // Expand common Vietnamese shorthand ("12h" -> "12 giờ", "15p" -> "15 phút", "vd" -> "ví dụ")
         s = ViHourShorthandRegex().Replace(s, "$1 giờ");
         s = ViMinuteShorthandRegex().Replace(s, "$1 phút");
@@ -522,6 +530,15 @@ public sealed partial class TextToSpeechService : IDisposable
 
     [GeneratedRegex(@"\s*[—–→|]\s*|\s+/\s+", RegexOptions.CultureInvariant)]
     private static partial Regex PauseSymbolsRegex();
+
+    [GeneratedRegex(@"\b([01]?\d|2[0-3]):([0-5]\d)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex ClockTimeRegex();
+
+    [GeneratedRegex(@"\(\s*\.?ics\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IcsParenRegex();
+
+    [GeneratedRegex(@"(?<!\w)\.ics\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex IcsExtRegex();
 
     [GeneratedRegex(@"\b(\d{1,2})h\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ViHourShorthandRegex();
