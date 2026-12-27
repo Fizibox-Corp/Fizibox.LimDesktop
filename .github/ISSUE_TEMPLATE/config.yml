@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Báo lỗ hổng bảo mật / Report a security vulnerability
+    url: https://github.com/Fizibox-Corp/Fizibox.LimDesktop/security/policy
+    about: Không mở issue công khai cho lỗ hổng bảo mật. Do not open public issues for vulnerabilities.
+  - name: Hướng dẫn sử dụng / User guide
+    url: https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/USER_GUIDE.md
+    about: Xem hướng dẫn trước khi hỏi. Check the user guide first.
