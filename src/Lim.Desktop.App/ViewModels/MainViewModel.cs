@@ -87,9 +87,24 @@ public sealed record AuditRowItem(string TimeText, string Category, string Actio
 
 public sealed record ChatAttachmentItem(string FilePath, string FileName, string SizeText);
 
-public sealed record TodoRowItem(string Id, string Title, string RemindText, bool IsCompleted, bool HasReminder);
+public sealed record TodoRowItem(
+    string Id,
+    string Title,
+    string RemindText,
+    bool IsCompleted,
+    bool HasReminder,
+    bool IsOverdue = false,
+    string StatusTag = "",
+    DateTime? LocalDate = null);
 
-public sealed record CalendarEventRowItem(string Id, string TimeText, string Summary, string Location, string SourceName);
+public sealed record CalendarEventRowItem(
+    string Id,
+    string TimeText,
+    string Summary,
+    string Location,
+    string SourceName,
+    string CountdownText = "",
+    DateTime? LocalDate = null);
 
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -375,6 +390,78 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _productivityStatusText = "Sẵn sàng quản lý việc cần làm, nhắc hẹn & lịch .ics.";
+
+    [ObservableProperty] private string _todayHeaderText = DateTime.Now.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"));
+    [ObservableProperty] private int _pendingTasksCount;
+    [ObservableProperty] private int _overdueTasksCount;
+    [ObservableProperty] private int _completedTasksCount;
+    [ObservableProperty] private int _todayEventsCount;
+    [ObservableProperty] private string _activeTaskFilter = "all"; // all | today | overdue | done
+    [ObservableProperty] private DateTime? _selectedCalendarDate;
+
+    private readonly List<TodoRowItem> _allTodoRows = [];
+    private readonly List<CalendarEventRowItem> _allCalendarRows = [];
+
+    partial void OnSelectedCalendarDateChanged(DateTime? value) => ApplyProductivityFilters();
+
+    [RelayCommand]
+    private void SetTaskFilter(string filter)
+    {
+        ActiveTaskFilter = filter;
+        if (filter == "all")
+        {
+            SelectedCalendarDate = null;
+        }
+        ApplyProductivityFilters();
+    }
+
+    [RelayCommand]
+    private void SetQuickRemindPreset(string preset)
+    {
+        NewTodoRemindInput = preset switch
+        {
+            "15m" => "+15p",
+            "1h" => "+60p",
+            "17h" => "17:00",
+            "tomorrow9" => DateTime.Today.AddDays(1).AddHours(9).ToString("dd/MM HH:mm"),
+            _ => preset
+        };
+    }
+
+    private void ApplyProductivityFilters()
+    {
+        DateTime? filterDate = SelectedCalendarDate?.Date;
+        DateTime today = DateTime.Today;
+
+        TodoItems.Clear();
+        foreach (TodoRowItem row in _allTodoRows)
+        {
+            bool matchFilter = ActiveTaskFilter switch
+            {
+                "today" => !row.IsCompleted && (row.LocalDate == today || !row.HasReminder),
+                "overdue" => row.IsOverdue && !row.IsCompleted,
+                "done" => row.IsCompleted,
+                _ => true
+            };
+            if (filterDate.HasValue)
+            {
+                matchFilter = matchFilter && (row.LocalDate == filterDate.Value);
+            }
+            if (matchFilter)
+            {
+                TodoItems.Add(row);
+            }
+        }
+
+        CalendarEvents.Clear();
+        foreach (CalendarEventRowItem ev in _allCalendarRows)
+        {
+            if (!filterDate.HasValue || ev.LocalDate == filterDate.Value)
+            {
+                CalendarEvents.Add(ev);
+            }
+        }
+    }
 
     // Media Downloader (Yoinks-style) state
     public IReadOnlyList<string> MediaFormatOptions { get; } =
@@ -2040,29 +2127,89 @@ public sealed partial class MainViewModel : ObservableObject
 
         await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            TodoItems.Clear();
+            DateTimeOffset now = DateTimeOffset.Now;
+            TodayHeaderText = now.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"));
+
+            _allTodoRows.Clear();
+            int pending = 0, overdue = 0, completed = 0;
             foreach (TodoTaskItem t in tasks)
             {
-                string rem = t.RemindAtUtc.HasValue
-                    ? $"Nhắc: {t.RemindAtUtc.Value.ToLocalTime():dd/MM HH:mm}"
-                    : "Không hẹn giờ";
-                TodoItems.Add(new TodoRowItem(t.Id, t.Title, rem, t.IsCompleted, t.RemindAtUtc.HasValue));
+                DateTimeOffset? localRemind = t.RemindAtUtc?.ToLocalTime();
+                bool isOverdue = !t.IsCompleted && localRemind.HasValue && localRemind.Value < now;
+                if (t.IsCompleted) completed++;
+                else
+                {
+                    pending++;
+                    if (isOverdue) overdue++;
+                }
+
+                string rem;
+                string statusTag;
+                if (t.IsCompleted)
+                {
+                    rem = localRemind.HasValue ? $"Đã hẹn: {localRemind.Value:dd/MM HH:mm}" : "Đã hoàn thành";
+                    statusTag = "Đã xong";
+                }
+                else if (localRemind.HasValue)
+                {
+                    TimeSpan diff = localRemind.Value - now;
+                    rem = $"Nhắc: {localRemind.Value:dd/MM HH:mm}";
+                    statusTag = isOverdue
+                        ? "Quá hạn"
+                        : diff.TotalMinutes < 60
+                            ? $"Còn {Math.Max(1, (int)Math.Round(diff.TotalMinutes))} phút"
+                            : diff.TotalHours < 24
+                                ? $"Còn {(int)Math.Round(diff.TotalHours)} giờ"
+                                : $"Còn {(int)Math.Ceiling(diff.TotalDays)} ngày";
+                }
+                else
+                {
+                    rem = "Không hẹn giờ";
+                    statusTag = "Đang chờ";
+                }
+
+                _allTodoRows.Add(new TodoRowItem(t.Id, t.Title, rem, t.IsCompleted, localRemind.HasValue, isOverdue, statusTag, localRemind?.Date));
             }
 
-            CalendarEvents.Clear();
+            PendingTasksCount = pending;
+            OverdueTasksCount = overdue;
+            CompletedTasksCount = completed;
+
+            _allCalendarRows.Clear();
+            int todayCount = 0;
             foreach (CalendarEventItem ev in events)
             {
+                DateTimeOffset sLocal = ev.StartUtc.ToLocalTime();
+                DateTimeOffset eLocal = ev.EndUtc.ToLocalTime();
+                if (sLocal.Date == DateTime.Today) todayCount++;
+
                 string timeText = ev.IsAllDay
-                    ? $"{ev.StartUtc.ToLocalTime():dd/MM} · Cả ngày"
-                    : $"{ev.StartUtc.ToLocalTime():dd/MM HH:mm} – {ev.EndUtc.ToLocalTime():HH:mm}";
-                CalendarEvents.Add(new CalendarEventRowItem(ev.Id, timeText, ev.Summary, ev.Location, ev.SourceName));
+                    ? $"{sLocal:dd/MM} · Cả ngày"
+                    : $"{sLocal:dd/MM · HH:mm} – {eLocal:HH:mm}";
+
+                string countdown = ev.IsAllDay
+                    ? "Cả ngày"
+                    : (now >= sLocal && now <= eLocal)
+                        ? "Đang diễn ra"
+                        : (sLocal > now)
+                            ? ((sLocal - now).TotalMinutes < 60
+                                ? $"Còn {Math.Max(1, (int)Math.Round((sLocal - now).TotalMinutes))} phút"
+                                : (sLocal - now).TotalHours < 24
+                                    ? $"Còn {(int)Math.Round((sLocal - now).TotalHours)} giờ"
+                                    : $"{sLocal:dd/MM}")
+                            : "Đã qua";
+
+                _allCalendarRows.Add(new CalendarEventRowItem(ev.Id, timeText, ev.Summary, ev.Location, ev.SourceName, countdown, sLocal.Date));
             }
+            TodayEventsCount = todayCount;
 
             CalendarIcsUrls.Clear();
             foreach (string u in _settings.CalendarIcsUrls)
             {
                 CalendarIcsUrls.Add(u);
             }
+
+            ApplyProductivityFilters();
         });
     }
 

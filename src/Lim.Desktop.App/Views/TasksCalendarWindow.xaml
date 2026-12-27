@@ -2,12 +2,12 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Việc cần làm &amp; Lịch họp — Fizibox Lim"
+                 Title="Việc cần làm &amp; Lịch trình — Fizibox Lim"
                  Icon="pack://application:,,,/Assets/lim-app.ico"
-                 Width="880"
-                 Height="580"
-                 MinWidth="720"
-                 MinHeight="460"
+                 Width="1080"
+                 Height="680"
+                 MinWidth="900"
+                 MinHeight="560"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
@@ -17,100 +17,193 @@
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)" ShowMaximize="True" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="Việc cần làm, Nhắc hẹn &amp; Lịch trình (.ics)" ShowMaximize="True" ShowMinimize="True" />
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="{StaticResource Canvas}">
-      <StackPanel Margin="20">
-        <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,14">
-          <TextBlock Text="{Binding ProductivityStatusText}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
-        </Border>
-
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="14" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-
-          <!-- Left: To-Do & Reminders -->
-          <Border Grid.Column="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
-            <StackPanel>
-              <TextBlock Text="Việc cần làm &amp; Nhắc hẹn" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-              <ui:TextBox Text="{Binding NewTodoTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nhập việc cần làm…" Margin="0,0,0,8" />
-              <Grid Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ui:TextBox Grid.Column="0" Text="{Binding NewTodoRemindInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Giờ nhắc (15:30, +15p, 27/12 14:00)" Margin="0,0,8,0" />
-                <ui:Button Grid.Column="1" Appearance="Primary" Content="Thêm" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddTodoCommand}" Height="32" />
-              </Grid>
-
-              <ItemsControl ItemsSource="{Binding TodoItems}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
-                      <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                          <ui:Button Appearance="Transparent" Content="+10p" Command="{Binding DataContext.SnoozeTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Height="26" Padding="6,0" FontSize="11" />
-                          <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete16}" Command="{Binding DataContext.DeleteTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Width="26" Height="26" Padding="0" />
-                        </StackPanel>
-                        <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}" Command="{Binding DataContext.ToggleTodoCompletedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <StackPanel VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
-                          <TextBlock Text="{Binding RemindText}" FontSize="11" Foreground="{StaticResource Muted}" />
-                        </StackPanel>
-                      </DockPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+    <!-- Top Summary KPI Strip -->
+    <Border Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Đang chờ: " FontSize="12" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{Binding PendingTasksCount}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Accent}" />
             </StackPanel>
           </Border>
-
-          <!-- Right: ICS Calendar -->
-          <Border Grid.Column="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
-            <StackPanel>
-              <DockPanel Margin="0,0,0,10">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <ui:Button Appearance="Secondary" Content="Nhập .ics" Command="{Binding ImportIcsFileCommand}" Height="28" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
-                  <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCalendarsCommand}" Width="28" Height="28" Padding="0" ToolTip="Làm mới lịch" />
-                </StackPanel>
-                <TextBlock Text="Lịch hôm nay &amp; 7 ngày tới" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
-              </DockPanel>
-
-              <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ui:TextBox Grid.Column="0" Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Dán link .ics (https://...)" Margin="0,0,8,0" />
-                <ui:Button Grid.Column="1" Appearance="Primary" Content="Đồng bộ" Command="{Binding AddCalendarIcsUrlCommand}" Height="32" />
-              </Grid>
-
-              <ItemsControl ItemsSource="{Binding CalendarEvents}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
-                      <DockPanel>
-                        <ui:Button DockPanel.Dock="Right" Appearance="Secondary" Content="Phụ đề họp" Command="{Binding DataContext.ToggleSubtitleOverlayCommand, RelativeSource={RelativeSource AncestorType=Window}}" Height="26" Padding="8,0" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" />
-                        <StackPanel VerticalAlignment="Center">
-                          <TextBlock Text="{Binding TimeText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
-                          <TextBlock Text="{Binding Summary}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
-                          <TextBlock Text="{Binding Location}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
-                        </StackPanel>
-                      </DockPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+          <Border Background="#FEF2F2" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Quá hạn: " FontSize="12" Foreground="#B91C1C" />
+              <TextBlock Text="{Binding OverdueTasksCount}" FontSize="13" FontWeight="Bold" Foreground="#DC2626" />
             </StackPanel>
           </Border>
-        </Grid>
-      </StackPanel>
-    </ScrollViewer>
+          <Border Background="#F0FDF4" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Đã xong: " FontSize="12" Foreground="#15803D" />
+              <TextBlock Text="{Binding CompletedTasksCount}" FontSize="13" FontWeight="Bold" Foreground="#16A34A" />
+            </StackPanel>
+          </Border>
+          <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,6">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Họp hôm nay: " FontSize="12" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{Binding TodayEventsCount}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Ink}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding TodayHeaderText}" FontFamily="{StaticResource HeadingFont}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+          <TextBlock Text="{Binding ProductivityStatusText}" FontSize="12" Foreground="{StaticResource Muted}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Main 3-Column Workspace (fills full height) -->
+    <Grid Grid.Row="2" Background="{StaticResource Canvas}" Margin="16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="268" />
+        <ColumnDefinition Width="14" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="14" />
+        <ColumnDefinition Width="330" />
+      </Grid.ColumnDefinitions>
+
+      <!-- COLUMN 1: Interactive Month Calendar + Filters + ICS Sources -->
+      <Border Grid.Column="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="14">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <TextBlock Text="Lịch tháng" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
+            <Calendar SelectedDate="{Binding SelectedCalendarDate, Mode=TwoWay}"
+                      HorizontalAlignment="Center"
+                      Margin="0,0,0,10" />
+
+            <TextBlock Text="Lọc nhanh công việc" Style="{StaticResource FieldLabel}" Margin="0,2,0,6" />
+            <UniformGrid Columns="2" Margin="0,0,0,14">
+              <ui:Button Content="Tất cả" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="all" Height="30" Margin="0,0,4,4" FontSize="12" />
+              <ui:Button Content="Hôm nay" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="today" Height="30" Margin="4,0,0,4" FontSize="12" />
+              <ui:Button Content="Quá hạn" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="overdue" Height="30" Margin="0,4,4,0" FontSize="12" />
+              <ui:Button Content="Đã xong" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="done" Height="30" Margin="4,4,0,0" FontSize="12" />
+            </UniformGrid>
+
+            <Separator Background="{StaticResource Line}" Margin="0,0,0,12" />
+            <DockPanel Margin="0,0,0,6">
+              <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCalendarsCommand}" Width="26" Height="26" Padding="0" ToolTip="Làm mới lịch .ics" />
+              <TextBlock Text="Nguồn lịch (.ics)" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ui:TextBox Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Dán link .ics (https://...)" Margin="0,0,0,6" />
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+              <ui:Button Content="Đồng bộ URL" Appearance="Primary" Command="{Binding AddCalendarIcsUrlCommand}" Height="30" Margin="0,0,4,0" FontSize="12" />
+              <ui:Button Content="Nhập tệp .ics" Appearance="Secondary" Command="{Binding ImportIcsFileCommand}" Height="30" Margin="4,0,0,0" FontSize="12" />
+            </UniformGrid>
+
+            <ItemsControl ItemsSource="{Binding CalendarIcsUrls}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{StaticResource Surface2}" CornerRadius="6" Padding="8,4" Margin="0,0,0,4">
+                    <DockPanel>
+                      <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon Dismiss16}" Width="20" Height="20" Padding="0"
+                                 Command="{Binding DataContext.RemoveCalendarIcsUrlCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                      <TextBlock Text="{Binding}" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- COLUMN 2: To-Do & Reminders with Quick Time Chips -->
+      <Border Grid.Column="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Việc cần làm &amp; Nhắc hẹn" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+            <ui:TextBox Text="{Binding NewTodoTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nhập nội dung công việc mới…" Margin="0,0,0,8" />
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:TextBox Grid.Column="0" Text="{Binding NewTodoRemindInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Giờ nhắc (15:30, +15p, 27/12 14:00)" Margin="0,0,8,0" />
+              <ui:Button Grid.Column="1" Appearance="Primary" Content="Thêm việc" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddTodoCommand}" Height="34" Padding="14,0" />
+            </Grid>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Hẹn nhanh:" FontSize="11.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <ui:Button Content="+15 phút" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="15m" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="+1 giờ" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="1h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="17:00 hôm nay" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="17h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="9:00 ngày mai" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="tomorrow9" Height="24" Padding="8,0" FontSize="11" />
+            </StackPanel>
+          </StackPanel>
+
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding TodoItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border CornerRadius="10" Padding="8,2" Margin="6,0,6,0" Background="{StaticResource AccentSoft}">
+                          <TextBlock Text="{Binding StatusTag}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                        </Border>
+                        <ui:Button Appearance="Secondary" Content="+10p" ToolTip="Hoãn nhắc thêm 10 phút"
+                                   Command="{Binding DataContext.SnoozeTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                   Height="26" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+                        <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete16}" ToolTip="Xoá việc"
+                                   Command="{Binding DataContext.DeleteTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                   Width="26" Height="26" Padding="0" />
+                      </StackPanel>
+                      <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                                Command="{Binding DataContext.ToggleTodoCompletedCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding RemindText}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- COLUMN 3: Timeline Schedule / Upcoming Meetings -->
+      <Border Grid.Column="4" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Lịch trình &amp; Cuộc họp sắp tới" Style="{StaticResource CardTitle}" />
+            <TextBlock Text="Tự động nhắc trước 5 phút qua Lim Mascot." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+          </StackPanel>
+
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding CalendarEvents}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Accent}" BorderThickness="3,1,1,1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,4">
+                        <Border DockPanel.Dock="Right" Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="7,2">
+                          <TextBlock Text="{Binding CountdownText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                        </Border>
+                        <TextBlock Text="{Binding TimeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" VerticalAlignment="Center" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Summary}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Location}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                      <ui:Button Appearance="Secondary" Content="Bật phụ đề họp" Icon="{ui:SymbolIcon Subtitles24}"
+                                 Command="{Binding DataContext.ToggleSubtitleOverlayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                 Height="28" Padding="10,0" FontSize="11.5" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
   </Grid>
 </ui:FluentWindow>
