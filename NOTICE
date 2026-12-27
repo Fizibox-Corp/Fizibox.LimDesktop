@@ -1,0 +1,16 @@
+Fizibox Lim Desktop
+Copyright (c) Fizibox Corp (https://fizibox.com)
+
+This Source Code Form is subject to the terms of the Mozilla Public License,
+v. 2.0 (see ./LICENSE). You must retain this attribution notice in source and
+redistributed forms as required by MPL-2.0 Section 3.3.
+
+Origin attribution / Ghi công nguồn gốc:
+- Vietnamese: Sản phẩm này dựa trên mã nguồn Fizibox Lim Desktop của Fizibox Corp (https://fizibox.com).
+- English: This software is based on Fizibox Lim Desktop by Fizibox Corp (https://fizibox.com).
+
+Trademarks note / Lưu ý nhãn hiệu:
+- Retaining this origin NOTICE is required by MPL-2.0 and does NOT conflict with ./TRADEMARKS.md.
+- If you distribute a modified fork, you MUST remove "Fizibox" and Fizibox-prefixed marks from your
+  product name, logo, installer, and technical identifiers per ./TRADEMARKS.md, while keeping this
+  factual origin attribution NOTICE intact.
