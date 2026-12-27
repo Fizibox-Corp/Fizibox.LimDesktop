@@ -30,37 +30,41 @@ Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc 
 ## Tính năng chính
 
 ### 1. Kết nối AI linh hoạt (2 chế độ bình đẳng qua `IAiProvider`)
-- **Fizibox Luna Copilot**: kết nối trực tiếp hệ thống Luna qua `/api/mobile/v1` (ghép nối bằng mã hoặc Email OTP, chat streaming SSE, đính kèm tệp/ảnh, đồng bộ hội thoại và thông báo).
+- **Fizibox Luna Copilot**: kết nối trực tiếp hệ thống Luna qua `/api/mobile/v1` (ghép nối bằng mã hoặc Email OTP, bảo vệ phiên bằng **DPoP RFC 9449**, chat streaming SSE, đính kèm tệp/ảnh, đồng bộ hội thoại và thông báo).
 - **Tự kết nối model AI (BYOM)**: kết nối trực tiếp tới các nhà cung cấp phổ biến — **OpenAI-compatible**, **Anthropic**, **Google Gemini**, **Azure OpenAI**, hoặc chạy hoàn toàn cục bộ với **Ollama / LM Studio**.
-- Hỗ trợ **Vision Multimodal** (gửi ảnh đính kèm hoặc ảnh chụp màn hình trực tiếp cho VLM), hiển thị khối suy luận (`reasoning_content` / thinking), tìm kiếm & xoá phiên chat, và mã hoá toàn bộ API key/token bằng **Windows DPAPI** (`CurrentUser`).
+- Hỗ trợ **Vision Multimodal** (gửi ảnh đính kèm hoặc ảnh chụp màn hình trực tiếp cho VLM), hiển thị phản hồi **RichText Markdown** (đậm/nghiêng, tiêu đề, danh sách, code block, link có ToolTip hiển thị URL đích), hiển thị khối suy luận (`reasoning_content` / thinking), tìm kiếm & xoá phiên chat, và mã hoá toàn bộ API key/token gắn theo origin bằng **Windows DPAPI** (`CurrentUser`).
 
 ### 2. Linh vật nổi Lim & Trải nghiệm năng suất cao
 - Khởi động gọn nhẹ — mặc định chỉ hiện **Lim** trên desktop mà không bật cửa sổ chính che khuất công việc.
-- **Vòng nút thao tác nhanh quanh Lim**: mở nhanh **Phụ đề họp (`CC`)**, **Hỗ trợ nhanh (`A文`)**, **Quay vùng màn hình**, và nút **Nói chuyện trực tiếp (Push-to-Talk)** có hỗ trợ ngắt lời tức thì (**Barge-In**).
-- **Double `Ctrl+C` (Sao chép 2 lần)**: tự động bật bảng Hỗ trợ nhanh để dịch/tóm tắt/viết lại đoạn văn bản đang chọn, kèm nút **Dán thay thế** quay thẳng lại cửa sổ đang làm việc.
+- **Vòng 6 nút thao tác nhanh quanh Lim**: **Phụ đề họp (`CC`)**, **Hỗ trợ nhanh (`A文`)**, **Việc & Lịch (`✓`)**, **Quay vùng màn hình**, **Micro nói trực tiếp (Push-to-Talk & Barge-In)** và nút **Ẩn Lim (`✕`)** — kèm hiệu ứng Hover (hiện nhãn chức năng ngay phía trên), Pressed và trạng thái Active rõ ràng.
+- **Double `Ctrl+C` (Sao chép 2 lần)**: tự động mở bảng Hỗ trợ nhanh với văn bản điền sẵn (tự bỏ qua nội dung có cờ loại trừ của trình quản lý mật khẩu, không tự gửi lên AI khi chưa chọn tác vụ), hỗ trợ **RichText Markdown** và nút **Dán thay thế** quay thẳng lại cửa sổ đang làm việc.
 - **Chụp & Quay vùng màn hình**: chọn vùng tự do để gửi thẳng vào AI phân tích hoặc lưu tệp cục bộ trong sandbox.
 
-### 3. Giọng nói tiếng Việt Offline & Đọc phản hồi mượt mà
-- **Nhận diện giọng nói (STT) offline**: sử dụng `sherpa-onnx` (**VietASR Zipformer 68M int8**) kết hợp **Silero VAD** (có bộ đệm Pre-Roll 400ms chống mất chữ đầu câu) và phát hiện từ đánh thức (*"Lim ơi"* / *"Hey Lim"*).
-- **Nhận diện giọng chủ nhân (Voiceprint)**: trích xuất vector đặc trưng 192 chiều bằng **3D-Speaker CampPlus** và lưu mã hoá DPAPI cục bộ.
-- **Giọng đọc (TTS) 2 tầng chống giật**:
-  - Đọc phản hồi theo từng câu khi AI đang stream, tự động loại bỏ ký tự Markdown, emoji, URL và đường dẫn Windows trước khi đọc.
-  - Hỗ trợ **Supertonic 3 ONNX (44.1 kHz)** offline song ngữ Việt–Anh và tuỳ chọn endpoint TTS tương thích OpenAI (`/v1/audio/speech`), tự động dự phòng sang offline khi mất mạng.
+### 3. Giọng nói tiếng Việt Offline & Đọc phản hồi tự nhiên
+- **Nhận diện giọng nói (STT) offline**: sử dụng `sherpa-onnx` (**VietASR Zipformer 68M int8**) kết hợp **Silero VAD** (có bộ đệm Pre-Roll 400ms chống mất chữ đầu câu) và phát hiện từ đánh thức khớp ranh giới từ (*"Lim ơi"* / *"Hey Lim"*).
+- **Nhận diện giọng chủ nhân (Voiceprint)**: trích xuất vector đặc trưng 192 chiều bằng **3D-Speaker CampPlus**, lưu mã hoá DPAPI cục bộ và từ chối an toàn (fail-closed) khi bật chế độ chỉ nghe giọng chủ.
+- **Giọng đọc (TTS) 2 tầng mượt mà**:
+  - Gom nhịp câu liền mạch khi AI đang stream, tự loại bỏ Markdown, emoji, chữ CJK thừa, URL và đường dẫn Windows; tự đọc tự nhiên giờ `HH:mm`, `.ics` và viết tắt tiếng Việt.
+  - Hỗ trợ **Supertonic 3 ONNX (44.1 kHz)** offline song ngữ Việt–Anh và tuỳ chọn endpoint TTS tương thích OpenAI (`/v1/audio/speech`) với khoá API TTS riêng gắn theo origin, tự động dự phòng sang offline khi mất mạng.
 
 ### 4. Phụ đề họp trực tiếp 2 kênh
 - Ghi nhận đồng thời **âm thanh hệ thống (`WASAPI Loopback` → *Đối phương*)** và **micro (`WaveIn` → *Bạn*)** có cổng lọc tiếng vọng (**Acoustic Echo Gate**).
-- Hiển thị trên **Overlay phụ đề nổi trong suốt** (`WS_EX_NOACTIVATE`) — luôn nổi trên Zoom, Microsoft Teams, Google Meet mà không cướp focus cửa sổ đang họp.
+- Hiển thị trên **Overlay phụ đề nổi trong suốt** (`WS_EX_NOACTIVATE`) — luôn nổi trên Zoom, Microsoft Teams, Google Meet mà không cướp focus cửa sổ đang họp; tự động dừng thu âm ngay khi ẩn hoặc đóng.
 
-### 5. Công cụ cục bộ & Tự động hoá màn hình (Computer Use)
+### 5. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
+- **To-Do & Nhắc hẹn cục bộ** (`productivity.db`): thêm nhanh bằng tay hoặc nói/chat với Lim (*"Lim ơi nhắc anh 3 giờ chiều gửi báo cáo"*), hỗ trợ hoãn `+10p`, và tự động nhắc qua bong bóng **Lim Mascot** + âm thanh/giọng nói.
+- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán link `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc nhập tệp `.ics` (hỗ trợ múi giờ `TZID`, sự kiện cả ngày, lịch lặp `RRULE`), tự nhắc trước giờ họp **5 phút** kèm nút mở nhanh **Phụ đề họp**.
+
+### 6. Công cụ cục bộ & Tự động hoá màn hình (Computer Use)
 - **Tự động hoá màn hình kiểu `openSkydive`**: nhóm công cụ `computer.*` (`computer.observe`, `computer.focus_window`, `computer.click`, `computer.type`, `computer.hotkey`, `computer.scroll`) sử dụng Windows **UI Automation** kết hợp Set-of-Marks và `SendInput` Unicode, chạy trong vòng lặp agentic đa bước.
 - **Bảo mật theo nguyên tắc Permission & Sandbox First**:
-  - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello**), `Denied`.
-  - **Path Sandbox** chặn truy cập thư mục hệ thống và kho chứng thực nhạy cảm.
-  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái khi đang chạy, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#9-quyền-công-cụ-cục-bộ--an-toàn).
+  - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello** từng lần), `Denied`. Các thao tác bấm chuột/gõ phím/phím tắt và mở URL đều yêu cầu hộp xác nhận hiển thị đầy đủ nội dung (có thanh cuộn).
+  - **Path Sandbox** chặn truy cập ổ gốc, thư mục hệ thống, tên ngắn 8.3, ADS, UNC và kho chứng thực nhạy cảm; xác minh đường dẫn thực trên file handle (`GetFinalPathNameByHandleW`).
+  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái và nút **Dừng ngay**, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#10-quyền-công-cụ-cục-bộ--an-toàn).
 
-### 6. Cập nhật an toàn & Đơn thể (Single Instance)
+### 7. Cập nhật an toàn & Đơn thể (Single Instance)
 - **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
-- **Delta Auto-Updater**: kiểm tra mã băm SHA-256, chặn junction/symlink (`ReparsePoint`) và kiểm tra quyền thư mục ACL trước khi áp dụng bản cập nhật.
+- **Delta Auto-Updater**: bắt buộc HTTPS, xác thực chữ ký số catalog **ECDSA P-256** với khoá công khai ghim sẵn, chống hạ cấp theo SemVer, kiểm tra mã băm SHA-256 và giải nén trên cùng handle khoá, chống junction/symlink (`ReparsePoint`) và kiểm tra ACL.
 
 ---
 
@@ -105,12 +109,12 @@ dotnet run --project src/Lim.Desktop.App
 ```text
 Lim.Desktop/
 ├── src/
-│   ├── Lim.Desktop.Core/        # Mô hình AI/Config, mã hoá DPAPI, lưu trữ SQLite & Audit JSONL
-│   ├── Lim.Desktop.Providers/   # IAiProvider cho Fizibox Luna (/api/mobile/v1) & BYOM (OpenAI/Anthropic/Gemini/Ollama)
-│   ├── Lim.Desktop.Tools/       # Danh mục 27 công cụ cục bộ, Path Sandbox, Windows Hello, GPO & Computer Use
+│   ├── Lim.Desktop.Core/        # Mô hình AI/Config, mã hoá DPAPI, SQLite (hội thoại, việc/lịch .ics) & Audit JSONL
+│   ├── Lim.Desktop.Providers/   # IAiProvider cho Fizibox Luna (/api/mobile/v1 + DPoP) & BYOM (OpenAI/Anthropic/Gemini/Ollama)
+│   ├── Lim.Desktop.Tools/       # Danh mục 31 công cụ cục bộ, Path Sandbox, Windows Hello, GPO & Computer Use
 │   ├── Lim.Desktop.Voice/       # sherpa-onnx (VietASR, Silero VAD, 3D-Speaker, Supertonic 3), TTS & phụ đề 2 kênh
-│   ├── Lim.Desktop.Updater/     # Delta update planner, SHA-256 & SafeDirectoryGuard (chống ReparsePoint/ACL)
-│   └── Lim.Desktop.App/         # Ứng dụng WPF + WPF-UI, MainWindow, FloatingMascotWindow, QuickAssist & Overlay
+│   ├── Lim.Desktop.Updater/     # Delta update planner, ECDSA P-256 signature, SHA-256 & SafeDirectoryGuard
+│   └── Lim.Desktop.App/         # Ứng dụng WPF + WPF-UI, MainWindow, FloatingMascotWindow, QuickAssist, RichText & Overlay
 ├── tests/
 │   ├── Lim.Desktop.Core.Tests/
 │   ├── Lim.Desktop.Providers.Tests/
@@ -119,11 +123,12 @@ Lim.Desktop/
 ```
 
 ### Dữ liệu cục bộ trên máy người dùng
-Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá và model giọng nói offline được lưu cục bộ tại `%LocalAppData%\LimDesktop\`:
+Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.ics`, khoá mã hoá và model giọng nói offline được lưu cục bộ tại `%LocalAppData%\LimDesktop\`:
 - `settings.json` — cấu hình ứng dụng (không chứa API key dạng văn bản thuần)
-- `secrets.dpapi` — khoá API, token và voiceprint đã mã hoá bằng Windows DPAPI
+- `secrets.dpapi` — khoá API, token, DPoP key và voiceprint đã mã hoá bằng Windows DPAPI
 - `conversations.db` — cơ sở dữ liệu SQLite lưu hội thoại
-- `audit\*.jsonl` — nhật ký thực thi công cụ cục bộ
+- `productivity.db` — cơ sở dữ liệu SQLite lưu việc cần làm, nhắc hẹn và sự kiện lịch `.ics`
+- `logs\*.jsonl` — nhật ký thực thi công cụ cục bộ
 - `models\sherpa-voice\` — các model giọng nói offline tải về theo nhu cầu
 
 ---

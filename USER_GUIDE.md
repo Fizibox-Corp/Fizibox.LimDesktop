@@ -33,18 +33,21 @@ Vào mục **Kết nối AI** ở cột điều hướng bên trái và chọn m
 
 ## 3. Linh vật nổi Lim & Vòng nút nhanh
 
-Di chuột qua **Lim** để hiện vòng 4 nút thao tác nhanh:
-- **CC** — Mở/đóng **Overlay phụ đề họp** song ngữ.
+Quanh **Lim** có sẵn **6 nút thao tác nhanh** với phản hồi rõ ràng: khi di chuột qua, nút phóng nhẹ và hiện **nhãn tên chức năng** ngay phía trên; khi nhấn, nút nhún xác nhận; khi tính năng đang bật, nút đổi màu nổi bật:
+- **CC** — Mở/đóng **Overlay phụ đề họp** song ngữ (sáng nền tím khi đang mở).
 - **A文** — Mở bảng **Hỗ trợ nhanh** (dịch, tóm tắt, viết lại).
-- **Quay vùng** — Chọn vùng màn hình cần quay lại để gửi cho Lim phân tích.
-- **Micro (Nói trực tiếp)** — Nhấn để nói chuyện ngay với Lim; nếu Lim đang đọc phản hồi, nhấn nút này sẽ ngắt lời ngay để nghe bạn (**Barge-In**).
+- **✓** — Mở nhanh mục **Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)**.
+- **● (Đỏ)** — **Quay vùng màn hình** để gửi cho Lim phân tích.
+- **Micro** — Nhấn để nói chuyện ngay với Lim (đổi xanh lá khi đang nghe); nếu Lim đang đọc phản hồi, nhấn nút này sẽ ngắt lời ngay để nghe bạn (**Barge-In**).
+- **✕ (Góc trên-phải)** — Ẩn nhanh linh vật Lim (có thể mở lại bất cứ lúc nào từ biểu tượng dưới **System Tray**).
 
-Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình, hoặc ẩn/hiện Lim từ cửa sổ chính hay menu chuột phải ở **System Tray**.
+Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình, hoặc bấm trực tiếp vào Lim để mở cửa sổ chính.
 
 ---
 
 ## 4. Trò chuyện, Đính kèm tệp/ảnh & Quản lý phiên chat
 
+- Câu trả lời của Lim được định dạng **RichText Markdown** (in đậm, in nghiêng, tiêu đề, danh sách thụt lề, khung mã nguồn, liên kết `http(s)` có ToolTip hiển thị URL đích thật trước khi bấm) và hỗ trợ bôi đen sao chép.
 - Nhấn nút **đính kèm** ở ô soạn tin để gửi tệp văn bản/mã nguồn hoặc hình ảnh (hỗ trợ các model Vision).
 - Sử dụng ô **Tìm kiếm** ở cột lịch sử để lọc nhanh hội thoại cũ (hỗ trợ gõ không dấu tiếng Việt).
 - Nhấn biểu tượng **Thùng rác** trên từng phiên chat (hoặc nút xoá trên thanh tiêu đề) để xoá phiên không còn cần thiết.
@@ -55,9 +58,9 @@ Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình
 ## 5. Giọng nói tiếng Việt offline & Đọc phản hồi
 
 1. Vào mục **Giọng nói** ở cột bên trái và nhấn **Tải mô hình giọng nói** để cài đặt bộ nhận diện & giọng đọc tiếng Việt chạy trực tiếp trên máy (không cần mạng).
-2. **Gọi Lim bằng giọng nói**: nói **"Lim ơi"** (có thể tuỳ chỉnh cụm từ đánh thức) rồi nói tiếp yêu cầu của bạn.
-3. **Bảo vệ bằng giọng chủ (Voiceprint)**: nếu muốn chỉ giọng nói của bạn mới kích hoạt được Lim, bật **Chỉ nghe giọng chủ** và làm theo hướng dẫn ghi mẫu giọng ngắn. Mẫu giọng được mã hoá cục bộ bằng Windows DPAPI.
-4. **Đọc phản hồi**: khi bạn hỏi bằng giọng nói, Lim sẽ tự động đọc câu trả lời theo từng câu (tự bỏ qua ký tự định dạng Markdown, biểu tượng cảm xúc và đường dẫn).
+2. **Gọi Lim bằng giọng nói**: nói **"Lim ơi"** (khớp ranh giới từ, có thể tuỳ chỉnh cụm từ đánh thức) rồi nói tiếp yêu cầu của bạn.
+3. **Bảo vệ bằng giọng chủ (Voiceprint)**: nếu muốn chỉ giọng nói của bạn mới kích hoạt được Lim, bật **Chỉ nghe giọng chủ** và làm theo hướng dẫn ghi mẫu giọng ngắn. Mẫu giọng được mã hoá cục bộ bằng Windows DPAPI; nếu thiếu mô hình nhận diện hoặc đoạn nói quá ngắn, hệ thống tự động từ chối an toàn.
+4. **Đọc phản hồi tự nhiên**: khi bạn hỏi bằng giọng nói, Lim tự gom nhịp câu mượt mà, bỏ ký tự định dạng Markdown, emoji, chữ ngoại lai thừa, đường dẫn và đọc tự nhiên các mốc giờ (`14:11` → *"14 giờ 11"*), `.ics`, viết tắt tiếng Việt. Bạn cũng có thể nhập khoá API dịch vụ TTS riêng (gắn theo đúng máy chủ TTS) ngay trong tab **Giọng nói**.
 
 ---
 
@@ -80,15 +83,15 @@ Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình
 
 ---
 
-## 7b. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
+## 8. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
 
-Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc ra lệnh trực tiếp cho Lim bằng chat/giọng nói):
+Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc bấm nút **`✓`** quanh Lim, hay ra lệnh trực tiếp bằng chat/giọng nói):
 - **Thêm việc & đặt nhắc hẹn**: nhập tiêu đề cùng giờ nhắc linh hoạt (`15:30`, `+15p`, `27/12 14:00`), hoặc nói *"Lim ơi nhắc anh 30 phút nữa gửi báo cáo"*. Đến giờ, **Lim** sẽ tự hiện bong bóng nhắc kèm nút **Hoãn +10p** / đánh dấu hoàn thành.
 - **Đồng bộ lịch `.ics` (chỉ đọc)**: dán liên kết `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc bấm **Nhập tệp `.ics`** để xem lịch 7 ngày tới, tự động nhắc trước giờ họp **5 phút** và có nút **Phụ đề họp** ngay trên từng cuộc họp.
 
 ---
 
-## 8. Tự động hoá màn hình bằng AI (Computer Use)
+## 9. Tự động hoá màn hình bằng AI (Computer Use)
 
 **Fizibox Lim Desktop** có thể quan sát giao diện các cửa sổ đang mở trên Windows và thực hiện chuỗi thao tác giúp bạn (như mở ứng dụng, chuyển cửa sổ, bấm nút, gõ văn bản tiếng Việt/Anh, nhấn tổ hợp phím hoặc cuộn trang) chỉ bằng câu lệnh tự nhiên hoặc giọng nói.
 
@@ -107,7 +110,7 @@ Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc ra 
 
 ---
 
-## 9. Quyền công cụ cục bộ & An toàn
+## 10. Quyền công cụ cục bộ & An toàn
 
 Vào mục **Công cụ & Bảo mật** để kiểm soát mọi quyền của Lim:
 
@@ -131,11 +134,13 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 | `DisableSecurityRemediate` | `REG_DWORD` (`1`) | Khoá thao tác Firewall / Defender |
 | `DisableVoiceprint` | `REG_DWORD` (`1`) | Khoá đăng ký giọng chủ |
 | `DisableByomMode` | `REG_DWORD` (`1`) | Chỉ cho phép dùng Fizibox Luna Copilot |
-| `AllowedDirectories` | `REG_MULTI_SZ` | Ghi đè danh sách thư mục được phép truy cập |
+| `AllowedDirectories` | `REG_MULTI_SZ` hoặc `REG_SZ` (tách `;`) | Ghi đè và khoá cứng danh sách thư mục được phép truy cập |
+
+> Nếu kho bí mật cục bộ (`secrets.dpapi`) bị hỏng do lỗi ổ đĩa, bạn có thể dùng nút **Đặt lại kho bí mật hỏng** ngay trong mục **Công cụ & Bảo mật** — ứng dụng sẽ luôn sao lưu tệp cũ trước khi tạo kho mới.
 
 ---
 
-## 10. Bảng phím tắt toàn cục
+## 11. Bảng phím tắt toàn cục
 
 | Phím tắt | Chức năng |
 | --- | --- |
@@ -146,7 +151,7 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 
 ---
 
-## 11. Câu hỏi thường gặp
+## 12. Câu hỏi thường gặp
 
 - **Dữ liệu của tôi được lưu ở đâu?**
   Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá DPAPI, nhật ký và model giọng nói offline nằm hoàn toàn trên máy của bạn tại `%LocalAppData%\LimDesktop\`.
