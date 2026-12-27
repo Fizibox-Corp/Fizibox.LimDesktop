@@ -396,14 +396,20 @@ public sealed partial class TextToSpeechService : IDisposable
             return string.Empty;
         }
 
-        string s = CodeBlockRegex().Replace(markdown, " đoạn mã ");
+        bool isEnglish = DetectSpokenLanguage(markdown) == "en";
+        string s = markdown.Replace('\u2019', '\'').Replace('\u2018', '\'');
+        s = CodeBlockRegex().Replace(s, isEnglish ? " code block " : " đoạn mã ");
         s = MarkdownLinkRegex().Replace(s, "$1");
-        s = UrlRegex().Replace(s, " đường dẫn trang web ");
+        s = UrlRegex().Replace(s, isEnglish ? " web link " : " đường dẫn trang web ");
         s = WindowsPathRegex().Replace(s, match =>
         {
             string raw = match.Value.Trim('`', '"', '\'', '(', ')', ',', '.');
             string leaf = Path.GetFileName(raw);
             string? parent = Path.GetFileName(Path.GetDirectoryName(raw));
+            if (isEnglish)
+            {
+                return string.IsNullOrWhiteSpace(leaf) ? " folder " : $" {leaf} ";
+            }
             if (!string.IsNullOrWhiteSpace(leaf) && leaf.Contains('.'))
             {
                 string ext = Path.GetExtension(leaf).ToLowerInvariant();
@@ -414,37 +420,41 @@ public sealed partial class TextToSpeechService : IDisposable
             return string.IsNullOrWhiteSpace(leaf) ? " thư mục " : $" thư mục {leaf} ";
         });
 
-        s = SizeUnitRegex().Replace(s, m =>
+        if (isEnglish)
         {
-            string unit = m.Groups[2].Value.ToUpperInvariant() switch
-            {
-                "KB" => "ki lô bai",
-                "MB" => "mê ga bai",
-                "GB" => "ghi ga bai",
-                "TB" => "tê ra bai",
-                _ => "bai"
-            };
-            return $"{m.Groups[1].Value} {unit}";
-        });
-        s = s.Replace("%", " phần trăm ");
-
-        foreach (var (pattern, replacement) in TechTermsVi)
-        {
-            s = Regex.Replace(s, pattern, replacement, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            s = s.Replace("%", " percent ");
         }
+        else
+        {
+            s = SizeUnitRegex().Replace(s, m =>
+            {
+                string unit = m.Groups[2].Value.ToUpperInvariant() switch
+                {
+                    "KB" => "ki lô bai",
+                    "MB" => "mê ga bai",
+                    "GB" => "ghi ga bai",
+                    "TB" => "tê ra bai",
+                    _ => "bai"
+                };
+                return $"{m.Groups[1].Value} {unit}";
+            });
+            s = s.Replace("%", " phần trăm ");
 
-        // Convert clock times ("14:11" -> "14 giờ 11", "14:00" -> "14 giờ") BEFORE replacing ':' with ','
-        s = ClockTimeRegex().Replace(s, m =>
-            m.Groups[2].Value == "00" ? $"{m.Groups[1].Value} giờ" : $"{m.Groups[1].Value} giờ {m.Groups[2].Value}");
+            foreach (var (pattern, replacement) in TechTermsVi)
+            {
+                s = Regex.Replace(s, pattern, replacement, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
 
-        // Convert "(.ics)" parentheticals out and standalone ".ics" to natural Vietnamese
-        s = IcsParenRegex().Replace(s, " ");
-        s = IcsExtRegex().Replace(s, " tệp lịch ");
+            s = ClockTimeRegex().Replace(s, m =>
+                m.Groups[2].Value == "00" ? $"{m.Groups[1].Value} giờ" : $"{m.Groups[1].Value} giờ {m.Groups[2].Value}");
 
-        // Expand common Vietnamese shorthand ("12h" -> "12 giờ", "15p" -> "15 phút", "vd" -> "ví dụ")
-        s = ViHourShorthandRegex().Replace(s, "$1 giờ");
-        s = ViMinuteShorthandRegex().Replace(s, "$1 phút");
-        s = ViExampleShorthandRegex().Replace(s, "ví dụ");
+            s = IcsParenRegex().Replace(s, " ");
+            s = IcsExtRegex().Replace(s, " tệp lịch ");
+
+            s = ViHourShorthandRegex().Replace(s, "$1 giờ");
+            s = ViMinuteShorthandRegex().Replace(s, "$1 phút");
+            s = ViExampleShorthandRegex().Replace(s, "ví dụ");
+        }
 
         // Turn em-dash, en-dash, arrows, pipes, slashes into soft natural comma pauses before stripping symbols
         s = PauseSymbolsRegex().Replace(s, ", ");
@@ -457,14 +467,12 @@ public sealed partial class TextToSpeechService : IDisposable
             // Prevent numbered list markers ("1. ", "2. ") from causing a hard sentence stop
             string noListDot = NumberedListPrefixRegex().Replace(rawLine, "$1, ");
             string line = NonVietnameseSpeechCharsRegex().Replace(noListDot, " ");
-            line = MultiWhitespaceRegex().Replace(line, " ").Trim(' ', '-', ',', ';', ':');
+            line = MultiWhitespaceRegex().Replace(line, " ").Trim(' ', '-', ',', ';');
             if (string.IsNullOrWhiteSpace(line))
             {
                 continue;
             }
 
-            // Replace trailing colon on headings ("Nhận xét:") with a soft comma pause
-            line = line.Replace(':', ',');
             cleanedLines.Add(line);
         }
 
@@ -475,7 +483,7 @@ public sealed partial class TextToSpeechService : IDisposable
             if (joined.Length > 0)
             {
                 char prevLast = joined[^1];
-                if (prevLast is not ('.' or '!' or '?' or ',' or ';'))
+                if (prevLast is not ('.' or '!' or '?' or ',' or ';' or ':'))
                 {
                     joined.Append(", ");
                 }
@@ -490,7 +498,7 @@ public sealed partial class TextToSpeechService : IDisposable
         s = joined.ToString();
         s = SpaceBeforePunctuationRegex().Replace(s, "$1");
         s = MultiPunctuationRegex().Replace(s, "$1 ");
-        s = MultiWhitespaceRegex().Replace(s, " ").Trim(' ', ',', ';', ':');
+        s = MultiWhitespaceRegex().Replace(s, " ").Trim(' ', ',', ';');
 
         // Never cut mid-word if the utterance exceeds the max length
         const int maxSpeechChars = 900;
@@ -539,7 +547,7 @@ public sealed partial class TextToSpeechService : IDisposable
 
     // Keep only Basic Latin, Latin-1/Extended-A/B/Additional (Vietnamese diacritics), ASCII digits, whitespace, and natural speech punctuation.
     // Strips CJK/Chinese characters, emojis, arrows, and decorative symbols that make Vietnamese TTS stutter.
-    [GeneratedRegex(@"[^A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\s,\.!?;:]", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[^A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\s,\.!?;:']", RegexOptions.CultureInvariant)]
     private static partial Regex NonVietnameseSpeechCharsRegex();
 
     [GeneratedRegex(@"^\s*(\d{1,2})\.\s+", RegexOptions.CultureInvariant)]
