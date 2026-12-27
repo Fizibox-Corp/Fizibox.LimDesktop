@@ -138,6 +138,14 @@ public partial class QuickAssistWindow : FluentWindow
 
     private void Run_Click(object sender, RoutedEventArgs e) => _ = ExecuteAssistAsync();
 
+    private string _rawOutput = string.Empty;
+
+    private void SetOutputMarkdown(string markdown)
+    {
+        _rawOutput = markdown;
+        MarkdownRichText.SetMarkdown(OutputBox, markdown);
+    }
+
     private void ClearImage_Click(object sender, RoutedEventArgs e)
     {
         _capturedImagePath = null;
@@ -161,7 +169,7 @@ public partial class QuickAssistWindow : FluentWindow
 
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
-        OutputBox.Text = "Đang suy nghĩ…";
+        SetOutputMarkdown("Đang suy nghĩ…");
         StatusLabel.Text = hasImage ? "Lim đang đọc ảnh & suy nghĩ…" : "Lim đang suy nghĩ…";
         RunButton.IsEnabled = false;
 
@@ -187,15 +195,15 @@ public partial class QuickAssistWindow : FluentWindow
                 {
                     if (!hasRealText)
                     {
-                        OutputBox.Text = string.Empty;
+                        SetOutputMarkdown(string.Empty);
                         hasRealText = true;
                         StatusLabel.Text = "Lim đang trả lời…";
                     }
-                    OutputBox.Text += evt.Text;
+                    SetOutputMarkdown(_rawOutput + evt.Text);
                 }
                 else if (evt.Kind == AiStreamEventKind.Error)
                 {
-                    OutputBox.Text = $"[Lỗi] {evt.ErrorMessage ?? evt.ErrorCode}";
+                    SetOutputMarkdown($"[Lỗi] {evt.ErrorMessage ?? evt.ErrorCode}");
                     hasRealText = true;
                     StatusLabel.Text = $"Lỗi: {evt.ErrorMessage ?? evt.ErrorCode}";
                 }
@@ -203,7 +211,7 @@ public partial class QuickAssistWindow : FluentWindow
 
             if (!hasRealText)
             {
-                OutputBox.Text = "[Thông báo] Mô hình không trả về nội dung văn bản.";
+                SetOutputMarkdown("[Thông báo] Mô hình không trả về nội dung văn bản.");
             }
 
             if (StatusLabel.Text.StartsWith("Lim đang", StringComparison.Ordinal))
@@ -234,17 +242,17 @@ public partial class QuickAssistWindow : FluentWindow
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
-        if (!string.IsNullOrWhiteSpace(OutputBox.Text))
+        if (!string.IsNullOrWhiteSpace(_rawOutput))
         {
             _onSuppressClipboard?.Invoke();
-            System.Windows.Clipboard.SetText(OutputBox.Text);
+            System.Windows.Clipboard.SetText(_rawOutput);
             StatusLabel.Text = "Đã sao chép kết quả vào Clipboard.";
         }
     }
 
     private async void ReplaceSource_Click(object sender, RoutedEventArgs e)
     {
-        string result = OutputBox.Text.Trim();
+        string result = _rawOutput.Trim();
         if (string.IsNullOrWhiteSpace(result))
         {
             StatusLabel.Text = "Chưa có kết quả để thay thế.";
@@ -268,7 +276,7 @@ public partial class QuickAssistWindow : FluentWindow
 
     private void Speak_Click(object sender, RoutedEventArgs e)
     {
-        string toSpeak = !string.IsNullOrWhiteSpace(OutputBox.Text) ? OutputBox.Text : InputBox.Text;
+        string toSpeak = !string.IsNullOrWhiteSpace(_rawOutput) ? _rawOutput : InputBox.Text;
         if (!string.IsNullOrWhiteSpace(toSpeak))
         {
             _tts.SpeakAsync(toSpeak);

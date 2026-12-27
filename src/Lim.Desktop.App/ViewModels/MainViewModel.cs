@@ -683,6 +683,7 @@ public sealed partial class MainViewModel : ObservableObject
         _consentVerifier = consentVerifier;
         _toolExecutor = toolExecutor;
         _settings = _settingsStore.Load(_secretStore);
+        MigrateLegacyByomOrigins();
         if (_policyReader.Read().DisableByomMode)
         {
             _settings.ActiveMode = AiConnectionMode.LunaCopilot;
@@ -1664,6 +1665,27 @@ public sealed partial class MainViewModel : ObservableObject
             Messages.Add(new ChatBubbleItem(m.Role == AiRole.User, m.Content, m.Timestamp));
         }
         ChatScrollRequested?.Invoke();
+    }
+
+    private void MigrateLegacyByomOrigins()
+    {
+        foreach (ByomProfile profile in _settings.ByomProfiles)
+        {
+            string keyName = ByomAiProvider.ApiKeySecretName(profile.Id);
+            string originKeyName = ByomAiProvider.ApiKeyOriginSecretName(profile.Id);
+            if (!string.IsNullOrWhiteSpace(_secretStore.Get(keyName)) &&
+                string.IsNullOrWhiteSpace(_secretStore.Get(originKeyName)))
+            {
+                try
+                {
+                    string normalized = ByomAiProvider.ValidateAndNormalizeEndpoint(profile.Endpoint);
+                    _secretStore.Set(originKeyName, ByomAiProvider.GetEndpointOrigin(normalized));
+                }
+                catch
+                {
+                }
+            }
+        }
     }
 
     private static bool ShowScrollableToolConfirmationDialog(ToolDescriptor desc, string fullDetails)

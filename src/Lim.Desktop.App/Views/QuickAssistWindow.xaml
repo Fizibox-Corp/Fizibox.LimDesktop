@@ -109,15 +109,24 @@
                       PlaceholderText="Dán đoạn văn bản cần dịch, tóm tắt hoặc phân tích (hoặc bấm Chụp vùng để dịch trực tiếp ảnh màn hình)…" />
         </DockPanel>
 
-        <!-- Output Box -->
+        <!-- Output Box (Markdown RichText) -->
         <DockPanel Grid.Row="3">
           <TextBlock DockPanel.Dock="Top" x:Name="StatusLabel" Text="Kết quả từ Lim" Style="{StaticResource FieldLabel}" />
-          <ui:TextBox x:Name="OutputBox"
-                      IsReadOnly="True"
-                      AcceptsReturn="True"
-                      TextWrapping="Wrap"
-                      VerticalScrollBarVisibility="Auto"
-                      Background="{StaticResource Canvas}" />
+          <Border Background="{StaticResource Canvas}"
+                  BorderBrush="{StaticResource Line}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="10,8">
+            <RichTextBox x:Name="OutputBox"
+                         IsReadOnly="True"
+                         IsDocumentEnabled="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         VerticalScrollBarVisibility="Auto"
+                         Padding="0"
+                         FontSize="14"
+                         Foreground="{StaticResource Ink}" />
+          </Border>
         </DockPanel>
       </Grid>
     </Border>
