@@ -97,7 +97,7 @@ public sealed class VoiceModelManager
         {
             string archivePath = Path.Combine(ModelsRoot, VietAsrFolderName + ".tar.bz2");
             await DownloadFileAsync(http, VietAsrZipformerUrl, archivePath, "VietASR Zipformer 68M (~57 MB)", 0, 60, progress, ct);
-            progress?.Report(new VoiceModelProgress(62, "Đang giải nén VietASR Zipformer 68M…"));
+            progress?.Report(new VoiceModelProgress(62, AppLanguage.T("Đang giải nén VietASR Zipformer 68M…", "Extracting VietASR Zipformer 68M…")));
             await ExtractTarBz2Async(archivePath, ModelsRoot, ct);
             TryDelete(archivePath);
         }
@@ -142,7 +142,9 @@ public sealed class VoiceModelManager
         }
 
         EnsureSupertonicBinaries();
-        progress?.Report(new VoiceModelProgress(100, "Đã cài đặt đầy đủ VietASR 68M + Silero VAD + 3D-Speaker + Supertonic 3 TTS."));
+        progress?.Report(new VoiceModelProgress(100, AppLanguage.T(
+            "Đã cài đặt đầy đủ VietASR 68M + Silero VAD + 3D-Speaker + Supertonic 3 TTS.",
+            "Installed VietASR 68M + Silero VAD + 3D-Speaker + Supertonic 3 TTS.")));
     }
 
     public async Task DownloadEnglishSttModelAsync(
@@ -152,17 +154,17 @@ public sealed class VoiceModelManager
         Directory.CreateDirectory(ModelsRoot);
         if (HasEnglishSttModel)
         {
-            progress?.Report(new VoiceModelProgress(100, "Whisper Tiny EN is already installed."));
+            progress?.Report(new VoiceModelProgress(100, AppLanguage.T("Whisper Tiny EN đã được cài đặt.", "Whisper Tiny EN is already installed.")));
             return;
         }
 
         using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(15) };
         string archivePath = Path.Combine(ModelsRoot, EnglishWhisperFolderName + ".tar.bz2");
         await DownloadFileAsync(http, EnglishWhisperTinyUrl, archivePath, "Whisper Tiny EN (~112 MB)", 0, 85, progress, ct);
-        progress?.Report(new VoiceModelProgress(88, "Extracting Whisper Tiny EN…"));
+        progress?.Report(new VoiceModelProgress(88, AppLanguage.T("Đang giải nén Whisper Tiny EN…", "Extracting Whisper Tiny EN…")));
         await ExtractTarBz2Async(archivePath, ModelsRoot, ct);
         TryDelete(archivePath);
-        progress?.Report(new VoiceModelProgress(100, "Whisper Tiny EN installed."));
+        progress?.Report(new VoiceModelProgress(100, AppLanguage.T("Đã cài đặt Whisper Tiny EN.", "Whisper Tiny EN installed.")));
     }
 
     private static string? FindFile(string directory, string pattern)
@@ -234,7 +236,7 @@ public sealed class VoiceModelManager
         CancellationToken ct)
     {
         string tempPath = destPath + ".tmp";
-        progress?.Report(new VoiceModelProgress(startPct, $"Đang tải {label}…"));
+        progress?.Report(new VoiceModelProgress(startPct, AppLanguage.T($"Đang tải {label}…", $"Downloading {label}…")));
 
         using HttpResponseMessage resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
         resp.EnsureSuccessStatusCode();
@@ -253,7 +255,9 @@ public sealed class VoiceModelManager
                 if (total > 0)
                 {
                     double pct = startPct + (double)readTotal / total * (endPct - startPct);
-                    progress?.Report(new VoiceModelProgress(pct, $"Đang tải {label}: {readTotal / (1024.0 * 1024.0):F1} / {total / (1024.0 * 1024.0):F1} MB"));
+                    progress?.Report(new VoiceModelProgress(pct, AppLanguage.T(
+                        $"Đang tải {label}: {readTotal / (1024.0 * 1024.0):F1} / {total / (1024.0 * 1024.0):F1} MB",
+                        $"Downloading {label}: {readTotal / (1024.0 * 1024.0):F1} / {total / (1024.0 * 1024.0):F1} MB")));
                 }
             }
         }

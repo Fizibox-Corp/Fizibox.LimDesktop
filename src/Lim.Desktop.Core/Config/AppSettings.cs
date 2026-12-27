@@ -279,6 +279,13 @@ public static class AppVersionInfo
     }
 }
 
+public static class AppLanguage
+{
+    public static string Current { get; set; } = "vi";
+    public static bool IsEnglish => string.Equals(Current, "en", StringComparison.OrdinalIgnoreCase);
+    public static string T(string vi, string en) => IsEnglish ? en : vi;
+}
+
 public static class AppPaths
 {
     public static string DataRoot =>

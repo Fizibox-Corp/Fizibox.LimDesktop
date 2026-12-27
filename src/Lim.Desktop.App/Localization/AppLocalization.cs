@@ -12,6 +12,7 @@ public static class AppLocalization
     {
         string normalized = string.Equals(language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "vi";
         CurrentLanguage = normalized;
+        Lim.Desktop.Core.Config.AppLanguage.Current = normalized;
 
         System.Windows.Application? app = System.Windows.Application.Current;
         if (app is null)

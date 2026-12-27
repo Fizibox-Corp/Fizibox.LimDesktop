@@ -88,7 +88,9 @@ public sealed class SherpaSpeechEngine : IDisposable
             _waveIn.DataAvailable += OnAudioData;
             _waveIn.StartRecording();
             IsListening = true;
-            StatusChanged?.Invoke($"Đang lắng nghe \"{WakePhrase}\" (VietASR Zipformer 68M + Silero VAD)…");
+            StatusChanged?.Invoke(Lim.Desktop.Core.Config.AppLanguage.T(
+                $"Đang lắng nghe \"{WakePhrase}\" (VietASR + Silero VAD)…",
+                $"Listening for \"{WakePhrase}\" (Offline STT + Silero VAD)…"));
         }
     }
 
@@ -100,7 +102,9 @@ public sealed class SherpaSpeechEngine : IDisposable
         }
 
         _awaitingCommandUntil = DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(seconds, 4, 20));
-        StatusChanged?.Invoke($"Đang nghe câu lệnh trực tiếp ({seconds} giây) — bạn cứ nói đi…");
+        StatusChanged?.Invoke(Lim.Desktop.Core.Config.AppLanguage.T(
+            $"Đang nghe câu lệnh trực tiếp ({seconds} giây) — bạn cứ nói đi…",
+            $"Listening for direct command ({seconds}s) — go ahead…"));
         WakeWordTriggered?.Invoke();
     }
 
@@ -129,7 +133,7 @@ public sealed class SherpaSpeechEngine : IDisposable
             }
 
             _vad?.Clear();
-            StatusChanged?.Invoke("Đã dừng lắng nghe micro.");
+            StatusChanged?.Invoke(Lim.Desktop.Core.Config.AppLanguage.T("Đã dừng lắng nghe micro.", "Stopped microphone listening."));
         }
     }
 

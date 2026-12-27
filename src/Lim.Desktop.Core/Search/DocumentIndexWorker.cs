@@ -168,7 +168,8 @@ public sealed class DocumentIndexWorker : IDisposable
     {
         await _index.InitializeAsync(ct);
         long initialCount = await _index.GetTotalIndexedCountAsync(ct);
-        ReportProgress(new IndexWorkerProgress(false, 0, 0, 0, initialCount, string.Empty, $"Sẵn sàng · {initialCount:N0} tệp trong chỉ mục."));
+        ReportProgress(new IndexWorkerProgress(false, 0, 0, 0, initialCount, string.Empty,
+            Lim.Desktop.Core.Config.AppLanguage.T($"Sẵn sàng · {initialCount:N0} tệp trong chỉ mục.", $"Ready · {initialCount:N0} files indexed.")));
 
         await foreach (IndexJob job in _jobs.Reader.ReadAllAsync(ct))
         {
@@ -307,7 +308,9 @@ public sealed class DocumentIndexWorker : IDisposable
             skipped,
             totalAfter,
             string.Empty,
-            $"Hoàn tất chỉ mục · {totalAfter:N0} tệp (quét {scanned:N0}, cập nhật {indexed:N0}, bỏ qua không đổi {skipped:N0})."));
+            Lim.Desktop.Core.Config.AppLanguage.T(
+                $"Hoàn tất chỉ mục · {totalAfter:N0} tệp (quét {scanned:N0}, cập nhật {indexed:N0}, bỏ qua không đổi {skipped:N0}).",
+                $"Index complete · {totalAfter:N0} files (scanned {scanned:N0}, updated {indexed:N0}, unchanged {skipped:N0}).")));
     }
 
     private async Task ProcessSingleUpsertAsync(string filePath, CancellationToken ct)

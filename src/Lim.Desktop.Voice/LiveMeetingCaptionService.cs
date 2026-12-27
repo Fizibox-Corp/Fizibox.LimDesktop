@@ -83,8 +83,12 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
             IsCapturing = true;
             StatusChanged?.Invoke(_mic is not null
-                ? "Đang nghe 2 kênh: Audio máy (Đối phương) + Micro (Bạn · chống vọng)…"
-                : "Đang nghe Audio máy (Đối phương) — không tìm thấy Micro.");
+                ? Lim.Desktop.Core.Config.AppLanguage.T(
+                    "Đang nghe 2 kênh: Audio máy (Đối phương) + Micro (Bạn · chống vọng)…",
+                    "Listening 2 channels: System Audio (Other) + Mic (You · echo gated)…")
+                : Lim.Desktop.Core.Config.AppLanguage.T(
+                    "Đang nghe Audio máy (Đối phương) — không tìm thấy Micro.",
+                    "Listening to System Audio (Other) — microphone not found."));
         }
     }
 
@@ -149,7 +153,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
             }
         }
 
-        StatusChanged?.Invoke("Đã dừng nghe họp.");
+        StatusChanged?.Invoke(Lim.Desktop.Core.Config.AppLanguage.T("Đã dừng nghe họp.", "Stopped meeting captions."));
     }
 
     private void OnLoopbackData(object? sender, WaveInEventArgs e)
