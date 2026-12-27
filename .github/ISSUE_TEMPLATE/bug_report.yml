@@ -1,0 +1,55 @@
+name: Báo lỗi / Bug report
+description: Lim Desktop chạy sai hoặc bị lỗi. Something in Lim Desktop does not work.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Đừng dán khóa API, token hay dữ liệu riêng tư vào issue. Lỗ hổng bảo mật xin báo theo SECURITY.md.
+        Do not paste API keys, tokens or private data. Report security vulnerabilities via SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản / Version
+      description: Xem ở Giới thiệu & trợ giúp. See About, Help & Feedback.
+      placeholder: 0.1.0+85fe5e0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows
+      placeholder: Windows 11 24H2 (26100)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Chế độ AI / AI mode
+      options:
+        - Luna
+        - BYOM
+        - Không liên quan / Not related
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi và thực tế / Expected vs actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log hoặc ảnh chụp / Logs or screenshots
+      description: Đã xóa thông tin nhạy cảm. Redact sensitive information.

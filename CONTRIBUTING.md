@@ -40,10 +40,26 @@ The code license does not cover Fizibox trademarks — all of them carry the **F
 
 ## Development Workflow
 
-```bash
-dotnet restore
-dotnet build
-dotnet test
-```
+This GitHub repository is the canonical home of the public Lim Desktop source. Pull requests are welcome.
 
-Open a Pull Request with a clear summary, linked issue, and test verification notes.
+1. **Discuss first** for anything larger than a small fix: open an issue (bug report or feature request) so we can agree on the approach before you invest time.
+2. **Fork** the repository and create a topic branch from `main` (for example `fix/tts-barge-in` or `feat/byom-dialog`).
+3. **Build and test** locally (Windows, .NET 10 SDK):
+
+   ```bash
+   dotnet restore Lim.Desktop.slnx
+   dotnet build Lim.Desktop.slnx -c Release
+   dotnet test Lim.Desktop.slnx -c Release
+   ```
+
+4. **Sign off** every commit (`git commit -s`). Forgot? Run `git rebase --signoff origin/main` and force-push your branch.
+5. **Open a Pull Request** against `main` and fill in the template: a clear summary, the linked issue, how you verified it, and screenshots for UI changes. Keep each PR focused on one change.
+
+### What happens next
+
+- **Checks**: the `CI` (build & test on Windows) and `DCO` checks must pass. Workflows from first-time contributors start after a maintainer approves them.
+- **Review**: a maintainer listed in [CODEOWNERS](./.github/CODEOWNERS) reviews the PR. Please resolve every review conversation; pushing new commits dismisses earlier approvals.
+- **Merge**: maintainers merge with squash (one commit per PR) once checks and review are green. Your authorship and `Signed-off-by` are kept.
+- **Releases**: official builds, signed update catalogs and GitHub Releases are produced only by Fizibox. A merged change ships in the next official release.
+
+Security issues must not be reported in public issues or PRs; follow [SECURITY.md](./SECURITY.md).

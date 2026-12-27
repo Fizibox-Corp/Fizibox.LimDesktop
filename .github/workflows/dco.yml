@@ -1,0 +1,39 @@
+# Kiểm tra mọi commit trong PR có dòng Signed-off-by khớp email tác giả (DCO).
+name: DCO
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    name: DCO
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check Signed-off-by
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for c in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            email=$(git show -s --format='%ae' "$c")
+            if ! git show -s --format='%B' "$c" | grep -i '^Signed-off-by:' | grep -qiF "<$email>"; then
+              echo "::error::Commit $(git show -s --format='%h %s' "$c") is missing 'Signed-off-by: ... <$email>'"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Sign off your commits with 'git commit -s' (fix existing ones: git rebase --signoff origin/main). See CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "All commits are signed off."

@@ -3,7 +3,7 @@
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in **Fizibox Lim Desktop**, please do **not** open a public issue.
-Report it responsibly by emailing **security@fizibox.com** with:
+Report it privately through GitHub (**Security** tab -> **Report a vulnerability**) or by emailing **security@fizibox.com**, with:
 
 - Affected version and Windows build
 - Steps to reproduce or minimal proof of concept

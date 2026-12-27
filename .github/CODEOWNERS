@@ -1,0 +1,10 @@
+# Mọi thay đổi cần maintainer của Fizibox duyệt.
+* @thanh-fizibox
+
+# Cập nhật, ký phát hành, giấy phép và nhãn hiệu: thay đổi nhạy cảm.
+/src/Lim.Desktop.Updater/ @thanh-fizibox
+/.github/ @thanh-fizibox
+/LICENSE @thanh-fizibox
+/NOTICE @thanh-fizibox
+/TRADEMARKS.md @thanh-fizibox
+/SECURITY.md @thanh-fizibox
