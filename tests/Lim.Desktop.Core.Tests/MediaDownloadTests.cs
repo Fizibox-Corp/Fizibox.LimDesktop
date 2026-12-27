@@ -62,4 +62,46 @@ public sealed class MediaDownloadTests
         Assert.Contains("Xin chào Fizibox", srt);
         Assert.Contains("00:00:05,000 --> 00:00:09,000", srt);
     }
+
+    [Theory]
+    [InlineData("https://example.com/report.pdf", true)]
+    [InlineData("https://cdn.example.com/archive/bundle.zip", true)]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ", false)]
+    [InlineData("https://www.tiktok.com/@user/video/123456", false)]
+    public void IsDirectFileUrl_DetectsDirectFilesOnly(string url, bool expected)
+    {
+        Assert.Equal(expected, MediaDownloadService.IsDirectFileUrl(url));
+    }
+
+    [Theory]
+    [InlineData("https://youtu.be/abc", MediaDownloadPreset.BestMp4, "YouTube")]
+    [InlineData("https://www.tiktok.com/@u/video/1", MediaDownloadPreset.BestMp4, "TikTok")]
+    [InlineData("https://youtu.be/abc", MediaDownloadPreset.AudioMp3, "Audio")]
+    [InlineData("https://example.com/doc.pdf", MediaDownloadPreset.BestMp4, "Files")]
+    public void ResolveSourceSubfolder_RoutesByHostAndPreset(string url, MediaDownloadPreset preset, string expected)
+    {
+        Assert.Equal(expected, MediaDownloadService.ResolveSourceSubfolder(url, preset));
+    }
+
+    [Fact]
+    public async Task DownloadArchiveStore_RecordsAndDetectsDuplicatesByUrlAndPreset()
+    {
+        string tempDb = Path.Combine(Path.GetTempPath(), $"lim-dl-archive-{Guid.NewGuid():N}.db");
+        try
+        {
+            DownloadArchiveStore store = new(tempDb);
+            await store.InitializeAsync();
+
+            Assert.Null(await store.TryGetExistingFileAsync("https://youtu.be/abc", MediaDownloadPreset.BestMp4));
+
+            await store.RecordDownloadedAsync("https://youtu.be/abc", MediaDownloadPreset.BestMp4, @"C:\Downloads\YouTube\abc.mp4");
+            Assert.Equal(@"C:\Downloads\YouTube\abc.mp4", await store.TryGetExistingFileAsync("https://youtu.be/abc", MediaDownloadPreset.BestMp4));
+            Assert.Null(await store.TryGetExistingFileAsync("https://youtu.be/abc", MediaDownloadPreset.AudioMp3));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(tempDb)) File.Delete(tempDb);
+        }
+    }
 }

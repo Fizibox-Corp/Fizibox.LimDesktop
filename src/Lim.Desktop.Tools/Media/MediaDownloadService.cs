@@ -1,8 +1,12 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using Lim.Desktop.Core.Config;
+using Microsoft.Data.Sqlite;
 
 namespace Lim.Desktop.Tools.Media;
 
@@ -14,25 +18,140 @@ public enum MediaDownloadPreset
     AudioMp3
 }
 
-public sealed record MediaDownloadResult(bool Succeeded, string? FilePath, string Message);
+public sealed record MediaDownloadResult(bool Succeeded, string? FilePath, string Message, bool SkippedDuplicate = false);
 
 public sealed record SrtSubtitleCue(TimeSpan Start, TimeSpan End, string Text);
+
+public sealed class DownloadArchiveStore
+{
+    private readonly string _connectionString;
+
+    public DownloadArchiveStore(string? dbPath = null)
+    {
+        string path = dbPath ?? Path.Combine(AppPaths.DataRoot, "downloads-archive.db");
+        string? dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Cache = SqliteCacheMode.Shared
+        }.ToString();
+    }
+
+    public async Task InitializeAsync(CancellationToken ct = default)
+    {
+        await using SqliteConnection conn = new(_connectionString);
+        await conn.OpenAsync(ct);
+        await using SqliteCommand cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE IF NOT EXISTS downloaded_urls (
+                url TEXT PRIMARY KEY,
+                preset TEXT NOT NULL,
+                file_path TEXT NOT NULL,
+                downloaded_at_utc TEXT NOT NULL
+            );
+            """;
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<string?> TryGetExistingFileAsync(string normalizedUrl, MediaDownloadPreset preset, CancellationToken ct = default)
+    {
+        await using SqliteConnection conn = new(_connectionString);
+        await conn.OpenAsync(ct);
+        await using SqliteCommand cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT file_path FROM downloaded_urls WHERE url = $url AND preset = $preset;";
+        cmd.Parameters.AddWithValue("$url", normalizedUrl);
+        cmd.Parameters.AddWithValue("$preset", preset.ToString());
+        object? res = await cmd.ExecuteScalarAsync(ct);
+        return res as string;
+    }
+
+    public async Task RecordDownloadedAsync(string normalizedUrl, MediaDownloadPreset preset, string filePath, CancellationToken ct = default)
+    {
+        await using SqliteConnection conn = new(_connectionString);
+        await conn.OpenAsync(ct);
+        await using SqliteCommand cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT OR REPLACE INTO downloaded_urls (url, preset, file_path, downloaded_at_utc)
+            VALUES ($url, $preset, $path, $at);
+            """;
+        cmd.Parameters.AddWithValue("$url", normalizedUrl);
+        cmd.Parameters.AddWithValue("$preset", preset.ToString());
+        cmd.Parameters.AddWithValue("$path", filePath);
+        cmd.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+}
 
 public sealed class MediaDownloadService
 {
     private const string YtDlpReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
     private const string YtDlpChecksumsUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS";
 
+    private static readonly HashSet<string> DirectFileExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mkv", ".mov", ".webm", ".mp3", ".m4a", ".wav", ".flac",
+        ".pdf", ".zip", ".7z", ".rar", ".png", ".jpg", ".jpeg", ".webp",
+        ".docx", ".xlsx", ".pptx", ".csv", ".txt"
+    };
+
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> HostGates = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly string _toolsDir;
     private readonly string _downloadsDir;
+    private readonly DownloadArchiveStore _archive;
 
     public string DownloadsDirectory => _downloadsDir;
 
-    public MediaDownloadService(string? workspaceRoot = null, string? toolsDir = null)
+    public MediaDownloadService(string? workspaceRoot = null, string? toolsDir = null, DownloadArchiveStore? archiveStore = null)
     {
         string ws = workspaceRoot ?? AppPaths.WorkspaceDirectory;
         _downloadsDir = Path.Combine(ws, "downloads");
         _toolsDir = toolsDir ?? Path.Combine(AppPaths.DataRoot, "tools");
+        _archive = archiveStore ?? new DownloadArchiveStore();
+    }
+
+    public static bool IsDirectFileUrl(string normalizedUrl)
+    {
+        if (!Uri.TryCreate(normalizedUrl, UriKind.Absolute, out Uri? uri))
+        {
+            return false;
+        }
+
+        string ext = Path.GetExtension(uri.AbsolutePath);
+        return !string.IsNullOrEmpty(ext) && DirectFileExtensions.Contains(ext);
+    }
+
+    public static string ResolveSourceSubfolder(string normalizedUrl, MediaDownloadPreset preset)
+    {
+        if (preset == MediaDownloadPreset.AudioMp3)
+        {
+            return "Audio";
+        }
+
+        if (IsDirectFileUrl(normalizedUrl))
+        {
+            return "Files";
+        }
+
+        if (!Uri.TryCreate(normalizedUrl, UriKind.Absolute, out Uri? uri))
+        {
+            return "Other";
+        }
+
+        string host = uri.Host.ToLowerInvariant();
+        if (host.Contains("youtube.com") || host.Contains("youtu.be")) return "YouTube";
+        if (host.Contains("tiktok.com")) return "TikTok";
+        if (host.Contains("facebook.com") || host.Contains("fb.watch")) return "Facebook";
+        if (host.Contains("instagram.com")) return "Instagram";
+        if (host.Contains("x.com") || host.Contains("twitter.com")) return "X";
+        return "Other";
     }
 
     public static (bool Valid, string? NormalizedUrl, string? Error) ValidateMediaUrl(string? rawUrl)
@@ -153,94 +272,187 @@ public sealed class MediaDownloadService
             return new MediaDownloadResult(false, null, error ?? "URL không hợp lệ.");
         }
 
-        Directory.CreateDirectory(_downloadsDir);
-        string ytDlpPath = await EnsureYtDlpAsync(onProgress, ct);
-        bool hasFfmpeg = IsCommandOnPath("ffmpeg.exe");
-        IReadOnlyList<string> args = BuildArguments(normalizedUrl, preset, _downloadsDir, hasFfmpeg);
-
-        ProcessStartInfo psi = new()
+        await _archive.InitializeAsync(ct);
+        string? existingFile = await _archive.TryGetExistingFileAsync(normalizedUrl, preset, ct);
+        if (!string.IsNullOrEmpty(existingFile) && File.Exists(existingFile))
         {
-            FileName = ytDlpPath,
-            WorkingDirectory = _downloadsDir,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-        foreach (string a in args)
-        {
-            psi.ArgumentList.Add(a);
+            return new MediaDownloadResult(true, existingFile, $"Đã tải trước đó (bỏ qua trùng): {Path.GetFileName(existingFile)}", SkippedDuplicate: true);
         }
 
-        onProgress?.Invoke("Đang phân tích và tải media…");
-        using Process? proc = Process.Start(psi);
-        if (proc is null)
-        {
-            return new MediaDownloadResult(false, null, "Không khởi chạy được yt-dlp.");
-        }
+        string subFolder = ResolveSourceSubfolder(normalizedUrl, preset);
+        string targetDir = Path.Combine(_downloadsDir, subFolder);
+        Directory.CreateDirectory(targetDir);
 
-        string? lastPrintedFilePath = null;
-        StringBuilder stderr = new();
-
-        Task readOut = Task.Run(async () =>
-        {
-            while (await proc.StandardOutput.ReadLineAsync(ct) is { } line)
-            {
-                string trimmed = line.Trim();
-                if (trimmed.StartsWith("[download]", StringComparison.OrdinalIgnoreCase))
-                {
-                    onProgress?.Invoke(trimmed);
-                }
-                else if (!string.IsNullOrWhiteSpace(trimmed) && File.Exists(trimmed))
-                {
-                    lastPrintedFilePath = trimmed;
-                }
-            }
-        }, ct);
-
-        Task readErr = Task.Run(async () =>
-        {
-            while (await proc.StandardError.ReadLineAsync(ct) is { } line)
-            {
-                if (stderr.Length < 4000)
-                {
-                    stderr.AppendLine(line);
-                }
-            }
-        }, ct);
-
+        string hostKey = new Uri(normalizedUrl).Host.ToLowerInvariant();
+        SemaphoreSlim hostGate = HostGates.GetOrAdd(hostKey, _ => new SemaphoreSlim(1, 1));
+        await hostGate.WaitAsync(ct);
         try
         {
-            await proc.WaitForExitAsync(ct);
-            await Task.WhenAll(readOut, readErr);
-        }
-        catch (OperationCanceledException)
-        {
+            if (IsDirectFileUrl(normalizedUrl))
+            {
+                MediaDownloadResult directRes = await DownloadDirectFileWithResumeAsync(normalizedUrl, targetDir, onProgress, ct);
+                if (directRes.Succeeded && !string.IsNullOrEmpty(directRes.FilePath))
+                {
+                    await _archive.RecordDownloadedAsync(normalizedUrl, preset, directRes.FilePath, ct);
+                }
+                return directRes;
+            }
+
+            string ytDlpPath = await EnsureYtDlpAsync(onProgress, ct);
+            bool hasFfmpeg = IsCommandOnPath("ffmpeg.exe");
+            IReadOnlyList<string> args = BuildArguments(normalizedUrl, preset, targetDir, hasFfmpeg);
+
+            ProcessStartInfo psi = new()
+            {
+                FileName = ytDlpPath,
+                WorkingDirectory = targetDir,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            foreach (string a in args)
+            {
+                psi.ArgumentList.Add(a);
+            }
+
+            onProgress?.Invoke($"Đang tải ({subFolder})…");
+            using Process? proc = Process.Start(psi);
+            if (proc is null)
+            {
+                return new MediaDownloadResult(false, null, "Không khởi chạy được yt-dlp.");
+            }
+
+            string? lastPrintedFilePath = null;
+            StringBuilder stderr = new();
+
+            Task readOut = Task.Run(async () =>
+            {
+                while (await proc.StandardOutput.ReadLineAsync(ct) is { } line)
+                {
+                    string trimmed = line.Trim();
+                    if (trimmed.StartsWith("[download]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        onProgress?.Invoke(trimmed);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(trimmed) && File.Exists(trimmed))
+                    {
+                        lastPrintedFilePath = trimmed;
+                    }
+                }
+            }, ct);
+
+            Task readErr = Task.Run(async () =>
+            {
+                while (await proc.StandardError.ReadLineAsync(ct) is { } line)
+                {
+                    if (stderr.Length < 4000)
+                    {
+                        stderr.AppendLine(line);
+                    }
+                }
+            }, ct);
+
             try
             {
-                proc.Kill(entireProcessTree: true);
+                await proc.WaitForExitAsync(ct);
+                await Task.WhenAll(readOut, readErr);
             }
-            catch
+            catch (OperationCanceledException)
             {
+                try
+                {
+                    proc.Kill(entireProcessTree: true);
+                }
+                catch
+                {
+                }
+                return new MediaDownloadResult(false, null, "Đã dừng tải theo yêu cầu.");
             }
-            return new MediaDownloadResult(false, null, "Đã dừng tải media theo yêu cầu.");
-        }
 
-        if (proc.ExitCode != 0)
+            if (proc.ExitCode != 0)
+            {
+                string errMsg = stderr.ToString().Trim();
+                return new MediaDownloadResult(false, null, string.IsNullOrWhiteSpace(errMsg) ? $"yt-dlp thoát với mã {proc.ExitCode}." : errMsg);
+            }
+
+            if (!string.IsNullOrEmpty(lastPrintedFilePath) && File.Exists(lastPrintedFilePath))
+            {
+                await _archive.RecordDownloadedAsync(normalizedUrl, preset, lastPrintedFilePath, ct);
+                double mb = new FileInfo(lastPrintedFilePath).Length / (1024.0 * 1024.0);
+                return new MediaDownloadResult(true, lastPrintedFilePath, $"Đã tải ({subFolder} · {mb:F1} MB): {Path.GetFileName(lastPrintedFilePath)}");
+            }
+
+            return new MediaDownloadResult(true, targetDir, $"Đã tải xong vào thư mục: {targetDir}");
+        }
+        finally
         {
-            string errMsg = stderr.ToString().Trim();
-            return new MediaDownloadResult(false, null, string.IsNullOrWhiteSpace(errMsg) ? $"yt-dlp thoát với mã {proc.ExitCode}." : errMsg);
+            hostGate.Release();
         }
+    }
 
-        if (!string.IsNullOrEmpty(lastPrintedFilePath) && File.Exists(lastPrintedFilePath))
+    private static async Task<MediaDownloadResult> DownloadDirectFileWithResumeAsync(
+        string normalizedUrl,
+        string targetDir,
+        Action<string>? onProgress,
+        CancellationToken ct)
+    {
+        Uri uri = new(normalizedUrl);
+        string rawName = Path.GetFileName(Uri.UnescapeDataString(uri.AbsolutePath));
+        string safeName = string.Concat(rawName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        if (string.IsNullOrWhiteSpace(safeName))
         {
-            double mb = new FileInfo(lastPrintedFilePath).Length / (1024.0 * 1024.0);
-            return new MediaDownloadResult(true, lastPrintedFilePath, $"Đã tải xong ({mb:F1} MB): {lastPrintedFilePath}");
+            safeName = $"file-{DateTime.UtcNow:yyyyMMdd-HHmmss}.bin";
         }
 
-        return new MediaDownloadResult(true, _downloadsDir, $"Đã tải xong vào thư mục: {_downloadsDir}");
+        string finalPath = Path.Combine(targetDir, safeName);
+        string partPath = finalPath + ".part";
+        long existingBytes = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+
+        using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("FiziboxLimDesktop/1.0");
+        using HttpRequestMessage req = new(HttpMethod.Get, uri);
+        if (existingBytes > 0)
+        {
+            req.Headers.Range = new RangeHeaderValue(existingBytes, null);
+        }
+
+        using HttpResponseMessage resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && File.Exists(partPath))
+        {
+            File.Move(partPath, finalPath, overwrite: true);
+            return new MediaDownloadResult(true, finalPath, $"Đã hoàn tất tệp: {safeName}");
+        }
+
+        resp.EnsureSuccessStatusCode();
+        bool isResume = resp.StatusCode == HttpStatusCode.PartialContent && existingBytes > 0;
+        long totalBytes = (resp.Content.Headers.ContentLength ?? 0) + (isResume ? existingBytes : 0);
+
+        await using (FileStream fs = new(partPath, isResume ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None))
+        await using (Stream net = await resp.Content.ReadAsStreamAsync(ct))
+        {
+            byte[] buf = new byte[64 * 1024];
+            long written = isResume ? existingBytes : 0;
+            int read;
+            DateTime lastReport = DateTime.MinValue;
+            while ((read = await net.ReadAsync(buf, ct)) > 0)
+            {
+                await fs.WriteAsync(buf.AsMemory(0, read), ct);
+                written += read;
+                if ((DateTime.UtcNow - lastReport).TotalMilliseconds >= 350)
+                {
+                    lastReport = DateTime.UtcNow;
+                    string pct = totalBytes > 0 ? $" ({written * 100.0 / totalBytes:F0}%)" : string.Empty;
+                    onProgress?.Invoke($"Đang tải trực tiếp{pct} · {written / (1024.0 * 1024.0):F1} MB");
+                }
+            }
+        }
+
+        File.Move(partPath, finalPath, overwrite: true);
+        double finalMb = new FileInfo(finalPath).Length / (1024.0 * 1024.0);
+        return new MediaDownloadResult(true, finalPath, $"Đã tải trực tiếp ({finalMb:F1} MB): {safeName}");
     }
 
     private async Task<string> EnsureYtDlpAsync(Action<string>? onProgress, CancellationToken ct)

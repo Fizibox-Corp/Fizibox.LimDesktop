@@ -463,7 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    // Media Downloader (Yoinks-style) state
+    // Media Downloader (bulk queue + resume + dedupe) state
     public IReadOnlyList<string> MediaFormatOptions { get; } =
     [
         "Video tốt nhất (MP4)",
@@ -471,6 +471,10 @@ public sealed partial class MainViewModel : ObservableObject
         "Video 720p (MP4)",
         "Chỉ âm thanh (MP3)"
     ];
+
+    public ObservableCollection<MediaQueueRowItem> MediaQueueItems { get; } = [];
+
+    private CancellationTokenSource? _mediaQueueCts;
 
     [ObservableProperty]
     private string _mediaDownloadUrl = string.Empty;
@@ -482,7 +486,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isDownloadingMedia;
 
     [ObservableProperty]
-    private string _mediaDownloadStatusText = "Dán liên kết YouTube, TikTok, Facebook, Instagram, X… để tải sạch không quảng cáo.";
+    private string _mediaDownloadStatusText = "Dán 1 hoặc nhiều liên kết YouTube, TikTok, Facebook, X hoặc tệp trực tiếp (.mp4/.pdf/.zip…) — tự chống tải trùng & tự sắp thư mục.";
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -2423,6 +2427,30 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void StopMediaDownload()
+    {
+        try
+        {
+            _mediaQueueCts?.Cancel();
+            MediaDownloadStatusText = "Đang dừng hàng đợi tải…";
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void ClearMediaQueue()
+    {
+        if (IsDownloadingMedia)
+        {
+            return;
+        }
+
+        MediaQueueItems.Clear();
+    }
+
+    [RelayCommand]
     private async Task DownloadMediaAsync()
     {
         if (IsDownloadingMedia)
@@ -2441,27 +2469,6 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        List<string> validUrls = [];
-        List<string> failedLines = [];
-        foreach (string u in urls)
-        {
-            var (valid, normalized, _) = MediaDownloadService.ValidateMediaUrl(u);
-            if (valid && !string.IsNullOrEmpty(normalized))
-            {
-                validUrls.Add(normalized);
-            }
-            else
-            {
-                failedLines.Add(u);
-            }
-        }
-
-        if (validUrls.Count == 0)
-        {
-            MediaDownloadStatusText = "Không có liên kết http/https hợp lệ nào để tải.";
-            return;
-        }
-
         MediaDownloadPreset preset = SelectedMediaFormatOption switch
         {
             "Video 1080p (MP4)" => MediaDownloadPreset.Mp41080p,
@@ -2470,43 +2477,124 @@ public sealed partial class MainViewModel : ObservableObject
             _ => MediaDownloadPreset.BestMp4
         };
 
+        List<MediaQueueRowItem> batchItems = [];
+        List<string> failedLines = [];
+        foreach (string u in urls)
+        {
+            var (valid, normalized, _) = MediaDownloadService.ValidateMediaUrl(u);
+            if (valid && !string.IsNullOrEmpty(normalized))
+            {
+                string source = MediaDownloadService.ResolveSourceSubfolder(normalized, preset);
+                MediaQueueRowItem row = new(normalized, source);
+                batchItems.Add(row);
+                MediaQueueItems.Insert(0, row);
+            }
+            else
+            {
+                failedLines.Add(u);
+            }
+        }
+
+        if (batchItems.Count == 0)
+        {
+            MediaDownloadStatusText = "Không có liên kết http/https hợp lệ nào để tải.";
+            return;
+        }
+
         IsDownloadingMedia = true;
+        _mediaQueueCts?.Dispose();
+        _mediaQueueCts = new CancellationTokenSource();
+        CancellationToken ct = _mediaQueueCts.Token;
+
         int succeeded = 0;
+        int skipped = 0;
+        object syncLock = new();
         string lastError = string.Empty;
+
         try
         {
             MediaDownloadService svc = new(_sandbox.WorkspaceRoot);
-            for (int i = 0; i < validUrls.Count; i++)
+            using SemaphoreSlim globalGate = new(3, 3);
+            MediaDownloadStatusText = $"Đang xử lý hàng đợi {batchItems.Count} liên kết (tối đa 3 song song, 1 luồng/domain)…";
+
+            List<Task> tasks = batchItems.Select(async item =>
             {
-                string currentUrl = validUrls[i];
-                string prefix = validUrls.Count > 1 ? $"[{i + 1}/{validUrls.Count}] " : string.Empty;
-                MediaDownloadStatusText = $"{prefix}Đang tải…";
-
-                MediaDownloadResult res = await svc.DownloadAsync(
-                    currentUrl,
-                    preset,
-                    onProgress: msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MediaDownloadStatusText = $"{prefix}{msg}"));
-
-                if (res.Succeeded)
+                try
                 {
-                    succeeded++;
+                    await globalGate.WaitAsync(ct);
                 }
-                else
+                catch (OperationCanceledException)
                 {
-                    failedLines.Add(currentUrl);
-                    lastError = res.Message;
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Đã dừng", "#64748B", "Hàng đợi đã bị dừng."));
+                    lock (syncLock) { failedLines.Add(item.Url); }
+                    return;
                 }
-            }
+
+                try
+                {
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Đang tải", "#0D9488", "Đang kết nối…"));
+                    MediaDownloadResult res = await svc.DownloadAsync(
+                        item.Url,
+                        preset,
+                        onProgress: msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+                        {
+                            item.DetailText = msg;
+                            MediaDownloadStatusText = $"[{item.SourceLabel}] {msg}";
+                        }),
+                        ct: ct);
+
+                    if (res.Succeeded && res.SkippedDuplicate)
+                    {
+                        Interlocked.Increment(ref skipped);
+                        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Trùng · Bỏ qua", "#D97706", res.Message));
+                    }
+                    else if (res.Succeeded)
+                    {
+                        Interlocked.Increment(ref succeeded);
+                        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Hoàn thành", "#16A34A", res.Message));
+                    }
+                    else
+                    {
+                        lock (syncLock)
+                        {
+                            failedLines.Add(item.Url);
+                            lastError = res.Message;
+                        }
+                        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Lỗi", "#DC2626", res.Message));
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    lock (syncLock) { failedLines.Add(item.Url); }
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Đã dừng", "#64748B", "Đã dừng theo yêu cầu."));
+                }
+                catch (Exception ex)
+                {
+                    lock (syncLock)
+                    {
+                        failedLines.Add(item.Url);
+                        lastError = ex.Message;
+                    }
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => item.SetState("Lỗi", "#DC2626", ex.Message));
+                }
+                finally
+                {
+                    globalGate.Release();
+                }
+            }).ToList();
+
+            await Task.WhenAll(tasks);
 
             MediaDownloadUrl = string.Join(Environment.NewLine, failedLines);
             if (failedLines.Count == 0)
             {
-                MediaDownloadStatusText = $"Đã tải thành công {succeeded}/{validUrls.Count} liên kết vào thư mục downloads.";
+                string skipNote = skipped > 0 ? $" (bỏ qua {skipped} link trùng)" : string.Empty;
+                MediaDownloadStatusText = $"Hoàn tất: tải mới {succeeded}/{batchItems.Count} liên kết{skipNote} vào thư mục downloads.";
                 MascotSpeechRequested?.Invoke($"Đã tải xong {succeeded} tệp media rồi nè!", MascotMood.Happy, 6);
             }
             else
             {
-                MediaDownloadStatusText = $"Hoàn tất {succeeded}/{urls.Count} liên kết. Còn {failedLines.Count} link lỗi (đã giữ lại trong ô nhập): {lastError}";
+                MediaDownloadStatusText = $"Tải mới {succeeded}, trùng {skipped}, còn {failedLines.Count} link lỗi/dừng (đã giữ lại trong ô nhập để bấm Tải ngay thử lại). {lastError}";
             }
         }
         catch (Exception ex)
@@ -3031,3 +3119,32 @@ public sealed partial class MainViewModel : ObservableObject
         return approved;
     }
 }
+
+public sealed partial class MediaQueueRowItem : ObservableObject
+{
+    public string Url { get; }
+    public string SourceLabel { get; }
+
+    [ObservableProperty]
+    private string _statusBadge = "Chờ tải";
+
+    [ObservableProperty]
+    private string _statusColor = "#64748B";
+
+    [ObservableProperty]
+    private string _detailText = "Đang xếp hàng đợi…";
+
+    public MediaQueueRowItem(string url, string sourceLabel)
+    {
+        Url = url;
+        SourceLabel = sourceLabel;
+    }
+
+    public void SetState(string badge, string colorHex, string detail)
+    {
+        StatusBadge = badge;
+        StatusColor = colorHex;
+        DetailText = detail;
+    }
+}
+

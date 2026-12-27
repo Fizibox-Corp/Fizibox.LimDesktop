@@ -2,12 +2,12 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Media · Tải Video / Tách MP3 — Fizibox Lim"
+                 Title="Media · Tải Video / Nhạc / Tệp hàng loạt — Fizibox Lim"
                  Icon="pack://application:,,,/Assets/lim-app.ico"
-                 Width="740"
-                 Height="420"
-                 MinWidth="640"
-                 MinHeight="360"
+                 Width="840"
+                 Height="560"
+                 MinWidth="720"
+                 MinHeight="460"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
@@ -20,27 +20,36 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Media · Tải Video / Tách MP3 &amp; Tạo phụ đề .srt" ShowMaximize="False" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="Media · Tải Video / Tách MP3 / Tệp hàng loạt &amp; Phụ đề .srt" ShowMaximize="True" ShowMinimize="True" />
 
     <Border Grid.Row="1" Background="{StaticResource Canvas}" Padding="20">
       <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="20">
-        <DockPanel>
-          <!-- Header (dedicated row, never overlaps buttons) -->
-          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <TextBlock Text="Dán 1 hoặc nhiều liên kết Video / Nhạc (mỗi dòng 1 link)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-            <TextBlock Text="Hỗ trợ YouTube, TikTok, Facebook, Instagram, X và 1.800+ trang — sạch không quảng cáo." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="92" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <!-- Row 0: Header -->
+          <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Dán 1 hoặc nhiều liên kết Video / Nhạc / Tệp trực tiếp (mỗi dòng 1 link)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+            <TextBlock Text="Hỗ trợ YouTube, TikTok, Facebook, Instagram, X &amp; link tệp trực tiếp (.mp4, .pdf, .zip…) — tải song song, tự chống trùng, tự nối tiếp khi rớt mạng &amp; tự sắp thư mục." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
-          <!-- Footer status & notice -->
-          <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
-              <TextBlock Text="{Binding MediaDownloadStatusText}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
-            </Border>
-            <TextBlock Text="Tự tải yt-dlp chính chủ (có kiểm mã SHA-256) khi dùng lần đầu. Chỉ tải nội dung bạn có quyền lưu trữ." FontSize="11" Foreground="{StaticResource Muted}" />
-          </StackPanel>
+          <!-- Row 1: Multi-line URL input -->
+          <ui:TextBox Grid.Row="1"
+                      Text="{Binding MediaDownloadUrl, UpdateSourceTrigger=PropertyChanged}"
+                      AcceptsReturn="True"
+                      TextWrapping="NoWrap"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Auto"
+                      PlaceholderText="Dán mỗi dòng 1 liên kết, ví dụ:&#x0a;https://youtu.be/...&#x0a;https://www.tiktok.com/@.../video/..." />
 
-          <!-- Action toolbar (prominent buttons + wide ComboBox) -->
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+          <!-- Row 2: Prominent Action Toolbar -->
+          <DockPanel Grid.Row="2" Margin="0,12,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <ui:Button Appearance="Secondary"
                          BorderBrush="{StaticResource Accent}"
@@ -62,27 +71,81 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <ComboBox ItemsSource="{Binding MediaFormatOptions}"
                         SelectedItem="{Binding SelectedMediaFormatOption}"
-                        Width="220"
+                        Width="210"
                         Height="34"
-                        Margin="0,0,10,0" />
+                        Margin="0,0,8,0" />
               <ui:Button Appearance="Primary"
                          Icon="{ui:SymbolIcon PlayCircle24}"
                          Content="Tải ngay"
                          Command="{Binding DownloadMediaCommand}"
                          Height="34"
-                         Padding="18,0"
-                         FontWeight="SemiBold" />
+                         Padding="16,0"
+                         FontWeight="SemiBold"
+                         Margin="0,0,8,0" />
+              <ui:Button Appearance="Danger"
+                         Icon="{ui:SymbolIcon Stop24}"
+                         Content="Dừng"
+                         Command="{Binding StopMediaDownloadCommand}"
+                         IsEnabled="{Binding IsDownloadingMedia}"
+                         Height="34"
+                         Padding="12,0" />
             </StackPanel>
           </DockPanel>
 
-          <!-- Multi-line URL input -->
-          <ui:TextBox Text="{Binding MediaDownloadUrl, UpdateSourceTrigger=PropertyChanged}"
-                      AcceptsReturn="True"
-                      TextWrapping="NoWrap"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Auto"
-                      PlaceholderText="Dán mỗi dòng 1 liên kết, ví dụ:&#x0a;https://youtu.be/...&#x0a;https://www.tiktok.com/@.../video/..." />
-        </DockPanel>
+          <!-- Row 3: Visual Download Queue -->
+          <Border Grid.Row="3" Background="{StaticResource Canvas}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <ui:Button DockPanel.Dock="Right"
+                           Appearance="Transparent"
+                           Content="Xóa danh sách"
+                           Command="{Binding ClearMediaQueueCommand}"
+                           FontSize="12"
+                           Padding="8,3" />
+                <TextBlock Text="Hàng đợi tải xuống" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding MediaQueueItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+
+                          <Border Grid.Column="0" Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="8,3" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SourceLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                          </Border>
+
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding Url}" FontSize="13" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                          </StackPanel>
+
+                          <Border Grid.Column="2" Background="{Binding StatusColor}" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding StatusBadge}" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+
+          <!-- Row 4: Footer status & notice -->
+          <StackPanel Grid.Row="4" Margin="0,10,0,0">
+            <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,4">
+              <TextBlock Text="{Binding MediaDownloadStatusText}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
+            </Border>
+            <TextBlock Text="Tự tải yt-dlp chính chủ (kiểm SHA-256) lần đầu · Tự lưu vào downloads\YouTube, TikTok, Audio, Files… · Chỉ tải nội dung bạn có quyền lưu trữ." FontSize="11" Foreground="{StaticResource Muted}" />
+          </StackPanel>
+        </Grid>
       </Border>
     </Border>
   </Grid>
