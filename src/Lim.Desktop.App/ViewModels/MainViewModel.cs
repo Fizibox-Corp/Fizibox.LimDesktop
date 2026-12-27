@@ -715,6 +715,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(AutoComputerUseButtonText));
+        OnPropertyChanged(nameof(VoiceDownloadButtonText));
+        OnPropertyChanged(nameof(VoiceListenButtonText));
+        OnPropertyChanged(nameof(VoicePartialDisplay));
+        OnPropertyChanged(nameof(SandboxSummaryDisplay));
         if (_policyEngine is not null)
         {
             RefreshToolRows();
@@ -789,9 +793,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _canDownloadVoiceModels = true;
 
     public string VoiceDownloadButtonText =>
-        IsDownloadingModels ? "Đang tải mô hình…"
-        : CanDownloadVoiceModels ? "Tải mô hình giọng nói (~85 MB)"
-        : "Đã cài đặt đầy đủ";
+        IsDownloadingModels ? Lim.Desktop.App.Localization.AppLocalization.T("Đang tải mô hình…", "Downloading models…")
+        : CanDownloadVoiceModels ? Lim.Desktop.App.Localization.AppLocalization.T("Tải mô hình giọng nói (~85 MB)", "Download voice models (~85 MB)")
+        : Lim.Desktop.App.Localization.AppLocalization.T("Đã cài đặt đầy đủ", "All models installed");
 
     [ObservableProperty]
     private string _voiceprintStatus = string.Empty;
@@ -806,13 +810,24 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(VoiceListenButtonText))]
     private bool _isVoiceListening;
 
-    public string VoiceListenButtonText => IsVoiceListening ? "Dừng nghe giọng nói" : "Bắt đầu nghe giọng nói";
+    public string VoiceListenButtonText => IsVoiceListening
+        ? Lim.Desktop.App.Localization.AppLocalization.T("Dừng nghe giọng nói", "Stop listening")
+        : Lim.Desktop.App.Localization.AppLocalization.T("Bắt đầu nghe giọng nói", "Start listening");
 
     [ObservableProperty]
     private double _micLevelPercent;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VoicePartialDisplay))]
     private string _voicePartialTranscript = string.Empty;
+
+    public string VoicePartialDisplay => Lim.Desktop.App.Localization.AppLocalization.T(
+        $"Nghe tạm: {VoicePartialTranscript}",
+        $"Live transcript: {VoicePartialTranscript}");
+
+    public string SandboxSummaryDisplay => Lim.Desktop.App.Localization.AppLocalization.T(
+        $"Thư mục Sandbox mặc định: {SandboxWorkspacePath}  ·  5 công cụ rủi ro tắt mặc định, bật qua Windows Hello hoặc khoá cứng qua Registry/GPO.",
+        $"Default Sandbox folder: {SandboxWorkspacePath}  ·  5 risky tools disabled by default, enabled via Windows Hello or locked via Registry/GPO.");
 
     [ObservableProperty]
     private string _voiceStatusText = "Sẵn sàng cấu hình giọng nói offline.";
@@ -963,7 +978,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         _settings.ComputerUseMode = target;
         _settingsStore.Save(_settings);
-        SecurityNoticeText = $"Chế độ thao tác màn hình hiện tại: {value}. (Nhấn Esc 2 lần bất cứ lúc nào để dừng khẩn cấp.)";
+        SecurityNoticeText = Lim.Desktop.App.Localization.AppLocalization.T(
+            $"Chế độ thao tác màn hình hiện tại: {value}. (Nhấn Esc 2 lần bất cứ lúc nào để dừng khẩn cấp.)",
+            $"Current screen automation mode: {value}. (Press Esc twice anytime for emergency stop.)");
     }
 
     [ObservableProperty]

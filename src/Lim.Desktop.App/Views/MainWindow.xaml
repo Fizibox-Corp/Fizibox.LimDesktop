@@ -1904,7 +1904,7 @@
 
               </DockPanel>
 
-              <TextBlock Text="{Binding SandboxWorkspacePath, StringFormat='Thư mục Sandbox mặc định: {0}  ·  5 công cụ rủi ro tắt mặc định, bật qua Windows Hello hoặc khoá cứng qua Registry/GPO.'}"
+              <TextBlock Text="{Binding SandboxSummaryDisplay}"
 
                          FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,16" TextWrapping="Wrap" />
 
@@ -2236,7 +2236,7 @@
 
 
 
-                    <TextBlock Text="{Binding VoicePartialTranscript, StringFormat='Nghe tạm: {0}'}"
+                    <TextBlock Text="{Binding VoicePartialDisplay}"
 
                                FontSize="12"
 
