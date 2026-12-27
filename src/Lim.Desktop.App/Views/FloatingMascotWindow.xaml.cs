@@ -23,6 +23,7 @@ public partial class FloatingMascotWindow : Window
     private readonly Action? _onOpenMedia;
     private readonly Action? _onOpenDocSearch;
     private readonly Action? _onOpenLanShare;
+    private readonly Action? _onToggleLanguage;
     private readonly DispatcherTimer _animTimer;
     private readonly DispatcherTimer _calloutTimer;
     private readonly Random _rng = new();
@@ -53,7 +54,8 @@ public partial class FloatingMascotWindow : Window
         Action? onOpenTasks = null,
         Action? onOpenMedia = null,
         Action? onOpenDocSearch = null,
-        Action? onOpenLanShare = null)
+        Action? onOpenLanShare = null,
+        Action? onToggleLanguage = null)
     {
         InitializeComponent();
         _onOpenMain = onOpenMain;
@@ -68,6 +70,7 @@ public partial class FloatingMascotWindow : Window
         _onOpenMedia = onOpenMedia;
         _onOpenDocSearch = onOpenDocSearch;
         _onOpenLanShare = onOpenLanShare;
+        _onToggleLanguage = onToggleLanguage;
 
         Rect workArea = SystemParameters.WorkArea;
         Left = workArea.Right - Width - 24;
@@ -245,6 +248,7 @@ public partial class FloatingMascotWindow : Window
     private void CaptureRegion_Click(object sender, RoutedEventArgs e) => _onCaptureRegion?.Invoke();
     private void MoodHappy_Click(object sender, RoutedEventArgs e) => SetMood(MascotMood.Happy);
     private void MoodThinking_Click(object sender, RoutedEventArgs e) => SetMood(MascotMood.Thinking);
+    private void ToggleLanguage_Click(object sender, RoutedEventArgs e) => _onToggleLanguage?.Invoke();
     private void HideMascot_Click(object sender, RoutedEventArgs e) => _onHideRequested();
 
     public void ApplyShortcutConfig(MascotShortcutSettings config)

@@ -76,6 +76,7 @@
   <sys:String x:Key="Str_Lim_CaptureRegionMenu">Capture screen region (Ctrl+Alt+S)</sys:String>
   <sys:String x:Key="Str_Lim_MoodHappy">Mood: Happy</sys:String>
   <sys:String x:Key="Str_Lim_MoodThinking">Mood: Thinking</sys:String>
+  <sys:String x:Key="Str_Lim_ToggleLang">Language: English → Tiếng Việt</sys:String>
   <sys:String x:Key="Str_Lim_Hide">Hide floating Lim</sys:String>
   <sys:String x:Key="Str_Lim_RootTooltip">Fizibox Lim · AI Assistant (Click to open main window, drag to move)</sys:String>
   <sys:String x:Key="Str_Lim_BtnSubtitle">Live Subtitles (Ctrl+Alt+M)</sys:String>

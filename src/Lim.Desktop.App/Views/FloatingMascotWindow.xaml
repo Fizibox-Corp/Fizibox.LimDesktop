@@ -24,6 +24,7 @@
       <MenuItem Header="{DynamicResource Str_Lim_MoodHappy}" Click="MoodHappy_Click" />
       <MenuItem Header="{DynamicResource Str_Lim_MoodThinking}" Click="MoodThinking_Click" />
       <Separator />
+      <MenuItem Header="{DynamicResource Str_Lim_ToggleLang}" Click="ToggleLanguage_Click" />
       <MenuItem Header="{DynamicResource Str_Lim_Hide}" Click="HideMascot_Click" />
     </ContextMenu>
   </Window.ContextMenu>

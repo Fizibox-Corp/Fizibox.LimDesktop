@@ -302,7 +302,8 @@ public partial class App : System.Windows.Application
             onOpenTasks: OpenTasksWindow,
             onOpenMedia: OpenMediaWindow,
             onOpenDocSearch: OpenDocSearchWindow,
-            onOpenLanShare: OpenLanShareWindow);
+            onOpenLanShare: OpenLanShareWindow,
+            onToggleLanguage: () => vm.ToggleLanguageCommand.Execute(null));
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

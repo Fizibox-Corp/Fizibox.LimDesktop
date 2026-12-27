@@ -76,6 +76,7 @@
   <sys:String x:Key="Str_Lim_CaptureRegionMenu">Chụp vùng màn hình (Ctrl+Alt+S)</sys:String>
   <sys:String x:Key="Str_Lim_MoodHappy">Biểu cảm: Vui vẻ</sys:String>
   <sys:String x:Key="Str_Lim_MoodThinking">Biểu cảm: Đang suy nghĩ</sys:String>
+  <sys:String x:Key="Str_Lim_ToggleLang">Ngôn ngữ: Tiếng Việt → English</sys:String>
   <sys:String x:Key="Str_Lim_Hide">Ẩn trợ lý nổi Lim</sys:String>
   <sys:String x:Key="Str_Lim_RootTooltip">Fizibox Lim · Trợ lý AI (Nhấn vào Lim để mở cửa sổ chính, kéo để di chuyển)</sys:String>
   <sys:String x:Key="Str_Lim_BtnSubtitle">Phụ đề họp (Ctrl+Alt+M)</sys:String>
