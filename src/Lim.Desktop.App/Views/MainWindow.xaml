@@ -1061,7 +1061,7 @@
           <ScrollViewer Visibility="{Binding ShowTasks, Converter={StaticResource BoolVis}}"
                         VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24">
-              <TextBlock Text="Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)" Style="{StaticResource PageTitle}" />
+              <TextBlock Text="Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)" Style="{StaticResource ScreenTitle}" />
               <TextBlock Text="Thêm việc nhanh bằng tay hoặc nói với Lim ('Lim ơi nhắc anh 3 giờ chiều gửi báo cáo'). Lịch .ics chỉ đọc từ Google Calendar / Outlook và tự nhắc trước 5 phút."
                          FontSize="13"
                          Foreground="{StaticResource Muted}"

@@ -280,6 +280,17 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
+            try
+            {
+                System.IO.Directory.CreateDirectory(AppPaths.LogsDirectory);
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(AppPaths.LogsDirectory, "startup-error.log"),
+                    $"[{DateTimeOffset.Now:O}] {ex}\n\n");
+            }
+            catch
+            {
+            }
+
             System.Windows.MessageBox.Show(
                 $"Không thể khởi động Fizibox Lim Desktop:\n{ex.Message}",
                 "Fizibox Lim Desktop",
