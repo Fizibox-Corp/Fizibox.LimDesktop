@@ -4,9 +4,9 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Việc cần làm &amp; Lịch trình — Fizibox Lim"
                  Icon="pack://application:,,,/Assets/lim-app.ico"
-                 Width="1080"
+                 Width="1160"
                  Height="680"
-                 MinWidth="900"
+                 MinWidth="980"
                  MinHeight="560"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -63,7 +63,7 @@
     <!-- Main 3-Column Workspace (fills full height) -->
     <Grid Grid.Row="2" Background="{StaticResource Canvas}" Margin="16">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="268" />
+        <ColumnDefinition Width="340" />
         <ColumnDefinition Width="14" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="14" />
@@ -76,6 +76,7 @@
           <StackPanel>
             <TextBlock Text="Lịch tháng" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
             <Calendar SelectedDate="{Binding SelectedCalendarDate, Mode=TwoWay}"
+                      Width="304"
                       HorizontalAlignment="Center"
                       Margin="0,0,0,10" />
 
