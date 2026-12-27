@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Việc cần làm &amp; Lịch trình — Fizibox Lim"
+                 Title="{DynamicResource Str_Win_Tasks}"
                  Icon="pack://application:,,,/Assets/lim-app.ico"
                  Width="1160"
                  Height="680"
@@ -90,7 +90,7 @@
 
             <Separator Background="{StaticResource Line}" Margin="0,0,0,12" />
             <DockPanel Margin="0,0,0,6">
-              <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCalendarsCommand}" Width="26" Height="26" Padding="0" ToolTip="Làm mới lịch .ics" />
+              <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCalendarsCommand}" Width="26" Height="26" Padding="0" ToolTip="{DynamicResource Str_Tasks_RefreshTip}" />
               <TextBlock Text="{DynamicResource Str_Tasks_IcsSources}" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
             </DockPanel>
             <ui:TextBox Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{DynamicResource Str_Tasks_IcsPlaceholder}" Margin="0,0,0,6" />
@@ -149,10 +149,10 @@
                         <Border CornerRadius="10" Padding="8,2" Margin="6,0,6,0" Background="{StaticResource AccentSoft}">
                           <TextBlock Text="{Binding StatusTag}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                         </Border>
-                        <ui:Button Appearance="Secondary" Content="+10p" ToolTip="Hoãn nhắc thêm 10 phút"
+                        <ui:Button Appearance="Secondary" Content="+10p" ToolTip="{DynamicResource Str_Tasks_SnoozeTip}"
                                    Command="{Binding DataContext.SnoozeTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                    Height="26" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
-                        <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete16}" ToolTip="Xoá việc"
+                        <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete16}" ToolTip="{DynamicResource Str_Tasks_DeleteTip}"
                                    Command="{Binding DataContext.DeleteTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                    Width="26" Height="26" Padding="0" />
                       </StackPanel>

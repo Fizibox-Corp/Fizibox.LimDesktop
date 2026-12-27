@@ -47,7 +47,9 @@ public partial class RegionRecorderBarWindow : Window
         }
 
         CaptureOneFrame();
-        TimerLabel.Text = $"Đang quay {elapsed:mm\\:ss} ({CapturedFrames.Count} khung)";
+        TimerLabel.Text = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+            ? $"Recording {elapsed:mm\\:ss} ({CapturedFrames.Count} frames)"
+            : $"Đang quay {elapsed:mm\\:ss} ({CapturedFrames.Count} khung)";
     }
 
     private void CaptureOneFrame()

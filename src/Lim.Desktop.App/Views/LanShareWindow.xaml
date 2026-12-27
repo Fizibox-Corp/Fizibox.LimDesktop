@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Chia sẻ tệp LAN giữa các máy Fizibox Lim"
+                 Title="{DynamicResource Str_Win_LanShare}"
                  Icon="pack://application:,,,/Assets/lim-app.ico"
                  Width="960"
                  Height="620"
@@ -58,7 +58,7 @@
               </StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
                 <TextBlock Text="{DynamicResource Str_LanPinLabel}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <ui:TextBox Text="{Binding LanSharePin, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="32" PlaceholderText="Để trống" />
+                <ui:TextBox Text="{Binding LanSharePin, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="32" PlaceholderText="{DynamicResource Str_LeaveBlank}" />
               </StackPanel>
               <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
                 <TextBlock Text="{Binding LanShareAddressText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />

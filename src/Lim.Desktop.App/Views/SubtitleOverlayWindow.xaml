@@ -1,7 +1,7 @@
 <Window x:Class="Lim.Desktop.App.Views.SubtitleOverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Lim · Phụ đề họp song ngữ"
+        Title="{DynamicResource Str_Win_Subtitles}"
         Width="860"
         Height="185"
         WindowStyle="None"

@@ -220,8 +220,8 @@
                 Canvas.Left="152" Canvas.Top="8" Width="24" Height="24" CornerRadius="12"
                 Background="#E8FFFFFF" BorderBrush="#94A3B8" BorderThickness="1.1" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Ẩn trợ lý Lim (mở lại ở khay hệ thống)"
-                ToolTip="Ẩn trợ lý nổi Lim (mở lại từ biểu tượng khay hệ thống)"
+                Tag="{DynamicResource Str_Lim_HideTag}"
+                ToolTip="{DynamicResource Str_Lim_HideTip}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="HideBtn_MouseLeftButtonDown">
           <Border.RenderTransform>

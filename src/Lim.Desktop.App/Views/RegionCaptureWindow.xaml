@@ -18,7 +18,7 @@
             Background="#CC301638"
             CornerRadius="8"
             Padding="12,6">
-      <TextBlock Text="Kéo chuột để chọn vùng cần chụp · Nhấn Esc để huỷ"
+      <TextBlock Text="{DynamicResource Str_Capture_Hint}"
                  Foreground="White"
                  FontSize="13"
                  FontWeight="Medium" />

@@ -1,7 +1,7 @@
 <Window x:Class="Lim.Desktop.App.Views.RegionRecorderBarWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Lim · Đang quay vùng màn hình"
+        Title="{DynamicResource Str_Win_Recorder}"
         Width="330"
         Height="44"
         WindowStyle="None"
@@ -16,11 +16,11 @@
     <DockPanel VerticalAlignment="Center">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
         <Ellipse Width="10" Height="10" Fill="#DC2626" Margin="0,0,8,0" />
-        <TextBlock x:Name="TimerLabel" Text="Đang quay 00:00 (0 khung)" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock x:Name="TimerLabel" Text="{DynamicResource Str_Rec_Initial}" Foreground="White" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <Button Content="Dừng &amp; Gửi" Click="Stop_Click" Padding="10,4" Margin="0,0,6,0" FontSize="12" Background="#7E5394" Foreground="White" BorderThickness="0" />
-        <Button Content="Huỷ" Click="Cancel_Click" Padding="8,4" FontSize="12" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
+        <Button Content="{DynamicResource Str_Rec_StopSend}" Click="Stop_Click" Padding="10,4" Margin="0,0,6,0" FontSize="12" Background="#7E5394" Foreground="White" BorderThickness="0" />
+        <Button Content="{DynamicResource Str_Cancel}" Click="Cancel_Click" Padding="8,4" FontSize="12" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
       </StackPanel>
     </DockPanel>
   </Border>

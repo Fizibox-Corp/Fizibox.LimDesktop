@@ -1665,7 +1665,7 @@ public sealed partial class MainViewModel : ObservableObject
         ChatScrollRequested?.Invoke();
 
         IsSending = true;
-        StatusSummary = "Lim đang suy nghĩ…";
+        StatusSummary = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en" ? "Lim is thinking…" : "Lim đang suy nghĩ…";
         MascotMoodChanged?.Invoke(MascotMood.Thinking);
 
         _streamCts?.Cancel();
@@ -1759,7 +1759,9 @@ public sealed partial class MainViewModel : ObservableObject
                         thinkingChars += evt.Text.Length;
                         if (!hasRealText)
                         {
-                            StatusSummary = $"Lim đang suy nghĩ… ({thinkingChars} ký tự)";
+                            StatusSummary = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+                                ? $"Lim is thinking… ({thinkingChars} chars)"
+                                : $"Lim đang suy nghĩ… ({thinkingChars} ký tự)";
                         }
                     }
                     else if (evt.Kind == AiStreamEventKind.TextDelta && !string.IsNullOrEmpty(evt.Text))

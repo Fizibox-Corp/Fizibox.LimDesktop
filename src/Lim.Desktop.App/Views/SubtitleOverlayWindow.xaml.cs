@@ -39,7 +39,13 @@ public partial class SubtitleOverlayWindow : Window
     private readonly ObservableCollection<SubtitleLineView> _items = [];
     private readonly List<(string Speaker, string Translated, string Original)> _rawLines =
     [
-        ("Lim", "Bấm \"▶ Nghe họp (Máy + Mic)\" để nhận & dịch song song 2 kênh: Audio máy (Đối phương) + Micro (Bạn).", "Click \"▶ Nghe họp (Máy + Mic)\" to capture system audio + microphone with echo gating.")
+        ("Lim",
+         Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+             ? "Click \"▶ Listen (System + Mic)\" to capture & translate 2 channels: System Audio + Microphone."
+             : "Bấm \"▶ Nghe họp (Máy + Mic)\" để nhận & dịch song song 2 kênh: Audio máy (Đối phương) + Micro (Bạn).",
+         Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+             ? "System audio (Other) + Microphone (You) with echo gating."
+             : "Click \"▶ Nghe họp (Máy + Mic)\" to capture system audio + microphone with echo gating.")
     ];
 
     private double _fontSize = 22;

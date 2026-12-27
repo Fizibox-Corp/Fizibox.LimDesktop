@@ -170,7 +170,9 @@ public partial class QuickAssistWindow : FluentWindow
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         SetOutputMarkdown("Đang suy nghĩ…");
-        StatusLabel.Text = hasImage ? "Lim đang đọc ảnh & suy nghĩ…" : "Lim đang suy nghĩ…";
+        StatusLabel.Text = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+            ? (hasImage ? "Lim is reading image & thinking…" : "Lim is thinking…")
+            : (hasImage ? "Lim đang đọc ảnh & suy nghĩ…" : "Lim đang suy nghĩ…");
         RunButton.IsEnabled = false;
 
         try
@@ -188,7 +190,9 @@ public partial class QuickAssistWindow : FluentWindow
                     thinkingChars += evt.Text.Length;
                     if (!hasRealText)
                     {
-                        StatusLabel.Text = $"Lim đang suy nghĩ… ({thinkingChars} ký tự)";
+                        StatusLabel.Text = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+                            ? $"Lim is thinking… ({thinkingChars} chars)"
+                            : $"Lim đang suy nghĩ… ({thinkingChars} ký tự)";
                     }
                 }
                 else if (evt.Kind == AiStreamEventKind.TextDelta && !string.IsNullOrEmpty(evt.Text))
