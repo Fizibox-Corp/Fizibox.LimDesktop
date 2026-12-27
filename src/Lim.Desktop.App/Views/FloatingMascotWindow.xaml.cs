@@ -269,12 +269,12 @@ public partial class FloatingMascotWindow : Window
 
             if (visibleArc.Count > 0)
             {
-                const double cx = 114.0;
-                const double cy = 62.0;
-                const double rx = 86.0;
-                const double ry = 60.0;
-                const double startDeg = 228.0; // top-left
-                const double endDeg = 104.0;   // bottom-center
+                const double cx = 108.0;
+                const double cy = 58.0;
+                const double rx = 92.0;
+                const double ry = 56.0;
+                const double startDeg = 132.0; // top-left (CC)
+                const double endDeg = 246.0;   // bottom-left (Mic)
 
                 for (int i = 0; i < visibleArc.Count; i++)
                 {
@@ -285,7 +285,7 @@ public partial class FloatingMascotWindow : Window
                     double w = double.IsNaN(btn.Width) ? 28.0 : btn.Width;
                     double h = double.IsNaN(btn.Height) ? 28.0 : btn.Height;
                     double left = Math.Clamp(cx + Math.Cos(rad) * rx - w / 2.0, 2.0, 152.0);
-                    double top = Math.Clamp(cy - Math.Sin(rad) * ry - h / 2.0, 2.0, 100.0);
+                    double top = Math.Clamp(cy - Math.Sin(rad) * ry - h / 2.0, 2.0, 98.0);
                     System.Windows.Controls.Canvas.SetLeft(btn, left);
                     System.Windows.Controls.Canvas.SetTop(btn, top);
                 }
