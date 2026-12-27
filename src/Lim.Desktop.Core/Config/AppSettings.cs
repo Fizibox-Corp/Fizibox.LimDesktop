@@ -53,6 +53,7 @@ public sealed class MascotShortcutSettings
     public bool ShowSubtitleButton { get; set; } = true;
     public bool ShowQuickAssistButton { get; set; } = true;
     public bool ShowTasksButton { get; set; } = true;
+    public bool ShowMediaButton { get; set; } = true;
     public bool ShowRecordButton { get; set; } = true;
     public bool ShowMicButton { get; set; } = true;
     public bool ShowHideButton { get; set; } = true;

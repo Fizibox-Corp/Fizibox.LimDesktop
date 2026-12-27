@@ -20,6 +20,7 @@ public partial class FloatingMascotWindow : Window
     private readonly Action? _onVoiceCommand;
     private readonly Action? _onStopSpeech;
     private readonly Action? _onOpenTasks;
+    private readonly Action? _onOpenMedia;
     private readonly DispatcherTimer _animTimer;
     private readonly DispatcherTimer _calloutTimer;
     private readonly Random _rng = new();
@@ -47,7 +48,8 @@ public partial class FloatingMascotWindow : Window
         Action? onSubtitleOverlay = null,
         Action? onVoiceCommand = null,
         Action? onStopSpeech = null,
-        Action? onOpenTasks = null)
+        Action? onOpenTasks = null,
+        Action? onOpenMedia = null)
     {
         InitializeComponent();
         _onOpenMain = onOpenMain;
@@ -59,6 +61,7 @@ public partial class FloatingMascotWindow : Window
         _onVoiceCommand = onVoiceCommand;
         _onStopSpeech = onStopSpeech;
         _onOpenTasks = onOpenTasks;
+        _onOpenMedia = onOpenMedia;
 
         Rect workArea = SystemParameters.WorkArea;
         Left = workArea.Right - Width - 24;
@@ -250,9 +253,43 @@ public partial class FloatingMascotWindow : Window
             SubtitleBtn.Visibility = config.ShowSubtitleButton ? Visibility.Visible : Visibility.Collapsed;
             QuickAssistBtn.Visibility = config.ShowQuickAssistButton ? Visibility.Visible : Visibility.Collapsed;
             TasksBtn.Visibility = config.ShowTasksButton ? Visibility.Visible : Visibility.Collapsed;
+            MediaBtn.Visibility = config.ShowMediaButton ? Visibility.Visible : Visibility.Collapsed;
             RecordBtn.Visibility = config.ShowRecordButton ? Visibility.Visible : Visibility.Collapsed;
             MicButton.Visibility = config.ShowMicButton ? Visibility.Visible : Visibility.Collapsed;
             HideBtn.Visibility = config.ShowHideButton ? Visibility.Visible : Visibility.Collapsed;
+
+            // Evenly distribute visible left-arc buttons around Lim's center so toggling any button never leaves gaps
+            List<System.Windows.Controls.Border> visibleArc = [];
+            if (config.ShowSubtitleButton) visibleArc.Add(SubtitleBtn);
+            if (config.ShowQuickAssistButton) visibleArc.Add(QuickAssistBtn);
+            if (config.ShowTasksButton) visibleArc.Add(TasksBtn);
+            if (config.ShowMediaButton) visibleArc.Add(MediaBtn);
+            if (config.ShowRecordButton) visibleArc.Add(RecordBtn);
+            if (config.ShowMicButton) visibleArc.Add(MicButton);
+
+            if (visibleArc.Count > 0)
+            {
+                const double cx = 114.0;
+                const double cy = 62.0;
+                const double rx = 86.0;
+                const double ry = 60.0;
+                const double startDeg = 228.0; // top-left
+                const double endDeg = 104.0;   // bottom-center
+
+                for (int i = 0; i < visibleArc.Count; i++)
+                {
+                    double t = visibleArc.Count == 1 ? 0.5 : (double)i / (visibleArc.Count - 1);
+                    double deg = startDeg + (endDeg - startDeg) * t;
+                    double rad = deg * Math.PI / 180.0;
+                    System.Windows.Controls.Border btn = visibleArc[i];
+                    double w = double.IsNaN(btn.Width) ? 28.0 : btn.Width;
+                    double h = double.IsNaN(btn.Height) ? 28.0 : btn.Height;
+                    double left = Math.Clamp(cx + Math.Cos(rad) * rx - w / 2.0, 2.0, 152.0);
+                    double top = Math.Clamp(cy - Math.Sin(rad) * ry - h / 2.0, 2.0, 100.0);
+                    System.Windows.Controls.Canvas.SetLeft(btn, left);
+                    System.Windows.Controls.Canvas.SetTop(btn, top);
+                }
+            }
         });
     }
 
@@ -383,6 +420,13 @@ public partial class FloatingMascotWindow : Window
         e.Handled = true;
         PulseButtonPress(sender);
         _onOpenTasks?.Invoke();
+    }
+
+    private void MediaBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        PulseButtonPress(sender);
+        _onOpenMedia?.Invoke();
     }
 
     private void HideBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

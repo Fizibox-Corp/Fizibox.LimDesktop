@@ -273,7 +273,8 @@ public partial class App : System.Windows.Application
             onSubtitleOverlay: ToggleSubtitleOverlay,
             onVoiceCommand: () => vm.ListenForCommandNowCommand.Execute(null),
             onStopSpeech: () => vm.StopStreamingCommand.Execute(null),
-            onOpenTasks: OpenTasksWindow);
+            onOpenTasks: OpenTasksWindow,
+            onOpenMedia: OpenMediaWindow);
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

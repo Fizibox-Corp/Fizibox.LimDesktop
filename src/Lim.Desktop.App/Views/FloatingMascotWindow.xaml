@@ -122,6 +122,21 @@
           <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
 
+        <!-- 3b. Clean Video / MP3 Downloader -->
+        <Border x:Name="MediaBtn"
+                Canvas.Left="14" Canvas.Top="86" Width="28" Height="28" CornerRadius="14"
+                Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
+                RenderTransformOrigin="0.5,0.5"
+                Tag="Tải Video / Tách MP3"
+                ToolTip="Mở cửa sổ Tải Video / Tách MP3 sạch không quảng cáo"
+                MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
+                MouseLeftButtonDown="MediaBtn_MouseLeftButtonDown">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="1" ScaleY="1" />
+          </Border.RenderTransform>
+          <TextBlock Text="↓" FontSize="13" FontWeight="Bold" Foreground="#7E5394" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
         <!-- 4. Region Screen Record (bottom-left) -->
         <Border x:Name="RecordBtn"
                 Canvas.Left="28" Canvas.Top="98" Width="28" Height="28" CornerRadius="14"
