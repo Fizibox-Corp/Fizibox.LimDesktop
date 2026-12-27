@@ -185,17 +185,57 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _mascotShowQuickAssist = true;
     [ObservableProperty] private bool _mascotShowTasks = true;
     [ObservableProperty] private bool _mascotShowMedia = true;
-    [ObservableProperty] private bool _mascotShowRecord = true;
+    [ObservableProperty] private bool _mascotShowRecord;
     [ObservableProperty] private bool _mascotShowMic = true;
     [ObservableProperty] private bool _mascotShowHide = true;
 
-    partial void OnMascotShowSubtitleChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowQuickAssistChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowTasksChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowMediaChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowRecordChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowMicChanged(bool value) => SaveAndEmitMascotShortcuts();
-    partial void OnMascotShowHideChanged(bool value) => SaveAndEmitMascotShortcuts();
+    [ObservableProperty]
+    private string _mascotShortcutsCountText = "6/6 nút";
+
+    private bool _syncingMascotShortcuts;
+
+    partial void OnMascotShowSubtitleChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowSubtitle = false);
+    partial void OnMascotShowQuickAssistChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowQuickAssist = false);
+    partial void OnMascotShowTasksChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowTasks = false);
+    partial void OnMascotShowMediaChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMedia = false);
+    partial void OnMascotShowRecordChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowRecord = false);
+    partial void OnMascotShowMicChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMic = false);
+    partial void OnMascotShowHideChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowHide = false);
+
+    private void HandleMascotShortcutToggle(bool newValue, Action revert)
+    {
+        if (_syncingMascotShortcuts || _settings is null)
+        {
+            return;
+        }
+
+        int enabledCount =
+            (MascotShowSubtitle ? 1 : 0) +
+            (MascotShowQuickAssist ? 1 : 0) +
+            (MascotShowTasks ? 1 : 0) +
+            (MascotShowMedia ? 1 : 0) +
+            (MascotShowRecord ? 1 : 0) +
+            (MascotShowMic ? 1 : 0) +
+            (MascotShowHide ? 1 : 0);
+
+        if (newValue && enabledCount > MascotShortcutSettings.MaxShortcuts)
+        {
+            _syncingMascotShortcuts = true;
+            try
+            {
+                revert();
+            }
+            finally
+            {
+                _syncingMascotShortcuts = false;
+            }
+
+            MascotShortcutsCountText = $"{MascotShortcutSettings.MaxShortcuts}/{MascotShortcutSettings.MaxShortcuts} nút (đã đạt tối đa — bỏ 1 nút trước khi thêm)";
+            return;
+        }
+
+        SaveAndEmitMascotShortcuts();
+    }
 
     private void SaveAndEmitMascotShortcuts()
     {
@@ -212,20 +252,31 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.MascotShortcuts.ShowMicButton = MascotShowMic;
         _settings.MascotShortcuts.ShowHideButton = MascotShowHide;
         _settingsStore.Save(_settings);
+        MascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         MascotShortcutsChanged?.Invoke(_settings.MascotShortcuts);
     }
 
     [RelayCommand]
     private void ResetMascotShortcuts()
     {
-        MascotShowSubtitle = true;
-        MascotShowQuickAssist = true;
-        MascotShowTasks = true;
-        MascotShowMedia = true;
-        MascotShowRecord = true;
-        MascotShowMic = true;
-        MascotShowHide = true;
-        SecurityNoticeText = "Đã khôi phục mặc định toàn bộ nút tắt quanh Lim Mascot.";
+        _syncingMascotShortcuts = true;
+        try
+        {
+            MascotShowSubtitle = true;
+            MascotShowQuickAssist = true;
+            MascotShowTasks = true;
+            MascotShowMedia = true;
+            MascotShowRecord = false;
+            MascotShowMic = true;
+            MascotShowHide = true;
+        }
+        finally
+        {
+            _syncingMascotShortcuts = false;
+        }
+
+        SaveAndEmitMascotShortcuts();
+        SecurityNoticeText = "Đã khôi phục mặc định 6 nút tắt quanh Lim Mascot.";
     }
     public event Action<string, MascotMood, int>? MascotSpeechRequested;
     public event Action? ChatScrollRequested;
@@ -1033,6 +1084,7 @@ public sealed partial class MainViewModel : ObservableObject
         _mascotShowRecord = _settings.MascotShortcuts.ShowRecordButton;
         _mascotShowMic = _settings.MascotShortcuts.ShowMicButton;
         _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;
+        _mascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch
         {

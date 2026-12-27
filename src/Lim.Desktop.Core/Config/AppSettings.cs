@@ -50,13 +50,24 @@ public sealed class ByomProfile
 
 public sealed class MascotShortcutSettings
 {
+    public const int MaxShortcuts = 6;
+
     public bool ShowSubtitleButton { get; set; } = true;
     public bool ShowQuickAssistButton { get; set; } = true;
     public bool ShowTasksButton { get; set; } = true;
     public bool ShowMediaButton { get; set; } = true;
-    public bool ShowRecordButton { get; set; } = true;
+    public bool ShowRecordButton { get; set; }
     public bool ShowMicButton { get; set; } = true;
     public bool ShowHideButton { get; set; } = true;
+
+    public int CountEnabled() =>
+        (ShowSubtitleButton ? 1 : 0) +
+        (ShowQuickAssistButton ? 1 : 0) +
+        (ShowTasksButton ? 1 : 0) +
+        (ShowMediaButton ? 1 : 0) +
+        (ShowRecordButton ? 1 : 0) +
+        (ShowMicButton ? 1 : 0) +
+        (ShowHideButton ? 1 : 0);
 }
 
 public sealed class AppSettings

@@ -585,7 +585,10 @@
                                  Height="26"
                                  Padding="10,0"
                                  FontSize="11" />
-                      <TextBlock Text="Nút tắt quanh Lim Mascot (bật/tắt tức thì)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Nút tắt quanh Lim Mascot (tối đa 6 nút)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding MascotShortcutsCountText}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Accent}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                      </StackPanel>
                     </DockPanel>
                     <UniformGrid Columns="4">
                       <CheckBox Content="CC · Phụ đề họp" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
