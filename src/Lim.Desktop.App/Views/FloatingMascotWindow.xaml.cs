@@ -21,6 +21,7 @@ public partial class FloatingMascotWindow : Window
     private readonly Action? _onStopSpeech;
     private readonly Action? _onOpenTasks;
     private readonly Action? _onOpenMedia;
+    private readonly Action? _onOpenDocSearch;
     private readonly DispatcherTimer _animTimer;
     private readonly DispatcherTimer _calloutTimer;
     private readonly Random _rng = new();
@@ -49,7 +50,8 @@ public partial class FloatingMascotWindow : Window
         Action? onVoiceCommand = null,
         Action? onStopSpeech = null,
         Action? onOpenTasks = null,
-        Action? onOpenMedia = null)
+        Action? onOpenMedia = null,
+        Action? onOpenDocSearch = null)
     {
         InitializeComponent();
         _onOpenMain = onOpenMain;
@@ -62,6 +64,7 @@ public partial class FloatingMascotWindow : Window
         _onStopSpeech = onStopSpeech;
         _onOpenTasks = onOpenTasks;
         _onOpenMedia = onOpenMedia;
+        _onOpenDocSearch = onOpenDocSearch;
 
         Rect workArea = SystemParameters.WorkArea;
         Left = workArea.Right - Width - 24;
@@ -254,6 +257,7 @@ public partial class FloatingMascotWindow : Window
             QuickAssistBtn.Visibility = config.ShowQuickAssistButton ? Visibility.Visible : Visibility.Collapsed;
             TasksBtn.Visibility = config.ShowTasksButton ? Visibility.Visible : Visibility.Collapsed;
             MediaBtn.Visibility = config.ShowMediaButton ? Visibility.Visible : Visibility.Collapsed;
+            DocSearchBtn.Visibility = config.ShowDocSearchButton ? Visibility.Visible : Visibility.Collapsed;
             RecordBtn.Visibility = config.ShowRecordButton ? Visibility.Visible : Visibility.Collapsed;
             MicButton.Visibility = config.ShowMicButton ? Visibility.Visible : Visibility.Collapsed;
             HideBtn.Visibility = config.ShowHideButton ? Visibility.Visible : Visibility.Collapsed;
@@ -264,6 +268,7 @@ public partial class FloatingMascotWindow : Window
             if (config.ShowQuickAssistButton) visibleArc.Add(QuickAssistBtn);
             if (config.ShowTasksButton) visibleArc.Add(TasksBtn);
             if (config.ShowMediaButton) visibleArc.Add(MediaBtn);
+            if (config.ShowDocSearchButton) visibleArc.Add(DocSearchBtn);
             if (config.ShowRecordButton) visibleArc.Add(RecordBtn);
             if (config.ShowMicButton) visibleArc.Add(MicButton);
 
@@ -427,6 +432,13 @@ public partial class FloatingMascotWindow : Window
         e.Handled = true;
         PulseButtonPress(sender);
         _onOpenMedia?.Invoke();
+    }
+
+    private void DocSearchBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        PulseButtonPress(sender);
+        _onOpenDocSearch?.Invoke();
     }
 
     private void HideBtn_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

@@ -56,6 +56,7 @@ public sealed class MascotShortcutSettings
     public bool ShowQuickAssistButton { get; set; } = true;
     public bool ShowTasksButton { get; set; } = true;
     public bool ShowMediaButton { get; set; } = true;
+    public bool ShowDocSearchButton { get; set; }
     public bool ShowRecordButton { get; set; }
     public bool ShowMicButton { get; set; } = true;
     public bool ShowHideButton { get; set; } = true;
@@ -65,6 +66,7 @@ public sealed class MascotShortcutSettings
         (ShowQuickAssistButton ? 1 : 0) +
         (ShowTasksButton ? 1 : 0) +
         (ShowMediaButton ? 1 : 0) +
+        (ShowDocSearchButton ? 1 : 0) +
         (ShowRecordButton ? 1 : 0) +
         (ShowMicButton ? 1 : 0) +
         (ShowHideButton ? 1 : 0);
@@ -113,6 +115,7 @@ public sealed class AppSettings
     public string TtsModel { get; set; } = string.Empty;
     public string TtsVoice { get; set; } = string.Empty;
     public List<string> CalendarIcsUrls { get; set; } = [];
+    public List<string> IndexedFolders { get; set; } = [];
     public int MeetingReminderMinutesBefore { get; set; } = 5;
     public MascotShortcutSettings MascotShortcuts { get; set; } = new();
 

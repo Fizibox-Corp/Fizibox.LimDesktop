@@ -248,6 +248,7 @@ public sealed class LocalToolExecutor
                 "todo.complete" => await ExecuteTodoCompleteAsync(arguments, linkedCts.Token),
                 "calendar.today" => await ExecuteCalendarUpcomingAsync(arguments, linkedCts.Token),
                 "media.download" => await ExecuteMediaDownloadAsync(arguments, linkedCts.Token),
+                "docs.search" => await ExecuteDocsSearchAsync(arguments, linkedCts.Token),
                 _ => new ToolExecutionResult(false, string.Empty, $"Công cụ '{descriptor.Id}' được xử lý ở lớp giao diện/đa phương tiện.")
             };
 
@@ -931,6 +932,32 @@ public sealed class LocalToolExecutor
         MediaDownloadService svc = new(_sandbox.WorkspaceRoot);
         MediaDownloadResult res = await svc.DownloadAsync(url, preset, ct: ct);
         return new ToolExecutionResult(res.Succeeded, res.Succeeded ? res.Message : string.Empty, res.Succeeded ? null : res.Message);
+    }
+
+    private static async Task<ToolExecutionResult> ExecuteDocsSearchAsync(JsonElement args, CancellationToken ct)
+    {
+        string query = ReadString(args, "query");
+        int limit = Math.Clamp(ReadInt(args, "limit", 10), 1, 25);
+        Lim.Desktop.Core.Search.DocumentSearchIndex index = new();
+        await index.InitializeAsync(ct);
+        IReadOnlyList<Lim.Desktop.Core.Search.DocumentSearchHit> hits = await index.SearchAsync(query, Lim.Desktop.Core.Search.DocumentFilterCategory.All, limit, ct);
+        if (hits.Count == 0)
+        {
+            return new ToolExecutionResult(true, $"Không tìm thấy tài liệu nào khớp \"{query}\" trong chỉ mục hiện tại.", null);
+        }
+
+        StringBuilder sb = new();
+        sb.AppendLine($"Tìm thấy {hits.Count} tài liệu khớp \"{query}\":");
+        for (int i = 0; i < hits.Count; i++)
+        {
+            Lim.Desktop.Core.Search.DocumentSearchHit h = hits[i];
+            sb.AppendLine($"{i + 1}. {h.FileName} — {h.FullPath}");
+            if (!string.IsNullOrWhiteSpace(h.Snippet))
+            {
+                sb.AppendLine($"   Đoạn trích: {h.Snippet}");
+            }
+        }
+        return new ToolExecutionResult(true, sb.ToString().TrimEnd(), null);
     }
 
     private ToolExecutionResult ExecuteComputerScroll(JsonElement args, CancellationToken ct)

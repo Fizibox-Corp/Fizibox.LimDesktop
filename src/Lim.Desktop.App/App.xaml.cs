@@ -36,6 +36,7 @@ public partial class App : System.Windows.Application
     private ScreenGuideOverlayWindow? _guideOverlay;
     private TasksCalendarWindow? _tasksWindow;
     private MediaDownloaderWindow? _mediaWindow;
+    private DocumentSearchWindow? _docSearchWindow;
     private GlobalHotkeyService? _hotkeys;
     private ClipboardWatchService? _clipboardWatch;
     private TextToSpeechService? _tts;
@@ -191,8 +192,20 @@ public partial class App : System.Windows.Application
                 _mediaWindow.Activate();
             });
 
+            void OpenDocSearchWindow() => Dispatcher.Invoke(() =>
+            {
+                _docSearchWindow ??= new DocumentSearchWindow(vm);
+                _docSearchWindow.Show();
+                if (_docSearchWindow.WindowState == WindowState.Minimized)
+                {
+                    _docSearchWindow.WindowState = WindowState.Normal;
+                }
+                _docSearchWindow.Activate();
+            });
+
             vm.OpenTasksWindowRequested = OpenTasksWindow;
             vm.OpenMediaWindowRequested = OpenMediaWindow;
+            vm.OpenDocSearchWindowRequested = OpenDocSearchWindow;
 
             void CaptureRegion() => Dispatcher.Invoke(() =>
             {
@@ -274,7 +287,8 @@ public partial class App : System.Windows.Application
             onVoiceCommand: () => vm.ListenForCommandNowCommand.Execute(null),
             onStopSpeech: () => vm.StopStreamingCommand.Execute(null),
             onOpenTasks: OpenTasksWindow,
-            onOpenMedia: OpenMediaWindow);
+            onOpenMedia: OpenMediaWindow,
+            onOpenDocSearch: OpenDocSearchWindow);
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

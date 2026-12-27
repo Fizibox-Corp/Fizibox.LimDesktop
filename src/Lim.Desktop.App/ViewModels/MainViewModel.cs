@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Lim.Desktop.Core.Ai;
 using Lim.Desktop.Core.Config;
 using Lim.Desktop.Core.Productivity;
+using Lim.Desktop.Core.Search;
 using Lim.Desktop.Core.Security;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Providers.Byom;
@@ -137,12 +138,20 @@ public sealed partial class MainViewModel : ObservableObject
     public Action? SubtitleOverlayToggleRequested { get; set; }
     public Action? OpenTasksWindowRequested { get; set; }
     public Action? OpenMediaWindowRequested { get; set; }
+    public Action? OpenDocSearchWindowRequested { get; set; }
 
     [RelayCommand]
     private void OpenTasksWindow() => OpenTasksWindowRequested?.Invoke();
 
     [RelayCommand]
     private void OpenMediaWindow() => OpenMediaWindowRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenDocSearchWindow()
+    {
+        OpenDocSearchWindowRequested?.Invoke();
+        _ = RunDocumentSearchAsync();
+    }
 
     public IAiProvider BuildActiveProvider() => CreateActiveProvider();
     public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
@@ -200,6 +209,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _mascotShowQuickAssist = true;
     [ObservableProperty] private bool _mascotShowTasks = true;
     [ObservableProperty] private bool _mascotShowMedia = true;
+    [ObservableProperty] private bool _mascotShowDocSearch;
     [ObservableProperty] private bool _mascotShowRecord;
     [ObservableProperty] private bool _mascotShowMic = true;
     [ObservableProperty] private bool _mascotShowHide = true;
@@ -213,6 +223,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnMascotShowQuickAssistChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowQuickAssist = false);
     partial void OnMascotShowTasksChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowTasks = false);
     partial void OnMascotShowMediaChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMedia = false);
+    partial void OnMascotShowDocSearchChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowDocSearch = false);
     partial void OnMascotShowRecordChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowRecord = false);
     partial void OnMascotShowMicChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowMic = false);
     partial void OnMascotShowHideChanged(bool value) => HandleMascotShortcutToggle(value, () => MascotShowHide = false);
@@ -229,6 +240,7 @@ public sealed partial class MainViewModel : ObservableObject
             (MascotShowQuickAssist ? 1 : 0) +
             (MascotShowTasks ? 1 : 0) +
             (MascotShowMedia ? 1 : 0) +
+            (MascotShowDocSearch ? 1 : 0) +
             (MascotShowRecord ? 1 : 0) +
             (MascotShowMic ? 1 : 0) +
             (MascotShowHide ? 1 : 0);
@@ -263,6 +275,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.MascotShortcuts.ShowQuickAssistButton = MascotShowQuickAssist;
         _settings.MascotShortcuts.ShowTasksButton = MascotShowTasks;
         _settings.MascotShortcuts.ShowMediaButton = MascotShowMedia;
+        _settings.MascotShortcuts.ShowDocSearchButton = MascotShowDocSearch;
         _settings.MascotShortcuts.ShowRecordButton = MascotShowRecord;
         _settings.MascotShortcuts.ShowMicButton = MascotShowMic;
         _settings.MascotShortcuts.ShowHideButton = MascotShowHide;
@@ -281,6 +294,7 @@ public sealed partial class MainViewModel : ObservableObject
             MascotShowQuickAssist = true;
             MascotShowTasks = true;
             MascotShowMedia = true;
+            MascotShowDocSearch = false;
             MascotShowRecord = false;
             MascotShowMic = true;
             MascotShowHide = true;
@@ -487,6 +501,40 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _mediaDownloadStatusText = "Dán 1 hoặc nhiều liên kết YouTube, TikTok, Facebook, X hoặc tệp trực tiếp (.mp4/.pdf/.zip…) — tự chống tải trùng & tự sắp thư mục.";
+
+    // Instant Document Search (SQLite FTS5 + dedicated Background Worker)
+    private DocumentSearchIndex? _docSearchIndex;
+    private DocumentIndexWorker? _docIndexWorker;
+    private CancellationTokenSource? _docSearchDebounceCts;
+
+    public IReadOnlyList<string> DocSearchCategoryOptions { get; } =
+    [
+        "Tất cả loại tệp",
+        "Tài liệu (PDF, Word, Text)",
+        "Bảng tính & Slide",
+        "Mã nguồn & Văn bản"
+    ];
+
+    public ObservableCollection<IndexedFolderItem> IndexedFolderItems { get; } = [];
+    public ObservableCollection<DocumentSearchHitRowItem> DocSearchResults { get; } = [];
+
+    [ObservableProperty]
+    private string _docSearchQuery = string.Empty;
+
+    [ObservableProperty]
+    private string _selectedDocSearchCategory = "Tất cả loại tệp";
+
+    [ObservableProperty]
+    private bool _isIndexingDocuments;
+
+    [ObservableProperty]
+    private string _docIndexWorkerStatusText = "Worker nền đang khởi động…";
+
+    [ObservableProperty]
+    private string _docSearchTimingText = string.Empty;
+
+    partial void OnDocSearchQueryChanged(string value) => TriggerDebouncedDocumentSearch();
+    partial void OnSelectedDocSearchCategoryChanged(string value) => TriggerDebouncedDocumentSearch();
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -1172,6 +1220,7 @@ public sealed partial class MainViewModel : ObservableObject
         _mascotShowQuickAssist = _settings.MascotShortcuts.ShowQuickAssistButton;
         _mascotShowTasks = _settings.MascotShortcuts.ShowTasksButton;
         _mascotShowMedia = _settings.MascotShortcuts.ShowMediaButton;
+        _mascotShowDocSearch = _settings.MascotShortcuts.ShowDocSearchButton;
         _mascotShowRecord = _settings.MascotShortcuts.ShowRecordButton;
         _mascotShowMic = _settings.MascotShortcuts.ShowMicButton;
         _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;
@@ -1242,6 +1291,7 @@ public sealed partial class MainViewModel : ObservableObject
         await ReloadConversationsAsync();
         await ReloadProductivityAsync();
         StartReminderTimer();
+        InitializeDocumentIndexer();
         if (Conversations.Count == 0)
         {
             await CreateNewConversationAsync();
@@ -2916,6 +2966,234 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _reminderTimer?.Stop();
         _speechEngine.Dispose();
+        _docIndexWorker?.Dispose();
+    }
+
+    private void InitializeDocumentIndexer()
+    {
+        if (_docIndexWorker is not null)
+        {
+            return;
+        }
+
+        if (_settings.IndexedFolders.Count == 0)
+        {
+            _settings.IndexedFolders.Add(_sandbox.WorkspaceRoot);
+            string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrWhiteSpace(docsDir) && Directory.Exists(docsDir) &&
+                !_settings.IndexedFolders.Contains(docsDir, StringComparer.OrdinalIgnoreCase))
+            {
+                _settings.IndexedFolders.Add(docsDir);
+            }
+            _settingsStore.Save(_settings);
+        }
+
+        RefreshIndexedFolderChips();
+
+        _docSearchIndex = new DocumentSearchIndex();
+        _docIndexWorker = new DocumentIndexWorker(_docSearchIndex);
+        _docIndexWorker.ProgressChanged += progress =>
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                IsIndexingDocuments = progress.IsIndexing;
+                DocIndexWorkerStatusText = progress.StatusText;
+            });
+        };
+
+        _docIndexWorker.ConfigureWatchers(_settings.IndexedFolders);
+        _docIndexWorker.EnqueueFullScan(_settings.IndexedFolders);
+    }
+
+    private void RefreshIndexedFolderChips()
+    {
+        IndexedFolderItems.Clear();
+        foreach (string folder in _settings.IndexedFolders)
+        {
+            string label = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (string.IsNullOrWhiteSpace(label))
+            {
+                label = folder;
+            }
+            IndexedFolderItems.Add(new IndexedFolderItem(label, folder));
+        }
+    }
+
+    private void TriggerDebouncedDocumentSearch()
+    {
+        _docSearchDebounceCts?.Cancel();
+        _docSearchDebounceCts = new CancellationTokenSource();
+        CancellationToken ct = _docSearchDebounceCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(75, ct);
+                await RunDocumentSearchAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, ct);
+    }
+
+    private async Task RunDocumentSearchAsync(CancellationToken ct = default)
+    {
+        InitializeDocumentIndexer();
+        if (_docSearchIndex is null)
+        {
+            return;
+        }
+
+        DocumentFilterCategory category = SelectedDocSearchCategory switch
+        {
+            "Tài liệu (PDF, Word, Text)" => DocumentFilterCategory.Documents,
+            "Bảng tính & Slide" => DocumentFilterCategory.SpreadsheetsAndSlides,
+            "Mã nguồn & Văn bản" => DocumentFilterCategory.CodeAndText,
+            _ => DocumentFilterCategory.All
+        };
+
+        try
+        {
+            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+            IReadOnlyList<DocumentSearchHit> hits = await _docSearchIndex.SearchAsync(DocSearchQuery, category, 50, ct);
+            sw.Stop();
+
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                DocSearchResults.Clear();
+                foreach (DocumentSearchHit hit in hits)
+                {
+                    DocSearchResults.Add(new DocumentSearchHitRowItem(hit));
+                }
+                DocSearchTimingText = $"{hits.Count} kết quả · {sw.ElapsedMilliseconds} ms";
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+                DocSearchTimingText = $"Lỗi tìm kiếm: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void AddIndexedFolder()
+    {
+        InitializeDocumentIndexer();
+        Microsoft.Win32.OpenFolderDialog dlg = new()
+        {
+            Title = "Chọn thư mục cần lập chỉ mục tìm kiếm tài liệu"
+        };
+        if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FolderName))
+        {
+            return;
+        }
+
+        if (!_settings.IndexedFolders.Contains(dlg.FolderName, StringComparer.OrdinalIgnoreCase))
+        {
+            _settings.IndexedFolders.Add(dlg.FolderName);
+            _settingsStore.Save(_settings);
+            RefreshIndexedFolderChips();
+            _docIndexWorker?.ConfigureWatchers(_settings.IndexedFolders);
+            _docIndexWorker?.EnqueueFullScan(_settings.IndexedFolders);
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveIndexedFolder(string? folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath))
+        {
+            return;
+        }
+
+        _settings.IndexedFolders.RemoveAll(f => string.Equals(f, folderPath, StringComparison.OrdinalIgnoreCase));
+        _settingsStore.Save(_settings);
+        RefreshIndexedFolderChips();
+        _docIndexWorker?.ConfigureWatchers(_settings.IndexedFolders);
+    }
+
+    [RelayCommand]
+    private void RescanDocumentIndex()
+    {
+        InitializeDocumentIndexer();
+        _docIndexWorker?.ConfigureWatchers(_settings.IndexedFolders);
+        _docIndexWorker?.EnqueueFullScan(_settings.IndexedFolders);
+    }
+
+    [RelayCommand]
+    private void StopDocumentIndex()
+    {
+        _docIndexWorker?.CancelCurrentScan();
+    }
+
+    [RelayCommand]
+    private async Task OpenIndexedDocumentAsync(string? fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath) || !File.Exists(fullPath))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fullPath) { UseShellExecute = true });
+            if (_docSearchIndex is not null)
+            {
+                await _docSearchIndex.RecordOpenAsync(fullPath);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void OpenIndexedDocumentFolder(string? fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+        {
+            return;
+        }
+
+        try
+        {
+            if (File.Exists(fullPath))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private void AskLimAboutDocument(string? fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath) || !File.Exists(fullPath))
+        {
+            return;
+        }
+
+        string ext = Path.GetExtension(fullPath);
+        long size = new FileInfo(fullPath).Length;
+        string excerpt = DocumentTextExtractor.ExtractText(fullPath, ext, size);
+        if (excerpt.Length > 3500)
+        {
+            excerpt = excerpt[..3500] + "\n…";
+        }
+
+        string fileName = Path.GetFileName(fullPath);
+        ComposerText = string.IsNullOrWhiteSpace(excerpt)
+            ? $"Hãy giúp tôi phân tích tệp \"{fileName}\" (đường dẫn: {fullPath})."
+            : $"Hãy tóm tắt và phân tích các ý chính trong tài liệu \"{fileName}\":\n\n{excerpt}";
+        ActiveSection = "chat";
+        MascotSpeechRequested?.Invoke($"Đã đưa nội dung \"{fileName}\" vào khung chat — bạn bấm Gửi để mình phân tích nhé!", MascotMood.Happy, 5);
     }
 
     private void RefreshVoiceStatus()
@@ -3145,6 +3423,41 @@ public sealed partial class MediaQueueRowItem : ObservableObject
         StatusBadge = badge;
         StatusColor = colorHex;
         DetailText = detail;
+    }
+}
+
+public sealed record IndexedFolderItem(string DisplayName, string FullPath);
+
+public sealed class DocumentSearchHitRowItem
+{
+    public string FullPath { get; }
+    public string FileName { get; }
+    public string DirectoryPath { get; }
+    public string ExtensionBadge { get; }
+    public string Snippet { get; }
+    public Visibility SnippetVisibility => string.IsNullOrWhiteSpace(Snippet) ? Visibility.Collapsed : Visibility.Visible;
+    public string MetaSummary { get; }
+
+    public DocumentSearchHitRowItem(DocumentSearchHit hit)
+    {
+        FullPath = hit.FullPath;
+        FileName = hit.FileName;
+        DirectoryPath = Path.GetDirectoryName(hit.FullPath) ?? string.Empty;
+        ExtensionBadge = string.IsNullOrWhiteSpace(hit.Extension)
+            ? "FILE"
+            : hit.Extension.TrimStart('.').ToUpperInvariant();
+        Snippet = hit.Snippet;
+
+        string sizeText = hit.SizeBytes >= 1024 * 1024
+            ? $"{hit.SizeBytes / (1024.0 * 1024.0):F1} MB"
+            : hit.SizeBytes >= 1024
+                ? $"{hit.SizeBytes / 1024.0:F0} KB"
+                : $"{hit.SizeBytes} B";
+        string dateText = hit.LastWriteUtc > DateTimeOffset.MinValue
+            ? hit.LastWriteUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+            : string.Empty;
+        string freqText = hit.OpenCount > 0 ? $" · Đã mở {hit.OpenCount} lần" : string.Empty;
+        MetaSummary = $"{sizeText} · {dateText}{freqText}";
     }
 }
 
