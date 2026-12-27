@@ -637,8 +637,8 @@
                                VerticalAlignment="Center"
                                Margin="12,0,0,0" />
                     <StackPanel VerticalAlignment="Center">
-                      <TextBlock Text="Chế độ thao tác màn hình (Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-                      <TextBlock Text="Chọn Hỏi từng bước (mặc định), Chạy thử (Dry-run chỉ vẽ khung), Chỉ tay hướng dẫn (Guide), hoặc Tự động (Windows Hello). Nhấn Esc 2 lần để dừng khẩn cấp bất cứ lúc nào."
+                      <TextBlock Text="{DynamicResource Str_ComputerUseTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                      <TextBlock Text="{DynamicResource Str_ComputerUseDesc}"
                                  FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -667,13 +667,13 @@
                     <DockPanel Margin="0,0,0,8">
                       <ui:Button DockPanel.Dock="Right"
                                  Appearance="Transparent"
-                                 Content="Khôi phục mặc định"
+                                 Content="{DynamicResource Str_ResetDefaults}"
                                  Command="{Binding ResetMascotShortcutsCommand}"
                                  Height="26"
                                  Padding="10,0"
                                  FontSize="11" />
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Nút tắt quanh Fizibox Lim (tối đa 6 nút)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource Str_ShortcutsTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding MascotShortcutsCountText}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Accent}" Margin="10,0,0,0" VerticalAlignment="Center" />
                       </StackPanel>
                     </DockPanel>
@@ -1311,7 +1311,7 @@
 
                   <StackPanel Orientation="Horizontal">
                     <ui:Button Appearance="Transparent"
-                               Content="Mã nguồn GitHub"
+                               Content="{DynamicResource Str_GitHubSource}"
                                Command="{Binding OpenExternalUrlCommand}"
                                CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop"
                                Height="28"
@@ -1319,7 +1319,7 @@
                                FontSize="12"
                                Margin="0,0,8,0" />
                     <ui:Button Appearance="Transparent"
-                               Content="Chính sách bảo mật (SECURITY.md)"
+                               Content="{DynamicResource Str_SecurityPolicy}"
                                Command="{Binding OpenExternalUrlCommand}"
                                CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/SECURITY.md"
                                Height="28"
@@ -1327,7 +1327,7 @@
                                FontSize="12"
                                Margin="0,0,8,0" />
                     <ui:Button Appearance="Transparent"
-                               Content="Chính sách nhãn hiệu"
+                               Content="{DynamicResource Str_TrademarksPolicy}"
                                Command="{Binding OpenExternalUrlCommand}"
                                CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
                                Height="28"
@@ -1335,7 +1335,7 @@
                                FontSize="12"
                                Margin="0,0,8,0" />
                     <ui:Button Appearance="Transparent"
-                               Content="Tắt/bật Tin Fizibox"
+                               Content="{DynamicResource Str_ToggleFiziboxNews}"
                                Command="{Binding NavigateSectionCommand}"
                                CommandParameter="settings"
                                Height="28"
@@ -1343,7 +1343,7 @@
                                FontSize="12"
                                Margin="0,0,8,0" />
                     <ui:Button Appearance="Secondary"
-                               Content="Kiểm tra cập nhật"
+                               Content="{DynamicResource Str_CheckUpdates}"
                                Command="{Binding CheckForUpdatesCommand}"
                                Height="28"
                                Padding="10,0"

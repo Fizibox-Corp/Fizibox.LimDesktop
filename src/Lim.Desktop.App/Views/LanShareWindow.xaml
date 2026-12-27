@@ -45,7 +45,7 @@
                          Margin="0,0,8,0" />
               <ui:Button Appearance="Secondary"
                          Icon="{ui:SymbolIcon FolderOpen24}"
-                         Content="Thư mục nhận"
+                         Content="{DynamicResource Str_LanReceivedFolder}"
                          Command="{Binding OpenLanReceivedFolderCommand}"
                          Height="34"
                          Padding="12,0" />
@@ -53,11 +53,11 @@
 
             <WrapPanel VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
-                <TextBlock Text="Tên máy:" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{DynamicResource Str_LanMachineName}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ui:TextBox Text="{Binding LanShareAlias, UpdateSourceTrigger=PropertyChanged}" Width="160" Height="32" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
-                <TextBlock Text="Mã PIN (≥6 ký tự):" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="{DynamicResource Str_LanPinLabel}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ui:TextBox Text="{Binding LanSharePin, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="32" PlaceholderText="Để trống" />
               </StackPanel>
               <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
@@ -82,19 +82,19 @@
                 <ui:Button DockPanel.Dock="Right"
                            Appearance="Secondary"
                            Icon="{ui:SymbolIcon ArrowClockwise24}"
-                           Content="Quét lại"
+                           Content="{DynamicResource Str_LanRescan}"
                            Command="{Binding RefreshLanPeersCommand}"
                            Height="30"
                            Padding="10,0"
                            FontSize="12" />
-                <TextBlock Text="Máy Lim trong mạng LAN" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource Str_LanPeersHeader}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
               </DockPanel>
 
               <!-- Manual IP probe -->
               <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                 <ui:Button DockPanel.Dock="Right"
                            Appearance="Secondary"
-                           Content="Kết nối IP"
+                           Content="{DynamicResource Str_LanConnectIp}"
                            Command="{Binding ProbeManualLanPeerCommand}"
                            Height="32"
                            Padding="10,0"
@@ -142,20 +142,20 @@
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <ui:Button Appearance="Secondary"
                                Icon="{ui:SymbolIcon DocumentAdd24}"
-                               Content="Chọn tệp…"
+                               Content="{DynamicResource Str_LanPickFiles}"
                                Command="{Binding PickLanFilesToSendCommand}"
                                Height="32"
                                Padding="10,0"
                                Margin="0,0,6,0" />
                     <ui:Button Appearance="Primary"
                                Icon="{ui:SymbolIcon Send24}"
-                               Content="Gửi tới máy đã chọn"
+                               Content="{DynamicResource Str_LanSendToSelected}"
                                Command="{Binding SendSelectedLanFilesCommand}"
                                Height="32"
                                Padding="14,0"
                                FontWeight="SemiBold" />
                   </StackPanel>
-                  <TextBlock Text="Gửi tệp (kéo thả tệp vào cửa sổ này hoặc bấm Chọn tệp)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                  <TextBlock Text="{DynamicResource Str_LanSendHeader}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
                 </DockPanel>
 
                 <DockPanel Margin="0,0,0,6">
@@ -172,7 +172,7 @@
             <!-- Received files history -->
             <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="14">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Tệp vừa nhận (lưu ngoài workspace tại Downloads\Lim LAN · tự gắn Mark-of-the-Web)" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Str_LanReceivedHeader}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                   <ItemsControl ItemsSource="{Binding LanReceivedFiles}">
                     <ItemsControl.ItemTemplate>
@@ -188,8 +188,8 @@
                               <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{StaticResource Muted}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                              <ui:Button Appearance="Secondary" Content="Mở" Command="{Binding DataContext.OpenIndexedDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FilePath}" Height="28" Padding="10,0" Margin="0,0,6,0" FontSize="12" />
-                              <ui:Button Appearance="Primary" Content="Hỏi Lim" Command="{Binding DataContext.AskLimAboutDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FilePath}" Height="28" Padding="10,0" FontSize="12" />
+                              <ui:Button Appearance="Secondary" Content="{DynamicResource Str_Open}" Command="{Binding DataContext.OpenIndexedDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FilePath}" Height="28" Padding="10,0" Margin="0,0,6,0" FontSize="12" />
+                              <ui:Button Appearance="Primary" Content="{DynamicResource Str_AskLim}" Command="{Binding DataContext.AskLimAboutDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FilePath}" Height="28" Padding="10,0" FontSize="12" />
                             </StackPanel>
                           </Grid>
                         </Border>

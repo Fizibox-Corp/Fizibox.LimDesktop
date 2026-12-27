@@ -518,7 +518,7 @@ public sealed partial class MainViewModel : ObservableObject
     private DocumentIndexWorker? _docIndexWorker;
     private CancellationTokenSource? _docSearchDebounceCts;
 
-    public IReadOnlyList<string> DocSearchCategoryOptions { get; } =
+    public ObservableCollection<string> DocSearchCategoryOptions { get; } =
     [
         "Tất cả loại tệp",
         "Tài liệu (PDF, Word, Text)",
@@ -587,8 +587,46 @@ public sealed partial class MainViewModel : ObservableObject
         _settingsStore.Save(_settings);
         LanguageToggleLabel = next.ToUpperInvariant();
         Lim.Desktop.App.Localization.AppLocalization.ApplyLanguage(next);
+        SyncLocalizedDynamicLabels(next);
         MascotSpeechRequested?.Invoke(next == "en" ? "Switched UI to English!" : "Đã chuyển giao diện sang Tiếng Việt!", MascotMood.Happy, 4);
         _ = RefreshHouseAdsAsync();
+    }
+
+    private void SyncLocalizedDynamicLabels(string lang)
+    {
+        bool isEn = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+
+        int prevCatIdx = Math.Max(0, DocSearchCategoryOptions.IndexOf(SelectedDocSearchCategory));
+        DocSearchCategoryOptions.Clear();
+        if (isEn)
+        {
+            DocSearchCategoryOptions.Add("All file types");
+            DocSearchCategoryOptions.Add("Documents (PDF, Word, Text)");
+            DocSearchCategoryOptions.Add("Spreadsheets & Slides");
+            DocSearchCategoryOptions.Add("Code & Text");
+        }
+        else
+        {
+            DocSearchCategoryOptions.Add("Tất cả loại tệp");
+            DocSearchCategoryOptions.Add("Tài liệu (PDF, Word, Text)");
+            DocSearchCategoryOptions.Add("Bảng tính & Slide");
+            DocSearchCategoryOptions.Add("Mã nguồn & Văn bản");
+        }
+        SelectedDocSearchCategory = DocSearchCategoryOptions[Math.Min(prevCatIdx, DocSearchCategoryOptions.Count - 1)];
+
+        if (StatusSummary is "Sẵn sàng" or "Ready")
+        {
+            StatusSummary = isEn ? "Ready" : "Sẵn sàng";
+        }
+        if (_lanShare is null || !_lanShare.IsRunning)
+        {
+            LanShareToggleButtonText = isEn ? "Enable LAN Receive" : "Bật nhận tệp LAN";
+            LanShareAddressText = isEn ? "Off (port closed)" : "Đang tắt (không mở cổng)";
+        }
+        else
+        {
+            LanShareToggleButtonText = isEn ? "Disable LAN Receive" : "Tắt nhận tệp LAN";
+        }
     }
 
     [ObservableProperty] private bool _hasActiveFiziboxAd;
@@ -1368,6 +1406,7 @@ public sealed partial class MainViewModel : ObservableObject
         _autoCheckForUpdates = _settings.AutoCheckForUpdates;
         _languageToggleLabel = string.Equals(_settings.Language, "en", StringComparison.OrdinalIgnoreCase) ? "EN" : "VI";
         Lim.Desktop.App.Localization.AppLocalization.ApplyLanguage(_settings.Language);
+        SyncLocalizedDynamicLabels(_settings.Language);
         _mascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch
@@ -3650,9 +3689,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         DocumentFilterCategory category = SelectedDocSearchCategory switch
         {
-            "Tài liệu (PDF, Word, Text)" => DocumentFilterCategory.Documents,
-            "Bảng tính & Slide" => DocumentFilterCategory.SpreadsheetsAndSlides,
-            "Mã nguồn & Văn bản" => DocumentFilterCategory.CodeAndText,
+            "Tài liệu (PDF, Word, Text)" or "Documents (PDF, Word, Text)" => DocumentFilterCategory.Documents,
+            "Bảng tính & Slide" or "Spreadsheets & Slides" => DocumentFilterCategory.SpreadsheetsAndSlides,
+            "Mã nguồn & Văn bản" or "Code & Text" => DocumentFilterCategory.CodeAndText,
             _ => DocumentFilterCategory.All
         };
 

@@ -53,6 +53,9 @@
   <sys:String x:Key="Str_AskLim">Hỏi Lim</sys:String>
 
   <sys:String x:Key="Str_MediaTitle">Media · Tải Video / Tách MP3 &amp; Phụ đề .srt</sys:String>
+  <sys:String x:Key="Str_MediaHeader">Dán 1 hoặc nhiều liên kết Video / Nhạc / Tệp trực tiếp (mỗi dòng 1 link)</sys:String>
+  <sys:String x:Key="Str_MediaSubheader">Tải video/âm thanh để xem offline, tách MP3, tạo phụ đề .srt (hỗ trợ tải hàng loạt, chống trùng &amp; nối tiếp khi rớt mạng).</sys:String>
+  <sys:String x:Key="Str_MediaNotice">Chỉ tải nội dung bạn có quyền sử dụng; tuân thủ điều khoản của nền tảng. Lim dùng công cụ mã mở yt-dlp, tải từ trang phát hành chính thức (kiểm SHA-256) khi bạn dùng lần đầu.</sys:String>
   <sys:String x:Key="Str_DownloadNow">Tải ngay</sys:String>
   <sys:String x:Key="Str_GenerateSrt">Tạo phụ đề .srt</sys:String>
   <sys:String x:Key="Str_OpenFolder">Mở thư mục</sys:String>
@@ -60,9 +63,13 @@
   <sys:String x:Key="Str_ClearList">Xóa danh sách</sys:String>
 
   <sys:String x:Key="Str_LanShareTitle">Chia sẻ tệp LAN (HTTPS mã hoá nội bộ · Giữa các máy Fizibox Lim)</sys:String>
+  <sys:String x:Key="Str_LanMachineName">Tên máy:</sys:String>
+  <sys:String x:Key="Str_LanPinLabel">Mã PIN (≥6 ký tự):</sys:String>
   <sys:String x:Key="Str_LanPeersHeader">Máy Lim trong mạng LAN</sys:String>
   <sys:String x:Key="Str_LanRescan">Quét lại</sys:String>
   <sys:String x:Key="Str_LanReceivedFolder">Thư mục nhận</sys:String>
+  <sys:String x:Key="Str_LanSendHeader">Gửi tệp (kéo thả tệp vào cửa sổ này hoặc bấm Chọn tệp)</sys:String>
+  <sys:String x:Key="Str_LanReceivedHeader">Tệp vừa nhận (lưu ngoài workspace tại Downloads\Lim LAN · tự gắn Mark-of-the-Web)</sys:String>
   <sys:String x:Key="Str_LanPickFiles">Chọn tệp…</sys:String>
   <sys:String x:Key="Str_LanSendToSelected">Gửi tới máy đã chọn</sys:String>
   <sys:String x:Key="Str_LanConnectIp">Kết nối IP</sys:String>

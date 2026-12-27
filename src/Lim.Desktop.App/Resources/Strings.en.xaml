@@ -53,6 +53,9 @@
   <sys:String x:Key="Str_AskLim">Ask Lim</sys:String>
 
   <sys:String x:Key="Str_MediaTitle">Media · Offline Video / MP3 &amp; .srt Subtitles</sys:String>
+  <sys:String x:Key="Str_MediaHeader">Paste one or more Video / Audio / Direct File links (one per line)</sys:String>
+  <sys:String x:Key="Str_MediaSubheader">Download video/audio for offline viewing, extract MP3, and generate .srt subtitles (bulk queue, deduplication &amp; resume).</sys:String>
+  <sys:String x:Key="Str_MediaNotice">Only download content you have the right to use and comply with platform terms. Uses open-source yt-dlp downloaded from official releases (SHA-256 verified) on first use.</sys:String>
   <sys:String x:Key="Str_DownloadNow">Download</sys:String>
   <sys:String x:Key="Str_GenerateSrt">Generate .srt</sys:String>
   <sys:String x:Key="Str_OpenFolder">Open folder</sys:String>
@@ -60,9 +63,13 @@
   <sys:String x:Key="Str_ClearList">Clear list</sys:String>
 
   <sys:String x:Key="Str_LanShareTitle">Encrypted LAN File Sharing (HTTPS TLS · Between Fizibox Lim Desktops)</sys:String>
+  <sys:String x:Key="Str_LanMachineName">Device name:</sys:String>
+  <sys:String x:Key="Str_LanPinLabel">PIN (≥6 chars):</sys:String>
   <sys:String x:Key="Str_LanPeersHeader">Fizibox Lim devices on LAN</sys:String>
   <sys:String x:Key="Str_LanRescan">Scan</sys:String>
   <sys:String x:Key="Str_LanReceivedFolder">Received folder</sys:String>
+  <sys:String x:Key="Str_LanSendHeader">Send files (drag &amp; drop onto this window or click Select files)</sys:String>
+  <sys:String x:Key="Str_LanReceivedHeader">Received files (saved outside workspace in Downloads\Lim LAN · Mark-of-the-Web enabled)</sys:String>
   <sys:String x:Key="Str_LanPickFiles">Select files…</sys:String>
   <sys:String x:Key="Str_LanSendToSelected">Send to selected</sys:String>
   <sys:String x:Key="Str_LanConnectIp">Connect IP</sys:String>

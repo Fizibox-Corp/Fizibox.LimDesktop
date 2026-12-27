@@ -52,21 +52,21 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <ui:Button Appearance="Secondary"
                          Icon="{ui:SymbolIcon FolderAdd24}"
-                         Content="Thêm thư mục"
+                         Content="{DynamicResource Str_AddFolder}"
                          Command="{Binding AddIndexedFolderCommand}"
                          Height="32"
                          Padding="10,0"
                          Margin="0,0,6,0" />
               <ui:Button Appearance="Primary"
                          Icon="{ui:SymbolIcon ArrowClockwise24}"
-                         Content="Quét chỉ mục"
+                         Content="{DynamicResource Str_RescanIndex}"
                          Command="{Binding RescanDocumentIndexCommand}"
                          Height="32"
                          Padding="12,0"
                          Margin="0,0,6,0" />
               <ui:Button Appearance="Danger"
                          Icon="{ui:SymbolIcon Stop24}"
-                         Content="Dừng"
+                         Content="{DynamicResource Str_Stop}"
                          Command="{Binding StopDocumentIndexCommand}"
                          IsEnabled="{Binding IsIndexingDocuments}"
                          Height="32"
@@ -74,7 +74,7 @@
             </StackPanel>
 
             <WrapPanel VerticalAlignment="Center" Margin="0,0,10,0">
-              <TextBlock Text="Thư mục theo dõi:" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <TextBlock Text="{DynamicResource Str_WatchedFolders}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
               <ItemsControl ItemsSource="{Binding IndexedFolderItems}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -132,7 +132,7 @@
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                           <ui:Button Appearance="Secondary"
                                      Icon="{ui:SymbolIcon Open24}"
-                                     Content="Mở"
+                                     Content="{DynamicResource Str_Open}"
                                      Command="{Binding DataContext.OpenIndexedDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                      CommandParameter="{Binding FullPath}"
                                      Height="30"
@@ -140,7 +140,7 @@
                                      Margin="0,0,6,0" />
                           <ui:Button Appearance="Secondary"
                                      Icon="{ui:SymbolIcon FolderOpen24}"
-                                     ToolTip="Mở thư mục chứa tệp"
+                                     ToolTip="{DynamicResource Str_OpenFolder}"
                                      Command="{Binding DataContext.OpenIndexedDocumentFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                      CommandParameter="{Binding FullPath}"
                                      Height="30"
@@ -148,7 +148,7 @@
                                      Margin="0,0,6,0" />
                           <ui:Button Appearance="Primary"
                                      Icon="{ui:SymbolIcon Chat24}"
-                                     Content="Hỏi Lim"
+                                     Content="{DynamicResource Str_AskLim}"
                                      Command="{Binding DataContext.AskLimAboutDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                      CommandParameter="{Binding FullPath}"
                                      Height="30"

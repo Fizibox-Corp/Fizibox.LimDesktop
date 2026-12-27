@@ -35,8 +35,8 @@
 
           <!-- Row 0: Header -->
           <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="Dán 1 hoặc nhiều liên kết Video / Nhạc / Tệp trực tiếp (mỗi dòng 1 link)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-            <TextBlock Text="Tải video/âm thanh để xem offline, tách MP3, tạo phụ đề .srt (hỗ trợ tải hàng loạt, chống trùng &amp; nối tiếp khi rớt mạng)." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource Str_MediaHeader}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+            <TextBlock Text="{DynamicResource Str_MediaSubheader}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
           <!-- Row 1: Multi-line URL input -->
@@ -55,14 +55,14 @@
                          BorderBrush="{StaticResource Accent}"
                          Foreground="{StaticResource Accent}"
                          Icon="{ui:SymbolIcon Subtitles24}"
-                         Content="Tạo phụ đề .srt"
+                         Content="{DynamicResource Str_GenerateSrt}"
                          Command="{Binding GenerateVideoSubtitleCommand}"
                          Height="34"
                          Padding="12,0"
                          Margin="0,0,8,0" />
               <ui:Button Appearance="Secondary"
                          Icon="{ui:SymbolIcon FolderOpen24}"
-                         Content="Mở thư mục"
+                         Content="{DynamicResource Str_OpenFolder}"
                          Command="{Binding OpenDownloadsFolderCommand}"
                          Height="34"
                          Padding="12,0" />
@@ -76,7 +76,7 @@
                         Margin="0,0,8,0" />
               <ui:Button Appearance="Primary"
                          Icon="{ui:SymbolIcon PlayCircle24}"
-                         Content="Tải ngay"
+                         Content="{DynamicResource Str_DownloadNow}"
                          Command="{Binding DownloadMediaCommand}"
                          Height="34"
                          Padding="16,0"
@@ -84,7 +84,7 @@
                          Margin="0,0,8,0" />
               <ui:Button Appearance="Danger"
                          Icon="{ui:SymbolIcon Stop24}"
-                         Content="Dừng"
+                         Content="{DynamicResource Str_Stop}"
                          Command="{Binding StopMediaDownloadCommand}"
                          IsEnabled="{Binding IsDownloadingMedia}"
                          Height="34"
@@ -98,11 +98,11 @@
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <ui:Button DockPanel.Dock="Right"
                            Appearance="Transparent"
-                           Content="Xóa danh sách"
+                           Content="{DynamicResource Str_ClearList}"
                            Command="{Binding ClearMediaQueueCommand}"
                            FontSize="12"
                            Padding="8,3" />
-                <TextBlock Text="Hàng đợi tải xuống" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                <TextBlock Text="{DynamicResource Str_DownloadQueue}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
               </DockPanel>
 
               <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -143,7 +143,7 @@
             <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,4">
               <TextBlock Text="{Binding MediaDownloadStatusText}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
             </Border>
-            <TextBlock Text="Chỉ tải nội dung bạn có quyền sử dụng; tuân thủ điều khoản của nền tảng. Lim dùng công cụ mã mở yt-dlp, tải từ trang phát hành chính thức (kiểm SHA-256) khi bạn dùng lần đầu." FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource Str_MediaNotice}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
       </Border>
