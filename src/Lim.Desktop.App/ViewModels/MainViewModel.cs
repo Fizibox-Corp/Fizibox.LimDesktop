@@ -716,9 +716,11 @@ public sealed partial class MainViewModel : ObservableObject
 
         OnPropertyChanged(nameof(AutoComputerUseButtonText));
         OnPropertyChanged(nameof(VoiceDownloadButtonText));
+        OnPropertyChanged(nameof(EnglishSttDownloadButtonText));
         OnPropertyChanged(nameof(VoiceListenButtonText));
         OnPropertyChanged(nameof(VoicePartialDisplay));
         OnPropertyChanged(nameof(SandboxSummaryDisplay));
+        _speechEngine?.SetRecognitionLanguage(lang);
         if (_policyEngine is not null)
         {
             RefreshToolRows();
@@ -799,6 +801,46 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _voiceprintStatus = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EnglishSttDownloadButtonText))]
+    private bool _canDownloadEnglishStt = true;
+
+    public string EnglishSttDownloadButtonText =>
+        IsDownloadingModels ? Lim.Desktop.App.Localization.AppLocalization.T("Đang tải mô hình…", "Downloading models…")
+        : CanDownloadEnglishStt ? Lim.Desktop.App.Localization.AppLocalization.T("Tải English STT (~112 MB)", "Download English STT (~112 MB)")
+        : Lim.Desktop.App.Localization.AppLocalization.T("English STT: Đã cài", "English STT: Installed");
+
+    [RelayCommand]
+    private async Task DownloadEnglishSttModelAsync()
+    {
+        if (IsDownloadingModels)
+        {
+            return;
+        }
+
+        IsDownloadingModels = true;
+        VoiceDownloadProgress = 0;
+        try
+        {
+            Progress<VoiceModelProgress> prog = new(p =>
+            {
+                VoiceDownloadProgress = p.Percent;
+                VoiceStatusText = p.StatusMessage;
+            });
+            await _voiceModels.DownloadEnglishSttModelAsync(prog);
+            RefreshVoiceStatus();
+            _speechEngine.SetRecognitionLanguage(_settings.Language);
+        }
+        catch (Exception ex)
+        {
+            VoiceStatusText = Lim.Desktop.App.Localization.AppLocalization.T($"Lỗi tải English STT: {ex.Message}", $"English STT download failed: {ex.Message}");
+        }
+        finally
+        {
+            IsDownloadingModels = false;
+        }
+    }
 
     [ObservableProperty]
     private string _wakePhraseInput = "lim ơi";
@@ -3988,11 +4030,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         bool isEn = Lim.Desktop.App.Localization.AppLocalization.IsEnglish;
         string stt = _voiceModels.HasVietnameseSttModel ? (isEn ? "VietASR 68M: Installed" : "VietASR 68M: Đã cài") : (isEn ? "VietASR 68M: Not installed" : "VietASR 68M: Chưa tải");
+        string enStt = _voiceModels.HasEnglishSttModel ? (isEn ? "Whisper EN: Installed" : "Whisper EN: Đã cài") : (isEn ? "Whisper EN: Not installed" : "Whisper EN: Chưa tải");
         string vad = _voiceModels.HasVadModel ? (isEn ? "Silero VAD: Installed" : "Silero VAD: Đã cài") : (isEn ? "Silero VAD: Not installed" : "Silero VAD: Chưa tải");
         string spk = _voiceModels.HasSpeakerModel ? (isEn ? "3D-Speaker: Installed" : "3D-Speaker: Đã cài") : (isEn ? "3D-Speaker: Not installed" : "3D-Speaker: Chưa tải");
-        string tts = _voiceModels.HasVietnameseTtsModel ? (isEn ? "VN TTS: Installed" : "Giọng đọc VN: Đã cài") : (isEn ? "VN TTS: Not installed" : "Giọng đọc VN: Chưa tải");
-        VoiceModelsStatus = $"{stt}  ·  {vad}  ·  {spk}  ·  {tts}";
+        string tts = _voiceModels.HasVietnameseTtsModel ? (isEn ? "VN/EN TTS: Installed" : "Giọng đọc VN/EN: Đã cài") : (isEn ? "VN/EN TTS: Not installed" : "Giọng đọc VN/EN: Chưa tải");
+        VoiceModelsStatus = $"{stt}  ·  {enStt}  ·  {vad}  ·  {spk}  ·  {tts}";
         CanDownloadVoiceModels = !_voiceModels.AreAllModelsInstalled;
+        CanDownloadEnglishStt = !_voiceModels.HasEnglishSttModel;
         VoiceprintStatus = _voiceprintStore.IsEnrolled
             ? (isEn ? "Owner voiceprint enrolled (DPAPI encrypted)" : "Đã đăng ký dấu vân tay giọng chủ (mã hoá DPAPI)")
             : (isEn ? "Owner voiceprint not enrolled" : "Chưa đăng ký dấu vân tay giọng chủ");

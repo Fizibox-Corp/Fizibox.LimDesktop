@@ -28,6 +28,26 @@ public sealed class SherpaSpeechEngine : IDisposable
     public bool IsListening { get; private set; }
     public bool RequireOwnerVoiceprint { get; set; }
     public double SpeakerThreshold { get; set; } = 0.55;
+    public string RecognitionLanguage { get; private set; } = "vi";
+
+    public void SetRecognitionLanguage(string language)
+    {
+        string normalized = string.Equals(language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "vi";
+        lock (_gate)
+        {
+            if (string.Equals(RecognitionLanguage, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            RecognitionLanguage = normalized;
+            _recognizer?.Dispose();
+            _recognizer = null;
+            if (IsListening)
+            {
+                EnsureModelsLoadedUnsafe();
+            }
+        }
+    }
 
     public string WakePhrase
     {
@@ -218,13 +238,26 @@ public sealed class SherpaSpeechEngine : IDisposable
             OfflineRecognizerConfig recCfg = new();
             recCfg.FeatConfig.SampleRate = SampleRate;
             recCfg.FeatConfig.FeatureDim = 80;
-            recCfg.ModelConfig.Transducer.Encoder = _models.EncoderPath!;
-            recCfg.ModelConfig.Transducer.Decoder = _models.DecoderPath!;
-            recCfg.ModelConfig.Transducer.Joiner = _models.JoinerPath!;
-            recCfg.ModelConfig.Tokens = _models.TokensPath;
             recCfg.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
             recCfg.ModelConfig.Debug = 0;
             recCfg.DecodingMethod = "greedy_search";
+
+            if (string.Equals(RecognitionLanguage, "en", StringComparison.OrdinalIgnoreCase) && _models.HasEnglishSttModel)
+            {
+                recCfg.ModelConfig.Whisper.Encoder = _models.EnglishEncoderPath!;
+                recCfg.ModelConfig.Whisper.Decoder = _models.EnglishDecoderPath!;
+                recCfg.ModelConfig.Whisper.Language = "en";
+                recCfg.ModelConfig.Whisper.Task = "transcribe";
+                recCfg.ModelConfig.Tokens = _models.EnglishTokensPath!;
+            }
+            else
+            {
+                recCfg.ModelConfig.Transducer.Encoder = _models.EncoderPath!;
+                recCfg.ModelConfig.Transducer.Decoder = _models.DecoderPath!;
+                recCfg.ModelConfig.Transducer.Joiner = _models.JoinerPath!;
+                recCfg.ModelConfig.Tokens = _models.TokensPath;
+            }
+
             _recognizer = new OfflineRecognizer(recCfg);
         }
 

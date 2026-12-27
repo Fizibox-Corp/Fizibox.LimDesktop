@@ -12,6 +12,9 @@ public sealed class VoiceModelManager
     public const string VietAsrZipformerUrl =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-vi-int8-2025-04-20.tar.bz2";
 
+    public const string EnglishWhisperTinyUrl =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2";
+
     public const string SileroVadUrl =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx";
 
@@ -22,12 +25,14 @@ public sealed class VoiceModelManager
         "https://huggingface.co/Supertone/supertonic-3/resolve/main/";
 
     public const string VietAsrFolderName = "sherpa-onnx-zipformer-vi-int8-2025-04-20";
+    public const string EnglishWhisperFolderName = "sherpa-onnx-whisper-tiny.en";
     public const string SileroVadFileName = "silero_vad.onnx";
     public const string SpeakerModelFileName = "3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx";
     public const string SupertonicFolderName = "supertonic-3";
 
     public string ModelsRoot { get; }
     public string VietAsrDirectory => Path.Combine(ModelsRoot, VietAsrFolderName);
+    public string EnglishWhisperDirectory => Path.Combine(ModelsRoot, EnglishWhisperFolderName);
     public string SileroVadPath => Path.Combine(ModelsRoot, SileroVadFileName);
     public string SpeakerModelPath => Path.Combine(ModelsRoot, SpeakerModelFileName);
     public string SupertonicDirectory => Path.Combine(ModelsRoot, SupertonicFolderName);
@@ -36,6 +41,16 @@ public sealed class VoiceModelManager
     public string? DecoderPath => FindOnnx(VietAsrDirectory, "decoder*.onnx");
     public string? JoinerPath => FindOnnx(VietAsrDirectory, "joiner*.onnx");
     public string TokensPath => Path.Combine(VietAsrDirectory, "tokens.txt");
+
+    public string? EnglishEncoderPath => FindOnnx(EnglishWhisperDirectory, "*encoder*.onnx");
+    public string? EnglishDecoderPath => FindOnnx(EnglishWhisperDirectory, "*decoder*.onnx");
+    public string? EnglishTokensPath => FindFile(EnglishWhisperDirectory, "*tokens.txt");
+
+    public bool HasEnglishSttModel =>
+        EnglishEncoderPath is not null &&
+        EnglishDecoderPath is not null &&
+        EnglishTokensPath is not null &&
+        File.Exists(EnglishTokensPath);
 
     public string SupertonicDurationPredictorPath => Path.Combine(SupertonicDirectory, "duration_predictor.onnx");
     public string SupertonicTextEncoderPath => Path.Combine(SupertonicDirectory, "text_encoder.onnx");
@@ -128,6 +143,35 @@ public sealed class VoiceModelManager
 
         EnsureSupertonicBinaries();
         progress?.Report(new VoiceModelProgress(100, "Đã cài đặt đầy đủ VietASR 68M + Silero VAD + 3D-Speaker + Supertonic 3 TTS."));
+    }
+
+    public async Task DownloadEnglishSttModelAsync(
+        IProgress<VoiceModelProgress>? progress = null,
+        CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(ModelsRoot);
+        if (HasEnglishSttModel)
+        {
+            progress?.Report(new VoiceModelProgress(100, "Whisper Tiny EN is already installed."));
+            return;
+        }
+
+        using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(15) };
+        string archivePath = Path.Combine(ModelsRoot, EnglishWhisperFolderName + ".tar.bz2");
+        await DownloadFileAsync(http, EnglishWhisperTinyUrl, archivePath, "Whisper Tiny EN (~112 MB)", 0, 85, progress, ct);
+        progress?.Report(new VoiceModelProgress(88, "Extracting Whisper Tiny EN…"));
+        await ExtractTarBz2Async(archivePath, ModelsRoot, ct);
+        TryDelete(archivePath);
+        progress?.Report(new VoiceModelProgress(100, "Whisper Tiny EN installed."));
+    }
+
+    private static string? FindFile(string directory, string pattern)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return null;
+        }
+        return Directory.GetFiles(directory, pattern).FirstOrDefault();
     }
 
     public void EnsureSupertonicBinaries()

@@ -2184,21 +2184,21 @@
 
 
 
-                    <ui:Button Content="{Binding VoiceDownloadButtonText}"
-
-                               Appearance="Primary"
-
-                               Icon="{ui:SymbolIcon ArrowDownload24}"
-
-                               IsEnabled="{Binding CanDownloadVoiceModels}"
-
-                               Command="{Binding DownloadVoiceModelsCommand}"
-
-                               Height="34"
-
-                               HorizontalAlignment="Left"
-
-                               Margin="0,0,0,16" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                      <ui:Button Content="{Binding VoiceDownloadButtonText}"
+                                 Appearance="Primary"
+                                 Icon="{ui:SymbolIcon ArrowDownload24}"
+                                 IsEnabled="{Binding CanDownloadVoiceModels}"
+                                 Command="{Binding DownloadVoiceModelsCommand}"
+                                 Height="34"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Content="{Binding EnglishSttDownloadButtonText}"
+                                 Appearance="Secondary"
+                                 Icon="{ui:SymbolIcon ArrowDownload24}"
+                                 IsEnabled="{Binding CanDownloadEnglishStt}"
+                                 Command="{Binding DownloadEnglishSttModelCommand}"
+                                 Height="34" />
+                    </StackPanel>
 
 
 
