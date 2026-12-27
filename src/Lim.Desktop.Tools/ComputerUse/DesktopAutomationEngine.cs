@@ -85,6 +85,7 @@ public sealed class DesktopAutomationEngine
     }
 
     private ulong _lastScreenHash;
+    private string? _lastAnnotatedPath;
     private (int X, int Y)? _lastAiCursorPos;
 
     public static bool HasUserMovedPointerAway((int X, int Y)? expectedPos, int currentX, int currentY, int thresholdPx = 28)
@@ -582,7 +583,7 @@ public sealed class DesktopAutomationEngine
         return sb.ToString().Trim();
     }
 
-    private static string CaptureSetOfMarksScreenshot(string outputDir, IReadOnlyList<UiElementTarget> targets)
+    private string CaptureSetOfMarksScreenshot(string outputDir, IReadOnlyList<UiElementTarget> targets)
     {
         Directory.CreateDirectory(outputDir);
         string path = Path.Combine(outputDir, $"som-{DateTime.UtcNow:yyyyMMdd-HHmmss}.png");
@@ -591,6 +592,12 @@ public sealed class DesktopAutomationEngine
         using Bitmap bmp = new(screen.Width, screen.Height);
         using Graphics g = Graphics.FromImage(bmp);
         g.CopyFromScreen(screen.Location, System.Drawing.Point.Empty, screen.Size);
+        ulong frameHash = ComputeFastImageHash(bmp);
+        if (frameHash == _lastScreenHash && !string.IsNullOrEmpty(_lastAnnotatedPath) && File.Exists(_lastAnnotatedPath))
+        {
+            return _lastAnnotatedPath;
+        }
+        _lastScreenHash = frameHash;
 
         using Pen boxPen = new(Color.FromArgb(200, 126, 83, 148), 1.5f);
         using SolidBrush tagBrush = new(Color.FromArgb(230, 126, 83, 148));
@@ -608,6 +615,7 @@ public sealed class DesktopAutomationEngine
         }
 
         bmp.Save(path, ImageFormat.Png);
+        _lastAnnotatedPath = path;
         return path;
     }
 }
