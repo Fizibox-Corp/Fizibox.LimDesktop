@@ -120,6 +120,11 @@
   <sys:String x:Key="Str_QA_Speak">Đọc to</sys:String>
   <sys:String x:Key="Str_QA_StopSpeak">Dừng đọc</sys:String>
   <sys:String x:Key="Str_QA_Close">Đóng</sys:String>
+  <sys:String x:Key="Str_QA_LangVi">Tiếng Việt</sys:String>
+  <sys:String x:Key="Str_QA_LangEn">Tiếng Anh</sys:String>
+  <sys:String x:Key="Str_QA_LangJa">Tiếng Nhật</sys:String>
+  <sys:String x:Key="Str_QA_LangZh">Tiếng Trung</sys:String>
+  <sys:String x:Key="Str_QA_LangKo">Tiếng Hàn</sys:String>
 
   <!-- Tools Table & Shortcuts Checkboxes -->
   <sys:String x:Key="Str_FastModelPlaceholder">Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)</sys:String>
@@ -157,7 +162,7 @@
   <sys:String x:Key="Str_Lim_BtnLanShare">Chia sẻ tệp LAN</sys:String>
   <sys:String x:Key="Str_Lim_BtnRecord">Quay vùng màn hình</sys:String>
   <sys:String x:Key="Str_Lim_BtnMic">Nói chuyện / Ngắt lời Lim</sys:String>
-  <sys:String x:Key="Str_Lim_BtnHide">Ẩn nhanh Lim</sys:String>
+
   <!-- Subtitle Overlay & Quick Menu -->
   <sys:String x:Key="Str_Sub_Status">Lim · Phụ đề họp song ngữ (kéo để di chuyển · không cướp focus)</sys:String>
   <sys:String x:Key="Str_Sub_Listen">▶ Nghe họp (Máy + Mic)</sys:String>

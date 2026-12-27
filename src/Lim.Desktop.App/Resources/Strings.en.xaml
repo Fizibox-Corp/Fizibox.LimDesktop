@@ -120,6 +120,11 @@
   <sys:String x:Key="Str_QA_Speak">Read aloud</sys:String>
   <sys:String x:Key="Str_QA_StopSpeak">Stop reading</sys:String>
   <sys:String x:Key="Str_QA_Close">Close</sys:String>
+  <sys:String x:Key="Str_QA_LangVi">Vietnamese</sys:String>
+  <sys:String x:Key="Str_QA_LangEn">English</sys:String>
+  <sys:String x:Key="Str_QA_LangJa">Japanese</sys:String>
+  <sys:String x:Key="Str_QA_LangZh">Chinese</sys:String>
+  <sys:String x:Key="Str_QA_LangKo">Korean</sys:String>
 
   <!-- Tools Table & Shortcuts Checkboxes -->
   <sys:String x:Key="Str_FastModelPlaceholder">Optional fast model for Quick Assist &amp; Subtitles (blank = main model)</sys:String>
@@ -157,7 +162,7 @@
   <sys:String x:Key="Str_Lim_BtnLanShare">LAN File Share</sys:String>
   <sys:String x:Key="Str_Lim_BtnRecord">Record screen region</sys:String>
   <sys:String x:Key="Str_Lim_BtnMic">Push-to-Talk / Interrupt Lim</sys:String>
-  <sys:String x:Key="Str_Lim_BtnHide">Hide Lim</sys:String>
+
   <!-- Subtitle Overlay & Quick Menu -->
   <sys:String x:Key="Str_Sub_Status">Lim · Bilingual Live Subtitles (drag to move · no focus steal)</sys:String>
   <sys:String x:Key="Str_Sub_Listen">▶ Listen (System + Mic)</sys:String>

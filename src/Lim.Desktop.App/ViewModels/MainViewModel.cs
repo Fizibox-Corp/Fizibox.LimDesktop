@@ -932,7 +932,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (isManual)
         {
-            UpdateCheckStatusText = "Đang kiểm tra phiên bản mới…";
+            UpdateCheckStatusText = Lim.Desktop.App.Localization.AppLocalization.T("Đang kiểm tra phiên bản mới…", "Checking for updates…");
         }
 
         try
@@ -941,30 +941,44 @@ public sealed partial class MainViewModel : ObservableObject
             UpdatePlan plan = await checker.CheckAsync(catalogUrl, AppVersionInfo.Current);
             if (plan.Kind is UpdatePlanKind.DeltaChain or UpdatePlanKind.FullPackage && !string.IsNullOrWhiteSpace(plan.TargetVersion))
             {
-                string modeText = plan.Kind == UpdatePlanKind.DeltaChain ? $"delta ({plan.Steps.Count} gói)" : "bản đầy đủ";
-                UpdateBannerText = $"Đã có phiên bản Fizibox Lim Desktop mới: v{plan.TargetVersion} ({modeText}).";
+                string modeText = plan.Kind == UpdatePlanKind.DeltaChain
+                    ? Lim.Desktop.App.Localization.AppLocalization.T($"delta ({plan.Steps.Count} gói)", $"delta ({plan.Steps.Count} pkgs)")
+                    : Lim.Desktop.App.Localization.AppLocalization.T("bản đầy đủ", "full package");
+                UpdateBannerText = Lim.Desktop.App.Localization.AppLocalization.T(
+                    $"Đã có phiên bản Fizibox Lim Desktop mới: v{plan.TargetVersion} ({modeText}).",
+                    $"New Fizibox Lim Desktop version available: v{plan.TargetVersion} ({modeText}).");
                 HasUpdateAvailable = true;
                 if (isManual)
                 {
-                    UpdateCheckStatusText = $"Đã có bản mới: v{plan.TargetVersion} ({modeText}) — bấm «Tải về» ở thanh đầu cửa sổ.";
+                    UpdateCheckStatusText = Lim.Desktop.App.Localization.AppLocalization.T(
+                        $"Đã có bản mới: v{plan.TargetVersion} ({modeText}) — bấm «Tải về» ở thanh đầu cửa sổ.",
+                        $"Update available: v{plan.TargetVersion} ({modeText}) — click 'Download' on the top banner.");
                 }
             }
             else if (isManual && plan.Kind == UpdatePlanKind.UpToDate)
             {
-                UpdateCheckStatusText = $"Bạn đang dùng phiên bản mới nhất (v{AppVersionInfo.Current}).";
+                UpdateCheckStatusText = Lim.Desktop.App.Localization.AppLocalization.T(
+                    $"Bạn đang dùng phiên bản mới nhất (v{AppVersionInfo.Current}).",
+                    $"You are on the latest version (v{AppVersionInfo.Current}).");
             }
             else if (isManual)
             {
                 UpdateCheckStatusText = string.IsNullOrWhiteSpace(plan.Reason)
-                    ? "Không kiểm tra được cập nhật lúc này (danh mục chưa sẵn sàng hoặc mạng bị gián đoạn)."
-                    : $"Không kiểm tra được cập nhật: {plan.Reason}";
+                    ? Lim.Desktop.App.Localization.AppLocalization.T(
+                        "Không kiểm tra được cập nhật lúc này (danh mục chưa sẵn sàng hoặc mạng bị gián đoạn).",
+                        "Unable to check for updates right now (catalog unavailable or network interrupted).")
+                    : Lim.Desktop.App.Localization.AppLocalization.T(
+                        $"Không kiểm tra được cập nhật: {plan.Reason}",
+                        $"Update check failed: {plan.Reason}");
             }
         }
         catch (Exception ex)
         {
             if (isManual)
             {
-                UpdateCheckStatusText = $"Không kết nối được máy chủ cập nhật: {ex.Message}";
+                UpdateCheckStatusText = Lim.Desktop.App.Localization.AppLocalization.T(
+                    $"Không kết nối được máy chủ cập nhật: {ex.Message}",
+                    $"Could not reach update server: {ex.Message}");
             }
         }
     }

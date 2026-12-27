@@ -48,11 +48,11 @@
               <ComboBoxItem Content="{DynamicResource Str_QA_Analyze}" Tag="analyze" />
             </ComboBox>
             <ComboBox x:Name="LangCombo" Width="135" Height="32" SelectedIndex="0" Margin="0,0,8,0">
-              <ComboBoxItem Content="Tiếng Việt" Tag="Tiếng Việt" />
-              <ComboBoxItem Content="Tiếng Anh" Tag="Tiếng Anh" />
-              <ComboBoxItem Content="Tiếng Nhật" Tag="Tiếng Nhật" />
-              <ComboBoxItem Content="Tiếng Trung" Tag="Tiếng Trung" />
-              <ComboBoxItem Content="Tiếng Hàn" Tag="Tiếng Hàn" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_LangVi}" Tag="Tiếng Việt" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_LangEn}" Tag="Tiếng Anh" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_LangJa}" Tag="Tiếng Nhật" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_LangZh}" Tag="Tiếng Trung" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_LangKo}" Tag="Tiếng Hàn" />
             </ComboBox>
           </StackPanel>
 
