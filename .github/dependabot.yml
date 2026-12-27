@@ -7,6 +7,13 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
+    ignore:
+      # Lim nhắm .NET 10: giữ Microsoft.Data.* ở dòng 10.x.
+      - dependency-name: "Microsoft.Data.Sqlite"
+        update-types: ["version-update:semver-major"]
+      # NAudio 3.x đổi API thu âm; nâng thủ công khi sửa Lim.Desktop.Voice.
+      - dependency-name: "NAudio"
+        update-types: ["version-update:semver-major"]
     groups:
       test-stack:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk"]
