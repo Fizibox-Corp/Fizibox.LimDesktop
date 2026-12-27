@@ -20,6 +20,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="24" />
     </Grid.RowDefinitions>
 
@@ -263,57 +264,6 @@
                     Icon="{ui:SymbolIcon Search24}"
                     Height="32"
                     Margin="0,0,0,10" />
-
-        <!-- Sponsored "Tin Fizibox" Card (hidden automatically when empty or disabled) -->
-        <Border DockPanel.Dock="Bottom"
-                Visibility="{Binding HasActiveFiziboxAd, Converter={StaticResource BoolVis}}"
-                Background="{StaticResource Surface}"
-                BorderBrush="{StaticResource Line}"
-                BorderThickness="1"
-                CornerRadius="10"
-                Padding="10"
-                Margin="0,10,0,0">
-          <StackPanel>
-            <DockPanel Margin="0,0,0,4">
-              <Button DockPanel.Dock="Right"
-                      Content="✕"
-                      Command="{Binding DismissFiziboxAdForSessionCommand}"
-                      Background="Transparent"
-                      BorderThickness="0"
-                      Foreground="{StaticResource Muted}"
-                      FontSize="11"
-                      Padding="4,0"
-                      Cursor="Hand"
-                      ToolTip="Ẩn Tin Fizibox đến phiên sau" />
-              <TextBlock Text="Tài trợ · Fizibox" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" VerticalAlignment="Center" />
-            </DockPanel>
-            <Button Command="{Binding OpenActiveFiziboxAdCommand}"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Padding="0"
-                    HorizontalContentAlignment="Stretch"
-                    Cursor="Hand">
-              <StackPanel>
-                <Image Source="{Binding ActiveFiziboxAdImage}"
-                       Visibility="{Binding HasActiveFiziboxAdImage, Converter={StaticResource BoolVis}}"
-                       MaxHeight="96"
-                       Stretch="UniformToFill"
-                       Margin="0,2,0,6" />
-                <TextBlock Text="{Binding ActiveFiziboxAdTitle}"
-                           FontFamily="{StaticResource HeadingFont}"
-                           FontSize="14"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource Ink}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding ActiveFiziboxAdText}"
-                           FontSize="12"
-                           Foreground="{StaticResource Muted}"
-                           TextTrimming="CharacterEllipsis"
-                           Margin="0,2,0,0" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-        </Border>
 
         <ui:ListView ItemsSource="{Binding Conversations}"
                      SelectedItem="{Binding SelectedConversation}"
@@ -1492,8 +1442,72 @@
       </Border>
     </Grid>
 
+    <!-- Full-Width Horizontal "Tin Fizibox" Strip directly above Status Bar -->
+    <Border Grid.Row="3"
+            Visibility="{Binding HasActiveFiziboxAd, Converter={StaticResource BoolVis}}"
+            Background="{StaticResource AccentSoft}"
+            BorderBrush="{StaticResource Line}"
+            BorderThickness="0,1,0,0"
+            Padding="12,5">
+      <DockPanel VerticalAlignment="Center">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button Content="Xem thêm →"
+                  Command="{Binding OpenActiveFiziboxAdCommand}"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  Foreground="{StaticResource Accent}"
+                  FontSize="12"
+                  FontWeight="SemiBold"
+                  Padding="6,1"
+                  Cursor="Hand" />
+          <Button Content="✕"
+                  Command="{Binding DismissFiziboxAdForSessionCommand}"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  Foreground="{StaticResource Muted}"
+                  FontSize="11.5"
+                  Padding="6,1"
+                  Margin="4,0,0,0"
+                  Cursor="Hand"
+                  ToolTip="Ẩn Tin Fizibox đến phiên sau" />
+        </StackPanel>
+
+        <Button Command="{Binding OpenActiveFiziboxAdCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="0"
+                HorizontalContentAlignment="Left"
+                Cursor="Hand">
+          <DockPanel VerticalAlignment="Center">
+            <Border DockPanel.Dock="Left" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,10,0" VerticalAlignment="Center">
+              <TextBlock Text="Tài trợ · Fizibox" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+            </Border>
+            <Image DockPanel.Dock="Left"
+                   Source="{Binding ActiveFiziboxAdImage}"
+                   Visibility="{Binding HasActiveFiziboxAdImage, Converter={StaticResource BoolVis}}"
+                   Height="20"
+                   Margin="0,0,8,0"
+                   VerticalAlignment="Center" />
+            <TextBlock DockPanel.Dock="Left"
+                       Text="{Binding ActiveFiziboxAdTitle}"
+                       FontFamily="{StaticResource HeadingFont}"
+                       FontSize="13.5"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource Ink}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0" />
+            <TextBlock Text="{Binding ActiveFiziboxAdText}"
+                       FontSize="12.5"
+                       Foreground="{StaticResource InkSecondary}"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+          </DockPanel>
+        </Button>
+      </DockPanel>
+    </Border>
+
     <!-- Status Bar 24px (Section 5.2 mandatory: Left status dot, Center mode, Right version + tools) -->
-    <Border Grid.Row="3"
+    <Border Grid.Row="4"
             Background="{StaticResource Surface2}"
             BorderBrush="{StaticResource Line}"
             BorderThickness="0,1,0,0"
@@ -1522,7 +1536,7 @@
                    Foreground="{StaticResource Muted}"
                    HorizontalAlignment="Right">
           <Run Text="{Binding EnabledToolsSummary, Mode=OneWay}" />
-          <Run Text="  ·  Lim Desktop " />
+          <Run Text="  ·  Fizibox Lim Desktop " />
           <Run Text="{Binding AppVersionText, Mode=OneWay}" />
         </TextBlock>
       </Grid>
