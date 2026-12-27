@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing to **Lim Desktop**!
 
+By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Developer Certificate of Origin (DCO)
 
 All commits must include a `Signed-off-by:` line certifying that you have the right to submit the code under the **Mozilla Public License 2.0 (MPL-2.0)**:
