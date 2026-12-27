@@ -13,7 +13,7 @@
     <img src="./docs/media/showcase-carousel.webp" alt="Fizibox Lim Desktop Feature Showcase" width="100%" />
   </a>
   <br />
-  <sub><em>Auto-playing 6-slide feature tour · <a href="./docs/media/showcase-carousel.mp4">Watch Full HD Video (MP4)</a></em></sub>
+  <sub><em>Auto-playing 7-slide feature tour · <a href="./docs/media/showcase-carousel.mp4">Watch Full HD Video (MP4)</a></em></sub>
 </p>
 
 ---
@@ -23,10 +23,14 @@
 | Fizibox Lim & 6 Pinned Shortcuts | Instant Document Search (FTS5 Worker) |
 | :---: | :---: |
 | ![Fizibox Lim](./docs/media/01-hero-lim.png) | ![Document Search](./docs/media/02-doc-search.png) |
-| **Bulk Media Downloader & Offline .srt** | **Tasks, Reminders & .ics Calendar** |
+| **Offline Video / MP3 & .srt Subtitles** | **Tasks, Reminders & .ics Calendar** |
 | ![Media Downloader](./docs/media/03-media-downloader.png) | ![Tasks and Calendar](./docs/media/04-tasks-calendar.png) |
-| **2-Channel Live Meeting Subtitles** | **Human-in-the-Loop Safety & Control** |
-| ![Live Subtitles](./docs/media/05-voice-subtitles.png) | ![Safety Controls](./docs/media/06-safety-control.png) |
+| **2-Channel Live Meeting Subtitles** | **Encrypted LAN File Share (TLS)** |
+| ![Live Subtitles](./docs/media/05-voice-subtitles.png) | ![LAN File Share](./docs/media/07-lan-share.png) |
+
+<p align="center">
+  <img src="./docs/media/06-safety-control.png" alt="Safety Controls" width="75%" />
+</p>
 
 ---
 

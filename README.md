@@ -15,7 +15,7 @@
     <img src="./docs/media/showcase-carousel.webp" alt="Fizibox Lim Desktop — Trình chiếu tính năng" width="100%" />
   </a>
   <br />
-  <sub><em>Trình chiếu tự động 6 nhóm tính năng nổi bật · <a href="./docs/media/showcase-carousel.mp4">Xem bản Video HD (MP4)</a></em></sub>
+  <sub><em>Trình chiếu tự động 7 nhóm tính năng nổi bật · <a href="./docs/media/showcase-carousel.mp4">Xem bản Video HD (MP4)</a></em></sub>
 </p>
 
 ---
@@ -25,10 +25,14 @@
 | Fizibox Lim & 6 nút tắt tùy chỉnh | Tìm tài liệu siêu tốc (Worker nền) |
 | :---: | :---: |
 | ![Fizibox Lim](./docs/media/01-hero-lim.png) | ![Tìm tài liệu siêu tốc](./docs/media/02-doc-search.png) |
-| **Tải Video / MP3 hàng loạt & Phụ đề .srt** | **Việc cần làm, Nhắc hẹn & Lịch họp .ics** |
+| **Tải Video / MP3 xem offline & Phụ đề .srt** | **Việc cần làm, Nhắc hẹn & Lịch họp .ics** |
 | ![Media Downloader](./docs/media/03-media-downloader.png) | ![Việc và Lịch](./docs/media/04-tasks-calendar.png) |
-| **Phụ đề họp 2 kênh & Giọng nói Offline** | **An tâm tuyệt đối — Con người quyết định** |
-| ![Phụ đề họp trực tiếp](./docs/media/05-voice-subtitles.png) | ![Kiểm soát và An toàn](./docs/media/06-safety-control.png) |
+| **Phụ đề họp 2 kênh & Giọng nói Offline** | **Chia sẻ tệp LAN mã hóa (TLS)** |
+| ![Phụ đề họp trực tiếp](./docs/media/05-voice-subtitles.png) | ![Chia sẻ tệp LAN](./docs/media/07-lan-share.png) |
+
+<p align="center">
+  <img src="./docs/media/06-safety-control.png" alt="Kiểm soát và An toàn" width="75%" />
+</p>
 
 ---
 
