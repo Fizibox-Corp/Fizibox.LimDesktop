@@ -19,7 +19,8 @@ public sealed record DesktopObservation(
     string ForegroundWindowTitle,
     IReadOnlyList<string> OpenWindows,
     IReadOnlyList<UiElementTarget> Elements,
-    string? AnnotatedScreenshotPath);
+    string? AnnotatedScreenshotPath,
+    bool ScreenUnchanged = false);
 
 public sealed class DesktopAutomationEngine
 {
@@ -72,6 +73,64 @@ public sealed class DesktopAutomationEngine
 
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out PointStruct lpPoint);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PointStruct
+    {
+        public int X;
+        public int Y;
+    }
+
+    private ulong _lastScreenHash;
+    private (int X, int Y)? _lastAiCursorPos;
+
+    public static bool HasUserMovedPointerAway((int X, int Y)? expectedPos, int currentX, int currentY, int thresholdPx = 28)
+    {
+        if (expectedPos is null)
+        {
+            return false;
+        }
+
+        int dx = currentX - expectedPos.Value.X;
+        int dy = currentY - expectedPos.Value.Y;
+        return (dx * dx + dy * dy) > (thresholdPx * thresholdPx);
+    }
+
+    public static ulong ComputeFastImageHash(Bitmap bmp)
+    {
+        ulong hash = 14695981039346656037UL;
+        int stepX = Math.Max(1, bmp.Width / 32);
+        int stepY = Math.Max(1, bmp.Height / 18);
+        for (int y = 0; y < bmp.Height; y += stepY)
+        {
+            for (int x = 0; x < bmp.Width; x += stepX)
+            {
+                Color c = bmp.GetPixel(x, y);
+                hash ^= (uint)((c.R & 0xF0) << 16 | (c.G & 0xF0) << 8 | (c.B & 0xF0));
+                hash *= 1099511628211UL;
+            }
+        }
+        return hash;
+    }
+
+    public void ResetCursorYieldTracking() => _lastAiCursorPos = null;
+
+    private bool CheckUserYielded(out string yieldMessage)
+    {
+        if (_lastAiCursorPos is not null && GetCursorPos(out PointStruct cur) &&
+            HasUserMovedPointerAway(_lastAiCursorPos, cur.X, cur.Y))
+        {
+            _lastAiCursorPos = null;
+            yieldMessage = "Đã tạm dừng nhường quyền vì bạn vừa tự di chuyển chuột.";
+            return true;
+        }
+
+        yieldMessage = string.Empty;
+        return false;
+    }
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(nint hWnd);
@@ -196,6 +255,23 @@ public sealed class DesktopAutomationEngine
         return sb.ToString();
     }
 
+    public bool TryGetElementBounds(int elementId, out Rectangle bounds, out string description)
+    {
+        lock (_gate)
+        {
+            if (_lastElements.TryGetValue(elementId, out UiElementTarget? el))
+            {
+                bounds = el.Bounds;
+                description = $"#{el.Id} [{el.ControlType}] \"{el.Name}\"";
+                return true;
+            }
+        }
+
+        bounds = Rectangle.Empty;
+        description = string.Empty;
+        return false;
+    }
+
     public bool TryDescribeElement(int elementId, out string description)
     {
         lock (_gate)
@@ -213,6 +289,11 @@ public sealed class DesktopAutomationEngine
 
     public (bool Ok, string Message) Click(int? elementId, int? x, int? y, string button = "left", bool doubleClick = false)
     {
+        if (CheckUserYielded(out string yieldMsg))
+        {
+            return (false, yieldMsg);
+        }
+
         int targetX;
         int targetY;
         string desc;
@@ -246,6 +327,7 @@ public sealed class DesktopAutomationEngine
         }
 
         SetCursorPos(targetX, targetY);
+        _lastAiCursorPos = (targetX, targetY);
         Thread.Sleep(25);
 
         bool right = string.Equals(button, "right", StringComparison.OrdinalIgnoreCase);

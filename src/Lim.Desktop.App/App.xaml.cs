@@ -33,6 +33,7 @@ public partial class App : System.Windows.Application
     private FloatingMascotWindow? _mascotWindow;
     private QuickAssistWindow? _quickAssistWindow;
     private SubtitleOverlayWindow? _subtitleOverlay;
+    private ScreenGuideOverlayWindow? _guideOverlay;
     private GlobalHotkeyService? _hotkeys;
     private ClipboardWatchService? _clipboardWatch;
     private TextToSpeechService? _tts;
@@ -119,6 +120,11 @@ public partial class App : System.Windows.Application
 
             _mainWindow = new MainWindow(vm);
             vm.OwnerHwndProvider = () => _mainWindow is null ? 0 : new WindowInteropHelper(_mainWindow).Handle;
+            vm.HighlightTargetRequested = (x, y, w, h, label) => Dispatcher.BeginInvoke(() =>
+            {
+                _guideOverlay ??= new ScreenGuideOverlayWindow();
+                _guideOverlay.HighlightScreenRect(x, y, w, h, label);
+            });
             var (ttsEndpoint, ttsModel, ttsVoice) = vm.GetTtsConfig();
             _tts = new TextToSpeechService
             {
@@ -154,7 +160,7 @@ public partial class App : System.Windows.Application
             {
                 _quickAssistWindow ??= new QuickAssistWindow(
                     vm.BuildActiveProvider,
-                    vm.GetActiveModelId,
+                    vm.GetFastModelId,
                     _tts,
                     CaptureRegion,
                     onSuppressClipboard: () => _clipboardWatch?.SuppressBriefly());
@@ -180,7 +186,7 @@ public partial class App : System.Windows.Application
 
             void ToggleSubtitleOverlay() => Dispatcher.Invoke(() =>
             {
-                _subtitleOverlay ??= new SubtitleOverlayWindow(vm.BuildActiveProvider, vm.GetActiveModelId);
+                _subtitleOverlay ??= new SubtitleOverlayWindow(vm.BuildActiveProvider, vm.GetFastModelId);
                 if (_subtitleOverlay.IsVisible)
                 {
                     _subtitleOverlay.StopCaptureAndHide();
@@ -272,6 +278,17 @@ public partial class App : System.Windows.Application
         _hotkeys.QuickAssistPressed += () => vm.QuickAssistRequested?.Invoke();
         _hotkeys.RegionCapturePressed += () => vm.RegionCaptureRequested?.Invoke();
         _hotkeys.SubtitleOverlayPressed += () => vm.SubtitleOverlayToggleRequested?.Invoke();
+        _hotkeys.TalkShortcutPressed += () => Dispatcher.BeginInvoke(() =>
+        {
+            _mascotWindow?.SetMicActive(true);
+            vm.ListenForCommandNowCommand.Execute(null);
+        });
+        _hotkeys.EmergencyStopPressed += () => Dispatcher.BeginInvoke(() =>
+        {
+            _tts?.Stop();
+            vm.KillAllToolsCommand.Execute(null);
+            _mascotWindow?.ShowSpeech("Đã dừng khẩn cấp (Esc × 2)!", MascotMood.Idle, 4);
+        });
         _hotkeys.Attach(_mainWindow);
 
         _clipboardWatch = new ClipboardWatchService();

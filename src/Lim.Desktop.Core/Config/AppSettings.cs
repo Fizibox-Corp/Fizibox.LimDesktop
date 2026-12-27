@@ -10,6 +10,14 @@ public enum AiConnectionMode
     Byom
 }
 
+public enum ComputerUseMode
+{
+    Ask,
+    DryRun,
+    Guide,
+    Auto
+}
+
 public enum ByomProviderKind
 {
     OpenAiCompatible,
@@ -72,6 +80,9 @@ public sealed class AppSettings
     public List<string> AllowedDirectories { get; set; } = [];
     public Dictionary<string, bool> EnabledRiskyTools { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool AutoComputerUseEnabled { get; set; }
+    public ComputerUseMode ComputerUseMode { get; set; } = ComputerUseMode.Ask;
+    public bool DataDisclosureAccepted { get; set; }
+    public string FastDecisionModelId { get; set; } = string.Empty;
     public bool VoiceListeningEnabled { get; set; }
     public string WakePhrase { get; set; } = "lim ơi";
     public bool RequireOwnerVoiceprint { get; set; }

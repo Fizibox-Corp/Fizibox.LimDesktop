@@ -829,9 +829,22 @@
                                VerticalAlignment="Center"
                                Margin="12,0,0,0" />
                     <StackPanel VerticalAlignment="Center">
-                      <TextBlock Text="Tự động thao tác màn hình (Auto Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-                      <TextBlock Text="Mặc định hỏi xác nhận từng bước (click/gõ/phím tắt). Bật qua Windows Hello nếu bạn muốn Lim tự chạy liền mạch không hỏi giữa chừng."
-                                 FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                      <TextBlock Text="Chế độ thao tác màn hình (Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                      <TextBlock Text="Chọn Hỏi từng bước (mặc định), Chạy thử (Dry-run chỉ vẽ khung), Chỉ tay hướng dẫn (Guide), hoặc Tự động (Windows Hello). Nhấn Esc 2 lần để dừng khẩn cấp bất cứ lúc nào."
+                                 FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="10" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding ComputerUseModeOptions}"
+                                  SelectedItem="{Binding SelectedComputerUseModeOption}" />
+                        <ui:TextBox Grid.Column="2"
+                                    Text="{Binding FastDecisionModelIdInput, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)" />
+                      </Grid>
                     </StackPanel>
                   </DockPanel>
                 </Border>

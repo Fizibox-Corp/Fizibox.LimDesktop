@@ -1,0 +1,84 @@
+name: Release (Windows x64 + SBOM + Attestation)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release-win-x64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Test (Release)
+        run: |
+          dotnet restore Lim.Desktop.slnx --configfile nuget.config
+          dotnet test Lim.Desktop.slnx -c Release --nologo
+
+      - name: Publish single-file EXE & portable ZIP
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_NAME -like 'v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.1.0-dev' }
+          New-Item -ItemType Directory -Path release_out -Force | Out-Null
+
+          # 1. Single-file self-contained EXE
+          dotnet publish src/Lim.Desktop.App/Lim.Desktop.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false `
+            -o publish_single --nologo
+          Copy-Item publish_single/Lim.Desktop.exe "release_out/Fizibox-Lim-Desktop-$tag-win-x64.exe" -Force
+
+          # 2. Portable ZIP
+          dotnet publish src/Lim.Desktop.App/Lim.Desktop.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:DebugType=None -p:DebugSymbols=false `
+            -o publish_portable --nologo
+          foreach ($doc in @('LICENSE', 'NOTICE', 'TRADEMARKS.md', 'USER_GUIDE.md')) {
+            if (Test-Path $doc) { Copy-Item $doc "publish_portable/$doc" -Force }
+          }
+          Compress-Archive -Path publish_portable/* -DestinationPath "release_out/Fizibox-Lim-Desktop-$tag-win-x64.zip" -CompressionLevel Optimal
+
+          # 3. SHA256SUMS.txt
+          $sums = @()
+          foreach ($f in Get-ChildItem release_out -File | Sort-Object Name) {
+            $h = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sums += "$h  $($f.Name)"
+          }
+          $sums | Set-Content release_out/SHA256SUMS.txt -Encoding ASCII
+
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: release_out/fizibox-lim-desktop-sbom.spdx.json
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release_out/Fizibox-Lim-Desktop-*.exe
+            release_out/Fizibox-Lim-Desktop-*.zip
+            release_out/SHA256SUMS.txt
+            release_out/fizibox-lim-desktop-sbom.spdx.json
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_out/*
+          generate_release_notes: true

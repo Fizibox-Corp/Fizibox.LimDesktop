@@ -114,6 +114,7 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _streamCts;
 
     public Func<nint>? OwnerHwndProvider { get; set; }
+    public Action<int, int, int, int, string>? HighlightTargetRequested { get; set; }
     public Action? QuickAssistRequested { get; set; }
     public Action? RegionCaptureRequested { get; set; }
     public Action? RegionRecordRequested { get; set; }
@@ -121,6 +122,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IAiProvider BuildActiveProvider() => CreateActiveProvider();
     public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
+    public string GetFastModelId() =>
+        !IsLunaMode && !string.IsNullOrWhiteSpace(_settings.FastDecisionModelId)
+            ? _settings.FastDecisionModelId.Trim()
+            : GetActiveModelId();
     public (string Endpoint, string Model, string Voice) GetTtsConfig() =>
         (_settings.TtsApiEndpoint, _settings.TtsModel, _settings.TtsVoice);
 
@@ -361,6 +366,53 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _securityNoticeText = string.Empty;
+
+    public IReadOnlyList<string> ComputerUseModeOptions { get; } =
+    [
+        "Hỏi từng bước (Ask · Mặc định)",
+        "Chạy thử không bấm (Dry-run)",
+        "Chỉ tay hướng dẫn (Guide)",
+        "Tự động hoàn toàn (Auto · Windows Hello)"
+    ];
+
+    [ObservableProperty]
+    private string _selectedComputerUseModeOption = "Hỏi từng bước (Ask · Mặc định)";
+
+    [ObservableProperty]
+    private string _fastDecisionModelIdInput = string.Empty;
+
+    partial void OnFastDecisionModelIdInputChanged(string value)
+    {
+        _settings.FastDecisionModelId = value.Trim();
+        _settingsStore.Save(_settings);
+    }
+
+    partial void OnSelectedComputerUseModeOptionChanged(string value)
+    {
+        ComputerUseMode target = value switch
+        {
+            "Chạy thử không bấm (Dry-run)" => ComputerUseMode.DryRun,
+            "Chỉ tay hướng dẫn (Guide)" => ComputerUseMode.Guide,
+            "Tự động hoàn toàn (Auto · Windows Hello)" => ComputerUseMode.Auto,
+            _ => ComputerUseMode.Ask
+        };
+
+        if (target == ComputerUseMode.Auto && !AutoComputerUseEnabled)
+        {
+            _ = ToggleAutoComputerUseAsync();
+            return;
+        }
+
+        if (target != ComputerUseMode.Auto && AutoComputerUseEnabled)
+        {
+            AutoComputerUseEnabled = false;
+            _settings.AutoComputerUseEnabled = false;
+        }
+
+        _settings.ComputerUseMode = target;
+        _settingsStore.Save(_settings);
+        SecurityNoticeText = $"Chế độ thao tác màn hình hiện tại: {value}. (Nhấn Esc 2 lần bất cứ lúc nào để dừng khẩn cấp.)";
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AutoComputerUseButtonText))]
@@ -842,6 +894,15 @@ public sealed partial class MainViewModel : ObservableObject
 
         _isLunaMode = _settings.ActiveMode == AiConnectionMode.LunaCopilot;
         _autoComputerUseEnabled = _settings.AutoComputerUseEnabled && !_policyEngine.IsRiskyLockedByEnterprisePolicy();
+        _fastDecisionModelIdInput = _settings.FastDecisionModelId;
+        ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
+        _selectedComputerUseModeOption = effectiveMode switch
+        {
+            ComputerUseMode.DryRun => "Chạy thử không bấm (Dry-run)",
+            ComputerUseMode.Guide => "Chỉ tay hướng dẫn (Guide)",
+            ComputerUseMode.Auto => "Tự động hoàn toàn (Auto · Windows Hello)",
+            _ => "Hỏi từng bước (Ask · Mặc định)"
+        };
         _lunaBaseUrl = _settings.Luna.BaseUrl;
         _lunaTenantSlug = _settings.Luna.TenantSlug;
 
@@ -1013,6 +1074,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         string prompt = ComposerText.Trim();
         if ((string.IsNullOrEmpty(prompt) && PendingAttachments.Count == 0) || IsSending)
+        {
+            return;
+        }
+
+        if (!EnsureDataDisclosureAccepted())
         {
             return;
         }
@@ -1206,7 +1272,9 @@ public sealed partial class MainViewModel : ObservableObject
                         });
                         return Task.FromResult(approved);
                     },
-                    AllowAutoComputerUse: AutoComputerUseEnabled);
+                    AllowAutoComputerUse: AutoComputerUseEnabled,
+                    ComputerUseMode: AutoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode,
+                    HighlightTarget: HighlightTargetRequested);
 
                 foreach (AiToolCall call in roundToolCalls)
                 {
@@ -2243,6 +2311,57 @@ public sealed partial class MainViewModel : ObservableObject
             Messages.Add(new ChatBubbleItem(m.Role == AiRole.User, m.Content, m.Timestamp));
         }
         ChatScrollRequested?.Invoke();
+    }
+
+    private bool EnsureDataDisclosureAccepted()
+    {
+        if (_settings.DataDisclosureAccepted)
+        {
+            return true;
+        }
+
+        string destination;
+        bool isLocalOnly = false;
+        if (IsLunaMode)
+        {
+            destination = string.IsNullOrWhiteSpace(_settings.Luna.BaseUrl) ? "máy chủ Fizibox Luna của tổ chức" : _settings.Luna.BaseUrl;
+        }
+        else
+        {
+            ByomProfile p = _settings.GetActiveByomProfile();
+            destination = $"{p.Name} ({p.Endpoint})";
+            if (Uri.TryCreate(p.Endpoint, UriKind.Absolute, out Uri? u) && u.IsLoopback)
+            {
+                isLocalOnly = true;
+            }
+        }
+
+        if (isLocalOnly)
+        {
+            _settings.DataDisclosureAccepted = true;
+            _settingsStore.Save(_settings);
+            return true;
+        }
+
+        MessageBoxResult consent = System.Windows.MessageBox.Show(
+            "Minh bạch dữ liệu trước lần gửi đầu tiên — Fizibox Lim Desktop\n\n" +
+            $"• Dữ liệu rời khỏi máy bạn: nội dung câu hỏi và tệp/ảnh bạn chủ động đính kèm sẽ được gửi trực tiếp tới: {destination}.\n" +
+            "• Dữ liệu ở lại 100% trên máy bạn: lịch sử hội thoại, việc cần làm, lịch .ics, nhật ký kiểm toán, mô hình giọng nói offline và khoá mã hoá DPAPI.\n" +
+            "• Bạn có thể dừng khẩn cấp mọi lúc bằng cách nhấn phím Esc 2 lần.\n\n" +
+            "Bạn đồng ý tiếp tục gửi yêu cầu tới đích trên chứ?",
+            "Minh bạch dữ liệu — Fizibox Lim Desktop",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+
+        if (consent != MessageBoxResult.Yes)
+        {
+            StatusSummary = "Đã huỷ gửi theo yêu cầu của bạn";
+            return false;
+        }
+
+        _settings.DataDisclosureAccepted = true;
+        _settingsStore.Save(_settings);
+        return true;
     }
 
     private void MigrateLegacyByomOrigins()

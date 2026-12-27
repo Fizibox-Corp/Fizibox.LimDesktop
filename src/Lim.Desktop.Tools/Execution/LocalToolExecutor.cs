@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Lim.Desktop.Core.Config;
 using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Tools.Catalog;
@@ -24,7 +25,9 @@ public sealed record ToolExecutionContext(
     bool IsSessionLocked = false,
     nint OwnerHwnd = 0,
     Func<ToolDescriptor, string, Task<bool>>? ConfirmAsync = null,
-    bool AllowAutoComputerUse = false);
+    bool AllowAutoComputerUse = false,
+    ComputerUseMode ComputerUseMode = ComputerUseMode.Ask,
+    Action<int, int, int, int, string>? HighlightTarget = null);
 
 public sealed class LocalToolExecutor
 {
@@ -143,14 +146,24 @@ public sealed class LocalToolExecutor
             ? ToolDecisionOutcome.RequireConfirmation
             : decision.Outcome;
 
-        // Opt-in Auto Computer Use: when explicitly enabled by user (via Windows Hello) and not locked by GPO,
-        // allow computer.click/type/hotkey to run fluidly without per-step prompts while keeping all pre-flight & lock guards
         bool isComputerInputTool = descriptor.Id.Equals("computer.click", StringComparison.OrdinalIgnoreCase)
             || descriptor.Id.Equals("computer.type", StringComparison.OrdinalIgnoreCase)
             || descriptor.Id.Equals("computer.hotkey", StringComparison.OrdinalIgnoreCase);
+
+        bool isDryOrGuide = context.ComputerUseMode is ComputerUseMode.DryRun or ComputerUseMode.Guide;
+        if (isDryOrGuide && (isComputerInputTool || descriptor.Id.Equals("computer.scroll", StringComparison.OrdinalIgnoreCase)))
+        {
+            ToolExecutionResult simResult = ExecuteComputerDryOrGuide(descriptor.Id, arguments, context);
+            _audit.Record("tool", descriptor.Id, context.ComputerUseMode == ComputerUseMode.Guide ? "guide" : "dry_run", $"{simResult.Output} | args={auditArgs}");
+            return simResult;
+        }
+
+        // Opt-in Auto Computer Use: when explicitly enabled by user (via Windows Hello) and not locked by GPO,
+        // allow computer.click/type/hotkey to run fluidly without per-step prompts while keeping all pre-flight & lock guards
+        bool autoModeRequested = context.AllowAutoComputerUse || context.ComputerUseMode == ComputerUseMode.Auto;
         if (effectiveOutcome == ToolDecisionOutcome.RequireConfirmation &&
             isComputerInputTool &&
-            context.AllowAutoComputerUse &&
+            autoModeRequested &&
             !_policyEngine.IsRiskyLockedByEnterprisePolicy())
         {
             effectiveOutcome = ToolDecisionOutcome.AllowAuto;
@@ -724,6 +737,40 @@ public sealed class LocalToolExecutor
         bmp.Save(path, ImageFormat.Png);
 
         return new ToolExecutionResult(true, path);
+    }
+
+    private ToolExecutionResult ExecuteComputerDryOrGuide(string toolId, JsonElement args, ToolExecutionContext context)
+    {
+        string modeTag = context.ComputerUseMode == ComputerUseMode.Guide ? "Hướng dẫn (Guide)" : "Chạy thử (Dry-run)";
+        if (toolId.Equals("computer.click", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args.TryGetProperty("elementId", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out int id) &&
+                _desktop.TryGetElementBounds(id, out Rectangle bounds, out string desc))
+            {
+                context.HighlightTarget?.Invoke(bounds.X, bounds.Y, bounds.Width, bounds.Height, $"{modeTag}: Bấm vào {desc}");
+                return new ToolExecutionResult(true, $"[{modeTag}] Đã đánh dấu vị trí {desc} trên màn hình — không tự bấm chuột.");
+            }
+
+            int x = ReadInt(args, "x", 0);
+            int y = ReadInt(args, "y", 0);
+            context.HighlightTarget?.Invoke(Math.Max(0, x - 36), Math.Max(0, y - 24), 72, 48, $"{modeTag}: Bấm tại ({x}, {y})");
+            return new ToolExecutionResult(true, $"[{modeTag}] Đã đánh dấu vị trí ({x}, {y}) trên màn hình — không tự bấm chuột.");
+        }
+
+        if (toolId.Equals("computer.type", StringComparison.OrdinalIgnoreCase))
+        {
+            string text = ReadString(args, "text");
+            return new ToolExecutionResult(true, $"[{modeTag}] Sẽ gõ nội dung ({text.Length} ký tự): \"{text}\" — chưa gõ thật.");
+        }
+
+        if (toolId.Equals("computer.hotkey", StringComparison.OrdinalIgnoreCase))
+        {
+            string keys = ReadString(args, "keys");
+            return new ToolExecutionResult(true, $"[{modeTag}] Sẽ nhấn tổ hợp phím '{keys}' — chưa gửi phím thật.");
+        }
+
+        int delta = ReadInt(args, "delta", -360);
+        return new ToolExecutionResult(true, $"[{modeTag}] Sẽ cuộn chuột (delta={delta}) — chưa cuộn thật.");
     }
 
     private ToolExecutionResult ExecuteComputerObserve(JsonElement args)
