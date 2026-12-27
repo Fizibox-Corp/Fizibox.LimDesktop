@@ -9,7 +9,7 @@
     <Copyright>© 2026 Fizibox Corp</Copyright>
     <Authors>Fizibox Corp</Authors>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

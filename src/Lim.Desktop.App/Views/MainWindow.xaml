@@ -733,6 +733,7 @@
                     Padding="24,10">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <CheckBox Content="Tự kiểm tra cập nhật" IsChecked="{Binding AutoCheckForUpdates}" FontSize="12" Margin="0,0,14,0" ToolTip="Tự kiểm tra phiên bản mới từ danh mục đã ký của Fizibox khi mở app" />
                   <CheckBox Content="Hiện Tin Fizibox" IsChecked="{Binding ShowFiziboxNews}" FontSize="12" Margin="0,0,14,0" ToolTip="Tắt để không tải thẻ Tin Fizibox (tài trợ)" />
                   <CheckBox Content="Thông báo dịch vụ" IsChecked="{Binding ShowServiceNotices}" FontSize="12" ToolTip="Nhận thông báo sự cố/bảo trì dịch vụ Fizibox" />
                 </StackPanel>
@@ -1329,8 +1330,21 @@
                                CommandParameter="settings"
                                Height="28"
                                Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Secondary"
+                               Content="Kiểm tra cập nhật"
+                               Command="{Binding CheckForUpdatesCommand}"
+                               Height="28"
+                               Padding="10,0"
                                FontSize="12" />
                   </StackPanel>
+
+                  <TextBlock Text="{Binding UpdateCheckStatusText}"
+                             FontSize="12"
+                             Foreground="{StaticResource Accent}"
+                             TextWrapping="Wrap"
+                             Margin="0,6,0,0" />
 
                   <TextBlock Text="Tin Fizibox &amp; Thông báo dịch vụ: ứng dụng chỉ gửi yêu cầu công khai (placement, tier, ngôn ngữ; không gửi token/email/mã máy) tới máy chủ Fizibox để hiển thị tin mới hoặc cảnh báo dịch vụ. Bạn có thể tắt bất kỳ lúc nào trong mục Cài đặt."
                              TextWrapping="Wrap"

@@ -701,16 +701,35 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _updateBannerText = string.Empty;
 
+    [ObservableProperty]
+    private string _updateCheckStatusText = string.Empty;
+
+    [ObservableProperty]
+    private bool _autoCheckForUpdates = true;
+
+    partial void OnAutoCheckForUpdatesChanged(bool value)
+    {
+        if (_settings is null) return;
+        _settings.AutoCheckForUpdates = value;
+        _settingsStore.Save(_settings);
+    }
+
     [RelayCommand]
     private void DismissUpdateBanner() => HasUpdateAvailable = false;
 
     [RelayCommand]
-    private async Task CheckForUpdatesAsync()
+    private Task CheckForUpdatesAsync() => CheckForUpdatesInternalAsync(isManual: true);
+
+    private async Task CheckForUpdatesInternalAsync(bool isManual)
     {
-        // Bản v0.1.0 lưu UpdateCatalogUrl rỗng: dùng catalog đã ký của Fizibox Luna.
         string catalogUrl = string.IsNullOrWhiteSpace(_settings.UpdateCatalogUrl)
             ? AppSettings.DefaultUpdateCatalogUrl
             : _settings.UpdateCatalogUrl;
+
+        if (isManual)
+        {
+            UpdateCheckStatusText = "Đang kiểm tra phiên bản mới…";
+        }
 
         try
         {
@@ -721,10 +740,28 @@ public sealed partial class MainViewModel : ObservableObject
                 string modeText = plan.Kind == UpdatePlanKind.DeltaChain ? $"delta ({plan.Steps.Count} gói)" : "bản đầy đủ";
                 UpdateBannerText = $"Đã có phiên bản Fizibox Lim Desktop mới: v{plan.TargetVersion} ({modeText}).";
                 HasUpdateAvailable = true;
+                if (isManual)
+                {
+                    UpdateCheckStatusText = $"Đã có bản mới: v{plan.TargetVersion} ({modeText}) — bấm «Tải về» ở thanh đầu cửa sổ.";
+                }
+            }
+            else if (isManual && plan.Kind == UpdatePlanKind.UpToDate)
+            {
+                UpdateCheckStatusText = $"Bạn đang dùng phiên bản mới nhất (v{AppVersionInfo.Current}).";
+            }
+            else if (isManual)
+            {
+                UpdateCheckStatusText = string.IsNullOrWhiteSpace(plan.Reason)
+                    ? "Không kiểm tra được cập nhật lúc này (danh mục chưa sẵn sàng hoặc mạng bị gián đoạn)."
+                    : $"Không kiểm tra được cập nhật: {plan.Reason}";
             }
         }
-        catch
+        catch (Exception ex)
         {
+            if (isManual)
+            {
+                UpdateCheckStatusText = $"Không kết nối được máy chủ cập nhật: {ex.Message}";
+            }
         }
     }
 
@@ -1315,6 +1352,7 @@ public sealed partial class MainViewModel : ObservableObject
         _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;
         _showFiziboxNews = _settings.ShowFiziboxNews;
         _showServiceNotices = _settings.ShowServiceNotices;
+        _autoCheckForUpdates = _settings.AutoCheckForUpdates;
         _mascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch
@@ -1407,7 +1445,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (_settings.AutoCheckForUpdates)
         {
-            _ = CheckForUpdatesAsync();
+            _ = CheckForUpdatesInternalAsync(isManual: false);
         }
 
         StartHouseAdsPolling();
