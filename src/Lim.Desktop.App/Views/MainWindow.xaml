@@ -201,7 +201,7 @@
           <ui:Button Icon="{ui:SymbolIcon Sparkle24}"
                      Width="40" Height="40" Padding="0" Margin="0,0,0,6"
                      Command="{Binding ToggleMascotCommand}"
-                     ToolTip="Hiện / Ẩn trợ lý nổi Lim Mascot"
+                     ToolTip="Hiện / Ẩn trợ lý nổi Fizibox Lim"
                      AutomationProperties.Name="Hiện hoặc ẩn trợ lý nổi Lim">
             <ui:Button.Style>
               <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -604,7 +604,7 @@
                                  Padding="10,0"
                                  FontSize="11" />
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Nút tắt quanh Lim Mascot (tối đa 6 nút)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                        <TextBlock Text="Nút tắt quanh Fizibox Lim (tối đa 6 nút)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding MascotShortcutsCountText}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Accent}" Margin="10,0,0,0" VerticalAlignment="Center" />
                       </StackPanel>
                     </DockPanel>

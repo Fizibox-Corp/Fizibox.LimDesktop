@@ -140,18 +140,34 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 
 ---
 
-## 11. Bảng phím tắt toàn cục
+## 11. Tìm tài liệu siêu tốc & Tải Media hàng loạt
+
+### Tìm tài liệu siêu tốc (SQLite FTS5 + Background Worker riêng)
+- Mở từ nút **Tìm tài liệu** trong mục **Công cụ** (hoặc bật làm nút tắt `🔍` quanh **Lim**).
+- Thêm các thư mục công việc cần theo dõi (mặc định gồm `Workspace` và `Documents`). **Worker nền** chạy ở mức ưu tiên thấp, tự bỏ qua các thư mục rác như `node_modules`, `.git`, `bin`, `obj` và tự cập nhật khi có tệp mới/sửa/xóa.
+- Gõ từ khóa tiếng Việt **có dấu hoặc không dấu** để tìm cả tên tệp lẫn nội dung bên trong PDF, Word, Excel, PowerPoint, Text — bấm **Mở**, **Mở thư mục**, hoặc **Hỏi Lim** để đưa thẳng nội dung vào khung Chat.
+
+### Tải Video / MP3 / Tệp hàng loạt & Tạo phụ đề `.srt`
+- Mở cửa sổ **Tải Video/MP3** từ mục **Công cụ** hoặc nút `▶` quanh **Lim**.
+- Dán 1 hoặc nhiều liên kết (mỗi dòng 1 link) rồi bấm **Tải ngay**: hệ thống tự tải song song (tối đa 3 link, 1 luồng/domain), tự bỏ qua link đã tải trước đó, tự nối tiếp khi rớt mạng với link tệp trực tiếp và tự chia thư mục con (`YouTube`, `TikTok`, `Audio`, `Files`…).
+- Dùng nút **Tạo phụ đề .srt** để tạo phụ đề tiếng Việt cho video hoàn toàn offline trên máy.
+
+---
+
+## 12. Bảng phím tắt toàn cục
 
 | Phím tắt | Chức năng |
 | --- | --- |
 | `Ctrl + Alt + Q` | Mở bảng **Hỗ trợ nhanh** |
 | `Ctrl + Alt + S` | Chụp vùng màn hình để phân tích nhanh |
 | `Ctrl + Alt + M` | Bật / tắt **Overlay phụ đề họp** (tắt sẽ dừng thu âm) |
+| `Ctrl + Alt + Space` | Bấm nói lệnh trực tiếp với Lim (**Push-to-Talk**) |
 | Nhấn nhanh `Ctrl + C` 2 lần | Mở **Hỗ trợ nhanh** với đoạn văn bản vừa sao chép |
+| Nhấn nhanh `Esc` 2 lần | **Dừng khẩn cấp** mọi thao tác tự động & phản hồi đang chạy |
 
 ---
 
-## 12. Câu hỏi thường gặp
+## 13. Câu hỏi thường gặp
 
 - **Dữ liệu của tôi được lưu ở đâu?**
   Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá DPAPI, nhật ký và model giọng nói offline nằm hoàn toàn trên máy của bạn tại `%LocalAppData%\LimDesktop\`.

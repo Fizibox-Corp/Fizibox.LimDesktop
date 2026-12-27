@@ -305,7 +305,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SaveAndEmitMascotShortcuts();
-        SecurityNoticeText = "Đã khôi phục mặc định 6 nút tắt quanh Lim Mascot.";
+        SecurityNoticeText = "Đã khôi phục mặc định 6 nút tắt quanh Fizibox Lim.";
     }
     public event Action<string, MascotMood, int>? MascotSpeechRequested;
     public event Action? ChatScrollRequested;

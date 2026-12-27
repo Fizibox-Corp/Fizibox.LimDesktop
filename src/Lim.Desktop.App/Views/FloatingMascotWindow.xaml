@@ -1,7 +1,7 @@
 <Window x:Class="Lim.Desktop.App.Views.FloatingMascotWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Lim Mascot"
+        Title="Fizibox Lim"
         Width="350"
         Height="276"
         WindowStyle="None"

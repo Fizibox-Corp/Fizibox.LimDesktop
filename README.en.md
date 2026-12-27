@@ -6,7 +6,27 @@
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue?style=for-the-badge)](./LICENSE)
 [![Build & Test](https://github.com/Fizibox-Corp/Fizibox.LimDesktop/actions/workflows/ci.yml/badge.svg)](https://github.com/Fizibox-Corp/Fizibox.LimDesktop/actions/workflows/ci.yml)
 
-**Fizibox Lim Desktop** is an open-source Windows AI desktop companion built with **.NET 10 (WPF + WPF-UI)** under the **Mozilla Public License 2.0 (MPL-2.0)**. It lives quietly at the corner of your screen via the floating **Lim** mascot, helping you translate, summarize, caption live meetings, manage daily tasks & `.ics` calendars, download clean videos/MP3s, and safely automate repetitive desktop work — while keeping your data and control firmly in your hands.
+**Fizibox Lim Desktop** is an open-source Windows AI desktop companion built with **.NET 10 (WPF + WPF-UI)** under the **Mozilla Public License 2.0 (MPL-2.0)**. It lives quietly at the corner of your screen as **Fizibox Lim** with **33 local tools**, helping you search files & document contents in milliseconds, download clean videos/MP3s in bulk, translate & summarize on the spot, caption live meetings, manage tasks & `.ics` calendars, and safely automate repetitive desktop work — while keeping your data and control firmly in your hands.
+
+<p align="center">
+  <a href="./docs/media/showcase-carousel.mp4">
+    <img src="./docs/media/showcase-carousel.webp" alt="Fizibox Lim Desktop Feature Showcase" width="100%" />
+  </a>
+  <br />
+  <sub><em>Auto-playing 6-slide feature tour · <a href="./docs/media/showcase-carousel.mp4">Watch Full HD Video (MP4)</a></em></sub>
+</p>
+
+---
+
+## Feature Gallery
+
+| Fizibox Lim & 6 Pinned Shortcuts | Instant Document Search (FTS5 Worker) |
+| :---: | :---: |
+| ![Fizibox Lim](./docs/media/01-hero-lim.png) | ![Document Search](./docs/media/02-doc-search.png) |
+| **Bulk Media Downloader & Offline .srt** | **Tasks, Reminders & .ics Calendar** |
+| ![Media Downloader](./docs/media/03-media-downloader.png) | ![Tasks and Calendar](./docs/media/04-tasks-calendar.png) |
+| **2-Channel Live Meeting Subtitles** | **Human-in-the-Loop Safety & Control** |
+| ![Live Subtitles](./docs/media/05-voice-subtitles.png) | ![Safety Controls](./docs/media/06-safety-control.png) |
 
 ---
 
@@ -31,12 +51,13 @@
 
 ## Key Capabilities
 
-- **Floating Lim Mascot with Customizable Shortcuts (up to 6)**: one-click access to standalone tool windows (**Quick Assist**, **Live Meeting Subtitles**, **Tasks & `.ics` Calendar**, **Video/MP3 Downloader**, **Region Record**, **Push-to-Talk Mic**).
+- **33 Built-In Local Tools & Customizable Fizibox Lim (up to 6 pinned shortcuts)**: one-click access to standalone tool windows (**Quick Assist**, **Live Meeting Subtitles**, **Tasks & `.ics` Calendar**, **Bulk Video/MP3 Downloader**, **Instant Document Search**, **Region Record**, **Push-to-Talk Mic**).
+- **Instant Document Search (SQLite FTS5 + Dedicated Background Worker)**: searches file names and contents inside **PDF, Word, Excel, PowerPoint, and 40+ text/code formats** in milliseconds (diacritic-insensitive, including Vietnamese `đ` → `d`). Runs incremental batched indexing on a low-priority background thread with `FileSystemWatcher` realtime updates, and exposes the read-only `docs.search` tool to Lim AI.
+- **Bulk Video / MP3 / Direct File Downloader & Offline `.srt`**: paste multiple links at once with concurrent per-host rate limiting (3 parallel, 1 per domain), SQLite duplicate skipping, **HTTP Range Resume** for direct files, automatic source subfolders (`YouTube`, `TikTok`, `Audio`, `Files`), official SHA-256 verified `yt-dlp`, and offline `.srt` subtitle generation.
 - **RichText Markdown & Double `Ctrl+C`**: copy twice anywhere to prefill translation/summarization/rewrite (automatically skips password-manager excluded clipboard formats) and paste back cleanly.
-- **Offline Vietnamese Voice & 2-Channel Live Meeting Subtitles**: opt-in microphone (off on first startup), offline STT/VAD/TTS (`sherpa-onnx`), and transparent `WS_EX_NOACTIVATE` captions separating system audio (*Other*) and mic (*You*).
+- **Offline Vietnamese Voice & 2-Channel Live Meeting Subtitles**: opt-in microphone (off on first startup), `Ctrl+Alt+Space` push-to-talk, offline STT/VAD/TTS (`sherpa-onnx`), and transparent `WS_EX_NOACTIVATE` captions separating system audio (*Other*) and mic (*You*).
 - **Controlled Computer Use**: supports **Ask** (default), **Dry-run** (highlights target without clicking), **Guide** (visual pointers), and opt-in **Auto** (Windows Hello) — with global **`Esc × 2`** emergency stop and automatic pointer-yield when you move the mouse.
 - **Local Tasks, Reminders & Read-Only `.ics` Calendar**: SQLite-backed To-Do & reminders plus read-only HTTPS `.ics` sync (Google Calendar / Outlook) with 5-minute meeting alerts.
-- **Clean Video / MP3 Downloader & `.srt` Subtitles**: on-demand official `yt-dlp` (SHA-256 verified) + offline `.srt` subtitle generation.
 
 ---
 

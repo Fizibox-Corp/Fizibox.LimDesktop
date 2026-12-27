@@ -8,7 +8,27 @@
 
 **Fizibox Lim Desktop** là ứng dụng trợ lý AI đa phương tiện chạy trực tiếp trên Windows thuộc hệ sinh thái **Fizibox Luna** — được xây dựng bằng **.NET 10 (WPF + WPF-UI)** theo **Fizibox Design System v3.1/v3.2** và phát hành mã nguồn mở theo giấy phép **MPL-2.0**.
 
-Ứng dụng được thiết kế để luôn đồng hành nhẹ nhàng ngay trên màn hình làm việc (qua linh vật nổi **Lim**), hỗ trợ giọng nói tiếng Việt offline, dịch nhanh tức thì, phụ đề họp song ngữ 2 kênh, việc cần làm & lịch `.ics`, tải video/MP3 sạch và tự động hoá thao tác máy tính an toàn dưới sự kiểm soát của người dùng.
+Ứng dụng đồng hành nhẹ nhàng ngay góc màn hình làm việc (qua linh vật nổi **Lim**) với **33 công cụ cục bộ** sẵn sàng hỗ trợ mỗi ngày: tìm tài liệu siêu tốc theo cả tên tệp lẫn nội dung bên trong (PDF, Word, Excel, PowerPoint), tải video/MP3 hàng loạt sạch quảng cáo & tạo phụ đề `.srt`, phụ đề họp trực tiếp 2 kênh, giọng nói tiếng Việt offline, việc cần làm & lịch `.ics`, và tự động hóa thao tác màn hình an toàn dưới sự kiểm soát hoàn toàn của bạn.
+
+<p align="center">
+  <a href="./docs/media/showcase-carousel.mp4">
+    <img src="./docs/media/showcase-carousel.webp" alt="Fizibox Lim Desktop — Trình chiếu tính năng" width="100%" />
+  </a>
+  <br />
+  <sub><em>Trình chiếu tự động 6 nhóm tính năng nổi bật · <a href="./docs/media/showcase-carousel.mp4">Xem bản Video HD (MP4)</a></em></sub>
+</p>
+
+---
+
+## Khám phá nhanh qua hình ảnh
+
+| Fizibox Lim & 6 nút tắt tùy chỉnh | Tìm tài liệu siêu tốc (Worker nền) |
+| :---: | :---: |
+| ![Fizibox Lim](./docs/media/01-hero-lim.png) | ![Tìm tài liệu siêu tốc](./docs/media/02-doc-search.png) |
+| **Tải Video / MP3 hàng loạt & Phụ đề .srt** | **Việc cần làm, Nhắc hẹn & Lịch họp .ics** |
+| ![Media Downloader](./docs/media/03-media-downloader.png) | ![Việc và Lịch](./docs/media/04-tasks-calendar.png) |
+| **Phụ đề họp 2 kênh & Giọng nói Offline** | **An tâm tuyệt đối — Con người quyết định** |
+| ![Phụ đề họp trực tiếp](./docs/media/05-voice-subtitles.png) | ![Kiểm soát và An toàn](./docs/media/06-safety-control.png) |
 
 ---
 
@@ -53,37 +73,38 @@ Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc 
 - **Tự kết nối model AI (BYOM)**: kết nối trực tiếp tới các nhà cung cấp phổ biến — **OpenAI-compatible**, **Anthropic**, **Google Gemini**, **Azure OpenAI**, hoặc chạy hoàn toàn cục bộ với **Ollama / LM Studio**.
 - Hỗ trợ **Vision Multimodal** (gửi ảnh đính kèm hoặc ảnh chụp màn hình trực tiếp cho VLM), hiển thị phản hồi **RichText Markdown** (đậm/nghiêng, tiêu đề, danh sách, code block, link có ToolTip hiển thị URL đích), hiển thị khối suy luận (`reasoning_content` / thinking), tìm kiếm & xoá phiên chat, và mã hoá toàn bộ API key/token gắn theo origin bằng **Windows DPAPI** (`CurrentUser`).
 
-### 2. Linh vật nổi Lim & Trải nghiệm năng suất cao
-- Khởi động gọn nhẹ — mặc định chỉ hiện **Lim** trên desktop mà không bật cửa sổ chính che khuất công việc.
-- **Vòng 6 nút thao tác nhanh quanh Lim**: **Phụ đề họp (`CC`)**, **Hỗ trợ nhanh (`A文`)**, **Việc & Lịch (`✓`)**, **Quay vùng màn hình**, **Micro nói trực tiếp (Push-to-Talk & Barge-In)** và nút **Ẩn Lim (`✕`)** — kèm hiệu ứng Hover (hiện nhãn chức năng ngay phía trên), Pressed và trạng thái Active rõ ràng.
+### 2. Linh vật nổi Lim & 33 công cụ tích hợp (Ghim tối đa 6 nút tắt yêu thích)
+- Khởi động gọn nhẹ — mặc định chỉ hiện **Lim** ở góc desktop (kèm nút riêng ở thanh trái để hiện/ẩn lại Lim bất kỳ lúc nào), không bật cửa sổ lớn che khuất công việc.
+- **Tùy chỉnh tối đa 6 nút tắt nhanh quanh Lim**: tự do chọn công cụ hay dùng nhất trong số **Phụ đề họp (`CC`)**, **Hỗ trợ nhanh (`A文`)**, **Việc & Lịch (`✓`)**, **Media / Video / MP3 (`▶`)**, **Tìm tài liệu (`🔍`)**, **Quay vùng (`●`)**, **Micro nói trực tiếp**, và **Ẩn Lim (`✕`)** — mỗi công cụ mở một cửa sổ độc lập gọi tức thì từ Lim.
 - **Double `Ctrl+C` (Sao chép 2 lần)**: tự động mở bảng Hỗ trợ nhanh với văn bản điền sẵn (tự bỏ qua nội dung có cờ loại trừ của trình quản lý mật khẩu, không tự gửi lên AI khi chưa chọn tác vụ), hỗ trợ **RichText Markdown** và nút **Dán thay thế** quay thẳng lại cửa sổ đang làm việc.
 - **Chụp & Quay vùng màn hình**: chọn vùng tự do để gửi thẳng vào AI phân tích hoặc lưu tệp cục bộ trong sandbox.
 
-### 3. Giọng nói tiếng Việt Offline & Đọc phản hồi tự nhiên
-- **Nhận diện giọng nói (STT) offline**: sử dụng `sherpa-onnx` (**VietASR Zipformer 68M int8**) kết hợp **Silero VAD** (có bộ đệm Pre-Roll 400ms chống mất chữ đầu câu) và phát hiện từ đánh thức khớp ranh giới từ (*"Lim ơi"* / *"Hey Lim"*).
-- **Nhận diện giọng chủ nhân (Voiceprint)**: trích xuất vector đặc trưng 192 chiều bằng **3D-Speaker CampPlus**, lưu mã hoá DPAPI cục bộ và từ chối an toàn (fail-closed) khi bật chế độ chỉ nghe giọng chủ.
-- **Giọng đọc (TTS) 2 tầng mượt mà**:
-  - Gom nhịp câu liền mạch khi AI đang stream, tự loại bỏ Markdown, emoji, chữ CJK thừa, URL và đường dẫn Windows; tự đọc tự nhiên giờ `HH:mm`, `.ics` và viết tắt tiếng Việt.
-  - Hỗ trợ **Supertonic 3 ONNX (44.1 kHz)** offline song ngữ Việt–Anh và tuỳ chọn endpoint TTS tương thích OpenAI (`/v1/audio/speech`) với khoá API TTS riêng gắn theo origin, tự động dự phòng sang offline khi mất mạng.
+### 3. Tìm tài liệu siêu tốc (SQLite FTS5 + Background Worker riêng)
+- **Tìm tức thì cả tên tệp lẫn nội dung bên trong**: hỗ trợ **PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`)** và hơn 40 định dạng văn bản/mã nguồn — gõ tiếng Việt **có dấu hoặc không dấu** (kể cả `đ` → `d`) đều ra kết quả trong vài mili-giây kèm đoạn trích nổi bật.
+- **Worker nền chuyên biệt (`BelowNormal`)**: quét tăng dần và gom lô trên SQLite chế độ WAL để xử lý hàng chục nghìn tệp mà không làm lag giao diện; tự cập nhật realtime khi có tệp mới/sửa/xóa và có nút **Dừng** quét tức thì.
+- **Hỏi Lim trực tiếp**: bấm **Hỏi Lim** ngay trên kết quả tìm được để đẩy nội dung vào khung Chat, hoặc nhờ Lim tự tìm tài liệu giúp bạn qua công cụ cục bộ `docs.search`.
 
-### 4. Phụ đề họp trực tiếp 2 kênh
-- Ghi nhận đồng thời **âm thanh hệ thống (`WASAPI Loopback` → *Đối phương*)** và **micro (`WaveIn` → *Bạn*)** có cổng lọc tiếng vọng (**Acoustic Echo Gate**).
-- Hiển thị trên **Overlay phụ đề nổi trong suốt** (`WS_EX_NOACTIVATE`) — luôn nổi trên Zoom, Microsoft Teams, Google Meet mà không cướp focus cửa sổ đang họp; tự động dừng thu âm ngay khi ẩn hoặc đóng.
+### 4. Tải Video / MP3 hàng loạt sạch quảng cáo & Tạo phụ đề `.srt`
+- **Tải hàng loạt thông minh**: dán nhiều liên kết cùng lúc (YouTube, TikTok, Facebook, Instagram, X hoặc link tệp trực tiếp `.mp4`, `.pdf`, `.zip`…) — xử lý song song tối đa 3 luồng (khóa 1 luồng/domain tránh bị chặn), hiển thị **hàng đợi trực quan** kèm nút **Dừng** và giữ lại link lỗi để thử lại.
+- **Chống tải trùng & Nối tiếp khi rớt mạng**: ghi nhớ lịch sử URL trong SQLite để tự bỏ qua link đã tải; hỗ trợ **HTTP Range Resume** nối tiếp tệp đang tải dở và tự phân loại vào thư mục `downloads\YouTube`, `TikTok`, `Audio`, `Files`…
+- **Tạo phụ đề `.srt` tiếng Việt offline**: trích âm thanh và tạo tệp phụ đề `.srt` ngay trên máy mà không cần tải video lên dịch vụ ngoài.
 
-### 5. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
-- **To-Do & Nhắc hẹn cục bộ** (`productivity.db`): thêm nhanh bằng tay hoặc nói/chat với Lim (*"Lim ơi nhắc anh 3 giờ chiều gửi báo cáo"*), hỗ trợ hoãn `+10p`, và tự động nhắc qua bong bóng **Lim Mascot** + âm thanh/giọng nói.
-- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán link `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc nhập tệp `.ics` (hỗ trợ múi giờ `TZID`, sự kiện cả ngày, lịch lặp `RRULE`), tự nhắc trước giờ họp **5 phút** kèm nút mở nhanh **Phụ đề họp**.
+### 5. Giọng nói tiếng Việt Offline & Phụ đề họp trực tiếp 2 kênh
+- **Micro tắt mặc định khi khởi động lần đầu** để bạn hoàn toàn chủ động. Hỗ trợ **nhấn giữ / gọi nhanh (`Ctrl+Alt+Space`)**, nhận diện giọng nói tiếng Việt offline (`sherpa-onnx` VietASR + Silero VAD), nhận diện giọng chủ nhân (**3D-Speaker**, mã hóa DPAPI) và đọc phản hồi mượt mà.
+- **Overlay phụ đề họp 2 kênh trong suốt** (`WS_EX_NOACTIVATE`): tách riêng *Đối phương* (âm thanh hệ thống) và *Bạn* (micro có lọc tiếng vọng), nổi gọn trên Zoom/Teams/Meet mà không cướp chuột/phím và tự dừng thu âm ngay khi ẩn.
 
-### 6. Công cụ cục bộ & Tự động hoá màn hình (Computer Use)
-- **Tự động hoá màn hình kiểu `openSkydive`**: nhóm công cụ `computer.*` (`computer.observe`, `computer.focus_window`, `computer.click`, `computer.type`, `computer.hotkey`, `computer.scroll`) sử dụng Windows **UI Automation** kết hợp Set-of-Marks và `SendInput` Unicode, chạy trong vòng lặp agentic đa bước.
-- **Bảo mật theo nguyên tắc Permission & Sandbox First**:
-  - 4 mức quyền: `Auto`, `Ask`, `Passkey` (xác thực **Windows Hello** từng lần), `Denied`. Các thao tác bấm chuột/gõ phím/phím tắt và mở URL đều yêu cầu hộp xác nhận hiển thị đầy đủ nội dung (có thanh cuộn).
-  - **Path Sandbox** chặn truy cập ổ gốc, thư mục hệ thống, tên ngắn 8.3, ADS, UNC và kho chứng thực nhạy cảm; xác minh đường dẫn thực trên file handle (`GetFinalPathNameByHandleW`).
-  - Các công cụ rủi ro (chạy lệnh/Python, quét mạng, kiểm tra Defender/Firewall, voiceprint) **tắt mặc định**, luôn có thanh báo trạng thái và nút **Dừng ngay**, ghi nhật ký kiểm toán JSONL cục bộ, và hỗ trợ quản trị viên khoá cứng qua **Registry / GPO** — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#10-quyền-công-cụ-cục-bộ--an-toàn).
+### 6. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
+- **Cửa sổ Việc & Lịch trực quan**: thanh tổng quan KPI, lịch tháng rộng rãi, nút chọn nhanh giờ nhắc (`+15p`, `+1h`, `17:00`, `9:00 ngày mai`), hoãn `+10p`, và tự nhắc qua bong bóng **Lim** + giọng nói.
+- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán link `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc nhập tệp `.ics`, tự nhắc trước giờ họp **5 phút** kèm nút mở nhanh **Phụ đề họp**.
 
-### 7. Cập nhật an toàn & Đơn thể (Single Instance)
+### 7. Điều khiển màn hình an toàn (Computer Use) & Minh bạch dữ liệu
+- **4 chế độ kiểm soát rõ ràng**: **Hỏi từng bước (mặc định)** · **Chạy thử không bấm (`Dry-run`)** · **Chỉ tay hướng dẫn (`Guide`)** · **Tự động hoàn toàn (`Auto`, cần xác thực Windows Hello)**.
+- **Dừng khẩn cấp mọi lúc bằng `Esc × 2`**: nhấn phím `Esc` 2 lần ở bất kỳ đâu để dừng ngay mọi thao tác đang chạy; khi bạn di chuyển chuột, Lim tự nhường quyền điều khiển.
+- **Minh bạch từ lần gửi đầu tiên**: hiển thị rõ dữ liệu nào đi đâu và dữ liệu nào ở lại trên máy trước khi gửi; **Path Sandbox**, nhật ký kiểm toán cục bộ và khóa cứng **Registry / GPO** cho doanh nghiệp — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#10-quyền-công-cụ-cục-bộ--an-toàn).
+
+### 8. Cập nhật an toàn & Đơn thể (Single Instance)
 - **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
-- **Delta Auto-Updater**: bắt buộc HTTPS, xác thực chữ ký số catalog **ECDSA P-256** với khoá công khai ghim sẵn, chống hạ cấp theo SemVer, kiểm tra mã băm SHA-256 và giải nén trên cùng handle khoá, chống junction/symlink (`ReparsePoint`) và kiểm tra ACL.
+- **Delta Auto-Updater**: bắt buộc HTTPS, xác thực chữ ký số catalog **ECDSA P-256** với khoá công khai ghim sẵn, chống hạ cấp theo SemVer, kiểm tra mã băm SHA-256 và giải nén an toàn.
 
 ---
 
@@ -94,7 +115,9 @@ Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc 
 | `Ctrl + Alt + Q` | Mở bảng **Hỗ trợ nhanh** (dịch / tóm tắt / viết lại) |
 | `Ctrl + Alt + S` | Chụp vùng màn hình và gửi phân tích nhanh |
 | `Ctrl + Alt + M` | Bật / tắt **Overlay phụ đề họp** |
+| `Ctrl + Alt + Space` | Bấm nói lệnh trực tiếp với Lim (**Push-to-Talk**) |
 | Nhấn nhanh `Ctrl + C` 2 lần | Tự động bắt văn bản đang chọn và chạy **Hỗ trợ nhanh** |
+| Nhấn nhanh `Esc` 2 lần | **Dừng khẩn cấp** mọi thao tác tự động & phản hồi đang chạy |
 
 ---
 
@@ -128,9 +151,9 @@ dotnet run --project src/Lim.Desktop.App
 ```text
 Lim.Desktop/
 ├── src/
-│   ├── Lim.Desktop.Core/        # Mô hình AI/Config, mã hoá DPAPI, SQLite (hội thoại, việc/lịch .ics) & Audit JSONL
+│   ├── Lim.Desktop.Core/        # Mô hình AI/Config, mã hoá DPAPI, SQLite (hội thoại, việc/lịch .ics, chỉ mục FTS5) & Audit JSONL
 │   ├── Lim.Desktop.Providers/   # IAiProvider cho Fizibox Luna (/api/mobile/v1 + DPoP) & BYOM (OpenAI/Anthropic/Gemini/Ollama)
-│   ├── Lim.Desktop.Tools/       # Danh mục 31 công cụ cục bộ, Path Sandbox, Windows Hello, GPO & Computer Use
+│   ├── Lim.Desktop.Tools/       # Danh mục 33 công cụ cục bộ, Path Sandbox, Windows Hello, GPO, Media & Computer Use
 │   ├── Lim.Desktop.Voice/       # sherpa-onnx (VietASR, Silero VAD, 3D-Speaker, Supertonic 3), TTS & phụ đề 2 kênh
 │   ├── Lim.Desktop.Updater/     # Delta update planner, ECDSA P-256 signature, SHA-256 & SafeDirectoryGuard
 │   └── Lim.Desktop.App/         # Ứng dụng WPF + WPF-UI, MainWindow, FloatingMascotWindow, QuickAssist, RichText & Overlay
@@ -147,6 +170,8 @@ Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.i
 - `secrets.dpapi` — khoá API, token, DPoP key và voiceprint đã mã hoá bằng Windows DPAPI
 - `conversations.db` — cơ sở dữ liệu SQLite lưu hội thoại
 - `productivity.db` — cơ sở dữ liệu SQLite lưu việc cần làm, nhắc hẹn và sự kiện lịch `.ics`
+- `document-index.db` — chỉ mục tìm kiếm tài liệu SQLite FTS5 (chạy trên Worker nền riêng)
+- `downloads-archive.db` — lịch sử tải media giúp chống tải trùng tự động
 - `logs\*.jsonl` — nhật ký thực thi công cụ cục bộ
 - `models\sherpa-voice\` — các model giọng nói offline tải về theo nhu cầu
 

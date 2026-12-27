@@ -177,7 +177,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Text="Lịch trình &amp; Cuộc họp sắp tới" Style="{StaticResource CardTitle}" />
-            <TextBlock Text="Tự động nhắc trước 5 phút qua Lim Mascot." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+            <TextBlock Text="Tự động nhắc trước 5 phút qua Lim." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
           </StackPanel>
 
           <ScrollViewer VerticalScrollBarVisibility="Auto">
