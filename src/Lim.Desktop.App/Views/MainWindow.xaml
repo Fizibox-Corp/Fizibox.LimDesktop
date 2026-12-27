@@ -546,6 +546,7 @@
                     <ui:Button Content="Phụ đề họp" Appearance="Secondary" Command="{Binding ToggleSubtitleOverlayCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
                     <ui:Button Content="Việc &amp; Lịch" Appearance="Secondary" Command="{Binding OpenTasksWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
                     <ui:Button Content="Tải Video/MP3" Appearance="Secondary" Command="{Binding OpenMediaWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="Chia sẻ LAN" Appearance="Secondary" Command="{Binding OpenLanShareWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
                     <ui:Button Content="Tìm tài liệu" Appearance="Primary" Command="{Binding OpenDocSearchWindowCommand}" Height="30" Padding="10,0" FontSize="12" />
                   </StackPanel>
                   <TextBlock Text="Công cụ &amp; Cài đặt Tool" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />

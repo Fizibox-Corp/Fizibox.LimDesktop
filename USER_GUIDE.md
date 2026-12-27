@@ -155,6 +155,11 @@ Mở cửa sổ **Việc & Lịch** từ mục **Công cụ** hoặc bấm nút 
 - Dán 1 hoặc nhiều liên kết (mỗi dòng 1 link) rồi bấm **Tải ngay**: hệ thống tự tải song song (tối đa 3 link, khóa 1 luồng/domain tránh bị chặn), tự bỏ qua link đã tải trước đó, tự nối tiếp khi rớt mạng (HTTP Range Resume) với link tệp trực tiếp và tự chia thư mục con (`YouTube`, `TikTok`, `Facebook`, `Audio`, `Files`…).
 - Dùng nút **Tạo phụ đề .srt** để tạo phụ đề tiếng Việt cho video hoàn toàn offline trên máy.
 
+### Chia sẻ tệp LAN giữa các máy Windows chạy Fizibox Lim
+- Mở cửa sổ **Chia sẻ LAN** từ mục **Công cụ** (tắt mặc định khi khởi động app — không tự mở cổng mạng).
+- Bấm **Bật nhận tệp LAN** để tự tìm các máy **Fizibox Lim** khác trong cùng mạng Wi-Fi/LAN (hoặc nhập IP thủ công nếu mạng công ty chặn multicast). Có thể đặt thêm **Mã PIN** bảo vệ.
+- Kéo-thả hoặc chọn nhiều tệp rồi bấm **Gửi tới máy đã chọn**: dữ liệu được mã hóa **HTTPS (TLS 1.2/1.3)** ghim chứng chỉ giữa hai máy, máy nhận luôn phải bấm **Đồng ý**, tự kiểm tra **SHA-256**, không ghi đè tệp trùng tên và lưu an toàn tại `workspace\received\`.
+
 ---
 
 ## 11. Tự động hoá màn hình bằng AI (Computer Use)

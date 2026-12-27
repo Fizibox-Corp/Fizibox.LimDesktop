@@ -16,6 +16,7 @@ using Lim.Desktop.Providers.Byom;
 using Lim.Desktop.Providers.Luna;
 using Lim.Desktop.Tools.Catalog;
 using Lim.Desktop.Tools.Execution;
+using Lim.Desktop.Tools.LanShare;
 using Lim.Desktop.Tools.Media;
 using Lim.Desktop.Tools.Policy;
 using Lim.Desktop.Tools.Sandbox;
@@ -139,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
     public Action? OpenTasksWindowRequested { get; set; }
     public Action? OpenMediaWindowRequested { get; set; }
     public Action? OpenDocSearchWindowRequested { get; set; }
+    public Action? OpenLanShareWindowRequested { get; set; }
 
     [RelayCommand]
     private void OpenTasksWindow() => OpenTasksWindowRequested?.Invoke();
@@ -152,6 +154,9 @@ public sealed partial class MainViewModel : ObservableObject
         OpenDocSearchWindowRequested?.Invoke();
         _ = RunDocumentSearchAsync();
     }
+
+    [RelayCommand]
+    private void OpenLanShareWindow() => OpenLanShareWindowRequested?.Invoke();
 
     public IAiProvider BuildActiveProvider() => CreateActiveProvider();
     public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
@@ -535,6 +540,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnDocSearchQueryChanged(string value) => TriggerDebouncedDocumentSearch();
     partial void OnSelectedDocSearchCategoryChanged(string value) => TriggerDebouncedDocumentSearch();
+
+    // Lim LAN Share (opt-in HTTPS TLS peer-to-peer between Windows Lim machines)
+    private LimLanShareService? _lanShare;
+    private readonly List<string> _lanPendingFiles = [];
+
+    public ObservableCollection<LanPeerRowItem> LanPeers { get; } = [];
+    public ObservableCollection<LanReceivedFileRowItem> LanReceivedFiles { get; } = [];
+
+    [ObservableProperty] private string _lanShareAlias = Environment.MachineName;
+    [ObservableProperty] private string _lanSharePin = string.Empty;
+    [ObservableProperty] private string _lanShareAddressText = "Đang tắt (không mở cổng)";
+    [ObservableProperty] private string _lanShareToggleButtonText = "Bật nhận tệp LAN";
+    [ObservableProperty] private string _lanShareStatusText = "Chia sẻ tệp LAN đang tắt mặc định. Bấm 'Bật nhận tệp LAN' khi bạn muốn tìm máy Lim khác hoặc nhận tệp.";
+    [ObservableProperty] private string _lanManualPeerIp = string.Empty;
+    [ObservableProperty] private string _lanSendPinInput = string.Empty;
+    [ObservableProperty] private string _lanPendingFilesSummary = "Chưa chọn tệp nào.";
+    [ObservableProperty] private LanPeerRowItem? _selectedLanPeer;
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -2982,6 +3004,212 @@ public sealed partial class MainViewModel : ObservableObject
         _reminderTimer?.Stop();
         _speechEngine.Dispose();
         _docIndexWorker?.Dispose();
+        _lanShare?.Dispose();
+    }
+
+    private LimLanShareService EnsureLanShareService()
+    {
+        if (_lanShare is not null)
+        {
+            _lanShare.Alias = string.IsNullOrWhiteSpace(LanShareAlias) ? Environment.MachineName : LanShareAlias.Trim();
+            _lanShare.Pin = LanSharePin?.Trim() ?? string.Empty;
+            return _lanShare;
+        }
+
+        _lanShare = new LimLanShareService(_sandbox.WorkspaceRoot, LanShareAlias);
+        _lanShare.Pin = LanSharePin?.Trim() ?? string.Empty;
+        _lanShare.PeerDiscovered += peer => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => UpsertLanPeer(peer));
+        _lanShare.FileReceived += rec => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            LanReceivedFiles.Insert(0, new LanReceivedFileRowItem(rec));
+            MascotSpeechRequested?.Invoke($"Vừa nhận tệp \"{rec.FileName}\" từ {rec.SenderAlias}!", MascotMood.Happy, 6);
+        });
+        _lanShare.StatusChanged += msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => LanShareStatusText = msg);
+        _lanShare.ConfirmIncomingTransferAsync = req =>
+        {
+            bool accepted = false;
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                string filePreview = string.Join("\n", req.Files.Take(10).Select(f => $"• {f.FileName} ({f.SizeBytes / 1024.0:F1} KB)"));
+                if (req.Files.Count > 10)
+                {
+                    filePreview += $"\n… và {req.Files.Count - 10} tệp khác";
+                }
+                double totalMb = req.TotalBytes / (1024.0 * 1024.0);
+                MessageBoxResult r = System.Windows.MessageBox.Show(
+                    $"Máy \"{req.SenderAlias}\" ({req.SenderIp}) muốn gửi {req.Files.Count} tệp ({totalMb:F2} MB) cho bạn:\n\n{filePreview}\n\n" +
+                    "Tệp sẽ được kiểm tra mã băm SHA-256 và lưu an toàn trong thư mục workspace\\received.\nBạn có đồng ý nhận không?",
+                    "Nhận tệp LAN — Fizibox Lim",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+                accepted = r == MessageBoxResult.Yes;
+            });
+            return Task.FromResult(accepted);
+        };
+        return _lanShare;
+    }
+
+    private void UpsertLanPeer(LanPeerInfo peer)
+    {
+        LanPeerRowItem? existing = LanPeers.FirstOrDefault(p => string.Equals(p.Peer.Fingerprint, peer.Fingerprint, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            int idx = LanPeers.IndexOf(existing);
+            LanPeers[idx] = new LanPeerRowItem(peer);
+        }
+        else
+        {
+            LanPeers.Add(new LanPeerRowItem(peer));
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleLanShareServer()
+    {
+        LimLanShareService svc = EnsureLanShareService();
+        if (svc.IsRunning)
+        {
+            svc.Stop();
+            LanShareToggleButtonText = "Bật nhận tệp LAN";
+            LanShareAddressText = "Đang tắt (không mở cổng)";
+        }
+        else
+        {
+            svc.Start();
+            LanShareToggleButtonText = "Tắt nhận tệp LAN";
+            LanShareAddressText = $"{LimLanShareService.GetPrimaryLocalIpv4()}:{svc.ListeningPort}";
+            _ = svc.AnnouncePresenceAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshLanPeersAsync()
+    {
+        LimLanShareService svc = EnsureLanShareService();
+        if (!svc.IsRunning)
+        {
+            svc.Start();
+            LanShareToggleButtonText = "Tắt nhận tệp LAN";
+            LanShareAddressText = $"{LimLanShareService.GetPrimaryLocalIpv4()}:{svc.ListeningPort}";
+        }
+        LanShareStatusText = "Đang quét các máy Fizibox Lim trong mạng LAN…";
+        await svc.AnnouncePresenceAsync();
+    }
+
+    [RelayCommand]
+    private async Task ProbeManualLanPeerAsync()
+    {
+        string raw = (LanManualPeerIp ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            LanShareStatusText = "Hãy nhập địa chỉ IP của máy Lim đích (ví dụ 192.168.1.25 hoặc 192.168.1.25:53318).";
+            return;
+        }
+
+        string ip = raw;
+        int port = LimLanShareService.DefaultPort;
+        int colon = raw.LastIndexOf(':');
+        if (colon > 0 && int.TryParse(raw[(colon + 1)..], out int parsedPort))
+        {
+            ip = raw[..colon];
+            port = parsedPort;
+        }
+
+        try
+        {
+            LimLanShareService svc = EnsureLanShareService();
+            LanShareStatusText = $"Đang kết nối TLS tới {ip}:{port}…";
+            LanPeerInfo? peer = await svc.ProbePeerAsync(ip, port);
+            if (peer is not null)
+            {
+                UpsertLanPeer(peer);
+                SelectedLanPeer = LanPeers.FirstOrDefault(p => p.Peer.Fingerprint == peer.Fingerprint);
+                LanShareStatusText = $"Đã kết nối an toàn với \"{peer.Alias}\" ({peer.IpAddress}:{peer.Port}).";
+            }
+            else
+            {
+                LanShareStatusText = "Không nhận được thông tin từ máy đích.";
+            }
+        }
+        catch (Exception ex)
+        {
+            LanShareStatusText = $"Không kết nối được tới {ip}:{port}: {ex.Message}";
+        }
+    }
+
+    public void AddLanFilesToSend(IEnumerable<string> paths)
+    {
+        foreach (string p in paths)
+        {
+            if (File.Exists(p) && !_lanPendingFiles.Contains(p, StringComparer.OrdinalIgnoreCase))
+            {
+                _lanPendingFiles.Add(p);
+            }
+        }
+
+        LanPendingFilesSummary = _lanPendingFiles.Count == 0
+            ? "Chưa chọn tệp nào."
+            : $"Đã chọn {_lanPendingFiles.Count} tệp: {string.Join(", ", _lanPendingFiles.Take(3).Select(Path.GetFileName))}" + (_lanPendingFiles.Count > 3 ? "…" : string.Empty);
+    }
+
+    [RelayCommand]
+    private void PickLanFilesToSend()
+    {
+        Microsoft.Win32.OpenFileDialog dlg = new()
+        {
+            Title = "Chọn tệp để gửi qua LAN — Fizibox Lim",
+            Multiselect = true
+        };
+        if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0)
+        {
+            AddLanFilesToSend(dlg.FileNames);
+        }
+    }
+
+    [RelayCommand]
+    private async Task SendSelectedLanFilesAsync()
+    {
+        if (SelectedLanPeer is null)
+        {
+            LanShareStatusText = "Hãy chọn 1 máy Fizibox Lim đích ở danh sách bên trái.";
+            return;
+        }
+
+        if (_lanPendingFiles.Count == 0)
+        {
+            LanShareStatusText = "Hãy chọn hoặc kéo-thả ít nhất 1 tệp để gửi.";
+            return;
+        }
+
+        LimLanShareService svc = EnsureLanShareService();
+        List<string> snapshot = _lanPendingFiles.ToList();
+        var (ok, msg) = await svc.SendFilesAsync(
+            SelectedLanPeer.Peer,
+            snapshot,
+            LanSendPinInput,
+            onProgress: p => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => LanShareStatusText = p));
+
+        LanShareStatusText = msg;
+        if (ok)
+        {
+            _lanPendingFiles.Clear();
+            LanPendingFilesSummary = "Chưa chọn tệp nào.";
+            MascotSpeechRequested?.Invoke(msg, MascotMood.Happy, 5);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLanReceivedFolder()
+    {
+        try
+        {
+            string dir = Path.Combine(_sandbox.WorkspaceRoot, "received");
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
     }
 
     private void InitializeDocumentIndexer()
@@ -3472,6 +3700,33 @@ public sealed class DocumentSearchHitRowItem
             : string.Empty;
         string freqText = hit.OpenCount > 0 ? $" · Đã mở {hit.OpenCount} lần" : string.Empty;
         MetaSummary = $"{sizeText} · {dateText}{freqText}";
+    }
+}
+
+public sealed class LanPeerRowItem
+{
+    public LanPeerInfo Peer { get; }
+    public string Alias => Peer.Alias;
+    public string EndpointLabel => $"{Peer.IpAddress}:{Peer.Port}";
+    public string SecurityTag => Peer.PinRequired ? "TLS · PIN" : "TLS";
+
+    public LanPeerRowItem(LanPeerInfo peer) => Peer = peer;
+}
+
+public sealed class LanReceivedFileRowItem
+{
+    public string FilePath { get; }
+    public string FileName { get; }
+    public string Subtitle { get; }
+
+    public LanReceivedFileRowItem(ReceivedLanFile rec)
+    {
+        FilePath = rec.FilePath;
+        FileName = rec.FileName;
+        string sizeText = rec.SizeBytes >= 1024 * 1024
+            ? $"{rec.SizeBytes / (1024.0 * 1024.0):F1} MB"
+            : $"{rec.SizeBytes / 1024.0:F1} KB";
+        Subtitle = $"Từ {rec.SenderAlias} · {sizeText} · {rec.ReceivedAtUtc.ToLocalTime():HH:mm:ss}";
     }
 }
 

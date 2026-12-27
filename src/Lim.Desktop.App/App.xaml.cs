@@ -37,6 +37,7 @@ public partial class App : System.Windows.Application
     private TasksCalendarWindow? _tasksWindow;
     private MediaDownloaderWindow? _mediaWindow;
     private DocumentSearchWindow? _docSearchWindow;
+    private LanShareWindow? _lanShareWindow;
     private GlobalHotkeyService? _hotkeys;
     private ClipboardWatchService? _clipboardWatch;
     private TextToSpeechService? _tts;
@@ -203,9 +204,21 @@ public partial class App : System.Windows.Application
                 _docSearchWindow.Activate();
             });
 
+            void OpenLanShareWindow() => Dispatcher.Invoke(() =>
+            {
+                _lanShareWindow ??= new LanShareWindow(vm);
+                _lanShareWindow.Show();
+                if (_lanShareWindow.WindowState == WindowState.Minimized)
+                {
+                    _lanShareWindow.WindowState = WindowState.Normal;
+                }
+                _lanShareWindow.Activate();
+            });
+
             vm.OpenTasksWindowRequested = OpenTasksWindow;
             vm.OpenMediaWindowRequested = OpenMediaWindow;
             vm.OpenDocSearchWindowRequested = OpenDocSearchWindow;
+            vm.OpenLanShareWindowRequested = OpenLanShareWindow;
 
             void CaptureRegion() => Dispatcher.Invoke(() =>
             {
