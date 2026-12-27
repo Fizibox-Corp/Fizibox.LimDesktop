@@ -14,3 +14,5 @@ Trademarks note / Lưu ý nhãn hiệu:
 - If you distribute a modified fork, you MUST remove "Fizibox" and Fizibox-prefixed marks from your
   product name, logo, installer, and technical identifiers per ./TRADEMARKS.md, while keeping this
   factual origin attribution NOTICE intact.
+- Visual brand assets (logos, icons, character artwork in src/Lim.Desktop.App/Assets/) are © Fizibox Corp,
+  all rights reserved, and are NOT licensed under MPL-2.0 — see src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md.

@@ -8,7 +8,7 @@
 
 **Fizibox Lim Desktop** là ứng dụng trợ lý AI đa phương tiện chạy trực tiếp trên Windows thuộc hệ sinh thái **Fizibox Luna** — được xây dựng bằng **.NET 10 (WPF + WPF-UI)** theo **Fizibox Design System v3.1/v3.2** và phát hành mã nguồn mở theo giấy phép **MPL-2.0**.
 
-Ứng dụng đồng hành nhẹ nhàng ngay góc màn hình làm việc (qua linh vật nổi **Lim**) với **33 công cụ cục bộ** sẵn sàng hỗ trợ mỗi ngày: tìm tài liệu siêu tốc theo cả tên tệp lẫn nội dung bên trong (PDF, Word, Excel, PowerPoint), tải video/MP3 hàng loạt sạch quảng cáo & tạo phụ đề `.srt`, phụ đề họp trực tiếp 2 kênh, giọng nói tiếng Việt offline, việc cần làm & lịch `.ics`, và tự động hóa thao tác màn hình an toàn dưới sự kiểm soát hoàn toàn của bạn.
+Ứng dụng đồng hành nhẹ nhàng ngay góc màn hình làm việc (qua **Fizibox Lim**) với **33 công cụ cục bộ** sẵn sàng hỗ trợ mỗi ngày: tìm tài liệu siêu tốc theo cả tên tệp lẫn nội dung bên trong (PDF, Word, Excel, PowerPoint), tải video/âm thanh để xem offline, tách MP3 & tạo phụ đề `.srt`, chia sẻ tệp LAN mã hoá giữa các máy Lim, phụ đề họp trực tiếp 2 kênh, giọng nói tiếng Việt offline, việc cần làm & lịch `.ics`, và tự động hóa thao tác màn hình an toàn dưới sự kiểm soát hoàn toàn của bạn.
 
 <p align="center">
   <a href="./docs/media/showcase-carousel.mp4">
@@ -84,10 +84,9 @@ Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc 
 - **Worker nền chuyên biệt (`BelowNormal`)**: quét tăng dần và gom lô trên SQLite chế độ WAL để xử lý hàng chục nghìn tệp mà không làm lag giao diện; tự cập nhật realtime khi có tệp mới/sửa/xóa và có nút **Dừng** quét tức thì.
 - **Hỏi Lim trực tiếp**: bấm **Hỏi Lim** ngay trên kết quả tìm được để đẩy nội dung vào khung Chat, hoặc nhờ Lim tự tìm tài liệu giúp bạn qua công cụ cục bộ `docs.search`.
 
-### 4. Tải Video / MP3 hàng loạt sạch quảng cáo & Tạo phụ đề `.srt`
-- **Tải hàng loạt thông minh**: dán nhiều liên kết cùng lúc (YouTube, TikTok, Facebook, Instagram, X hoặc link tệp trực tiếp `.mp4`, `.pdf`, `.zip`…) — xử lý song song tối đa 3 luồng (khóa 1 luồng/domain tránh bị chặn), hiển thị **hàng đợi trực quan** kèm nút **Dừng** và giữ lại link lỗi để thử lại.
-- **Chống tải trùng & Nối tiếp khi rớt mạng**: ghi nhớ lịch sử URL trong SQLite để tự bỏ qua link đã tải; hỗ trợ **HTTP Range Resume** nối tiếp tệp đang tải dở và tự phân loại vào thư mục `downloads\YouTube`, `TikTok`, `Audio`, `Files`…
-- **Tạo phụ đề `.srt` tiếng Việt offline**: trích âm thanh và tạo tệp phụ đề `.srt` ngay trên máy mà không cần tải video lên dịch vụ ngoài.
+### 4. Tải video/âm thanh xem offline, tách MP3, tạo phụ đề `.srt` & Chia sẻ tệp LAN
+- **Tải video/âm thanh xem offline & tách MP3**: dán một hoặc nhiều liên kết để tải hàng loạt (tối đa 3 luồng, khóa 1 luồng/domain), chống tải trùng SQLite, hỗ trợ nối tiếp HTTP Range Resume và tạo phụ đề `.srt` tiếng Việt offline. *Chỉ tải nội dung bạn có quyền sử dụng; tuân thủ điều khoản của nền tảng. Lim dùng công cụ mã mở `yt-dlp` (Unlicense), tải từ trang phát hành chính thức (kiểm SHA-256) khi bạn dùng lần đầu.*
+- **Chia sẻ tệp LAN giữa các máy Windows chạy Fizibox Lim (tắt mặc định)**: truyền tệp trực tiếp qua **HTTPS (TLS 1.2/1.3)** ghim vân tay chứng chỉ, cổng **`53318` TCP/UDP** + multicast **`239.255.77.88`** (cho IT doanh nghiệp), hỗ trợ mã PIN ≥ 6 ký tự chống dò, tự tắt sau 15 phút không hoạt động, xác nhận từng phiên, kiểm SHA-256, gắn Mark-of-the-Web (`Zone.Identifier`) và lưu riêng tại `Downloads\Lim LAN` (ngoài `workspace`).
 
 ### 5. Giọng nói tiếng Việt Offline & Phụ đề họp trực tiếp 2 kênh
 - **Micro tắt mặc định khi khởi động lần đầu** để bạn hoàn toàn chủ động. Hỗ trợ **nhấn giữ / gọi nhanh (`Ctrl+Alt+Space`)**, nhận diện giọng nói tiếng Việt offline (`sherpa-onnx` VietASR + Silero VAD), nhận diện giọng chủ nhân (**3D-Speaker**, mã hóa DPAPI) và đọc phản hồi mượt mà.
@@ -198,6 +197,7 @@ Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.i
 - [Hướng dẫn sử dụng (User Guide)](./USER_GUIDE.md)
 - [Chính sách bảo mật](./SECURITY.md)
 - [Thông báo thành phần bên thứ ba (Third-Party Notices)](./THIRD_PARTY_NOTICES.md)
+- [Giấy phép tài sản thương hiệu (Logo / Icon / Lim)](./src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md) — © Fizibox Corp, all rights reserved, sử dụng theo [TRADEMARKS.md](./TRADEMARKS.md)
 - [Hướng dẫn đóng góp & DCO](./CONTRIBUTING.md)
 - [Chính sách nhãn hiệu (Trademarks)](./TRADEMARKS.md)
 

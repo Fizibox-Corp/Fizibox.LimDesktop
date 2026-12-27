@@ -149,16 +149,16 @@ Mở cửa sổ **Việc & Lịch** từ mục **Công cụ** hoặc bấm nút 
 
 ---
 
-## 10. Tải Video / MP3 hàng loạt & Tạo phụ đề `.srt`
+## 10. Tải video/âm thanh xem offline, tách MP3, phụ đề `.srt` & Chia sẻ tệp LAN
 
-- Mở cửa sổ **Tải Video/MP3** từ mục **Công cụ** hoặc nút `▶` quanh **Lim**.
-- Dán 1 hoặc nhiều liên kết (mỗi dòng 1 link) rồi bấm **Tải ngay**: hệ thống tự tải song song (tối đa 3 link, khóa 1 luồng/domain tránh bị chặn), tự bỏ qua link đã tải trước đó, tự nối tiếp khi rớt mạng (HTTP Range Resume) với link tệp trực tiếp và tự chia thư mục con (`YouTube`, `TikTok`, `Facebook`, `Audio`, `Files`…).
-- Dùng nút **Tạo phụ đề .srt** để tạo phụ đề tiếng Việt cho video hoàn toàn offline trên máy.
+- Mở cửa sổ **Tải Video/MP3** từ mục **Công cụ** hoặc nút `▶` quanh **Lim** để tải video/âm thanh xem offline, tách MP3 hoặc tạo phụ đề `.srt` tiếng Việt hoàn toàn offline.
+- Hỗ trợ dán nhiều liên kết (tải song song tối đa 3 link, 1 luồng/domain), chống tải trùng, nối tiếp khi rớt mạng (HTTP Range Resume) và tự chia thư mục con.
+- **Lưu ý sử dụng**: *Chỉ tải nội dung bạn có quyền sử dụng; tuân thủ điều khoản của nền tảng. Lim dùng công cụ mã mở `yt-dlp`, tải từ trang phát hành chính thức (kiểm SHA-256) khi bạn dùng lần đầu.*
 
 ### Chia sẻ tệp LAN giữa các máy Windows chạy Fizibox Lim
-- Mở cửa sổ **Chia sẻ LAN** từ mục **Công cụ** (tắt mặc định khi khởi động app — không tự mở cổng mạng).
-- Bấm **Bật nhận tệp LAN** để tự tìm các máy **Fizibox Lim** khác trong cùng mạng Wi-Fi/LAN (hoặc nhập IP thủ công nếu mạng công ty chặn multicast). Có thể đặt thêm **Mã PIN** bảo vệ.
-- Kéo-thả hoặc chọn nhiều tệp rồi bấm **Gửi tới máy đã chọn**: dữ liệu được mã hóa **HTTPS (TLS 1.2/1.3)** ghim chứng chỉ giữa hai máy, máy nhận luôn phải bấm **Đồng ý**, tự kiểm tra **SHA-256**, không ghi đè tệp trùng tên và lưu an toàn tại `workspace\received\`.
+- Mở cửa sổ **Chia sẻ LAN** từ mục **Công cụ** (tắt mặc định khi khởi động app — tự tắt sau 15 phút không hoạt động).
+- **Thông số mạng cho IT doanh nghiệp**: cổng **`53318` TCP/UDP**, nhóm multicast **`239.255.77.88`** (có thể nhập IP thủ công nếu mạng chặn multicast).
+- Dữ liệu mã hóa **HTTPS (TLS 1.2/1.3)** ghim vân tay chứng chỉ, hỗ trợ **Mã PIN ≥ 6 ký tự** (khóa IP sau 5 lần sai/10 phút, tự tắt sau 20 lần sai toàn cục), chỉ hiện 1 hộp thoại xác nhận tại 1 thời điểm (ghi rõ tên tự khai, IP, vân tay rút gọn và cảnh báo tệp thực thi/macro), tự kiểm **SHA-256**, gắn cờ **Mark-of-the-Web (`Zone.Identifier`)** và lưu riêng ngoài workspace tại **`Downloads\Lim LAN`**.
 
 ---
 
@@ -206,7 +206,7 @@ Vào mục **Cài đặt → Bảo mật** (và **Công cụ**) để kiểm so�
 | | `todo.add` | Thêm việc / đặt nhắc hẹn | Tạo việc mới hoặc đặt nhắc hẹn cục bộ | `Auto` |
 | | `todo.complete` | Hoàn thành việc cần làm | Đánh dấu hoàn thành theo mã hoặc từ khoá | `Auto` |
 | | `calendar.today` | Xem lịch họp (`.ics`) | Xem các cuộc họp hôm nay và sắp tới từ lịch `.ics` đã đồng bộ | `Auto` |
-| **Tiện ích Media (1)** | `media.download` | Tải Video / Tách MP3 | Tải video (MP4), tách MP3 hoặc tệp trực tiếp vào thư mục tải về | `Ask` |
+| **Tiện ích Media (1)** | `media.download` | Tải Video / Tách MP3 | Tải video/âm thanh để xem offline, tách MP3, tạo phụ đề `.srt` | `Ask` |
 | **Điều khiển màn hình (6)** | `computer.observe` | Quan sát giao diện màn hình | Đọc danh sách cửa sổ & cây phần tử UI có đánh số (`#1..#80`) kèm toạ độ | `Auto` |
 | | `computer.focus_window` | Chuyển cửa sổ ứng dụng | Đưa cửa sổ đang mở lên tiêu điểm trước khi thao tác | `Auto` |
 | | `computer.click` | Nhấp chuột vào phần tử UI | Click / double-click / chuột phải theo `#id` hoặc toạ độ `(x, y)` | `Ask` |

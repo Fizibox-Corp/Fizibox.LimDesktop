@@ -74,7 +74,7 @@ public static class LimToolCatalog
         new("calendar.today", "Công việc", "Xem lịch họp (.ics)", "Xem các cuộc họp hôm nay và sắp tới từ lịch .ics đã đồng bộ", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: true),
 
         // Media (1)
-        new("media.download", "Tiện ích", "Tải Video / Tách MP3", "Tải video (MP4) hoặc tách âm thanh (MP3) sạch không quảng cáo vào thư mục tải về", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
+        new("media.download", "Tiện ích", "Tải Video / Tách MP3", "Tải video/âm thanh để xem offline, tách MP3, tạo phụ đề .srt (chỉ tải nội dung bạn có quyền sử dụng)", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
         new("docs.search", "Tệp tin", "Tìm kiếm tài liệu (FTS5)", "Tìm siêu tốc theo tên tệp và nội dung bên trong (PDF, Word, Excel, PowerPoint, Text) trong các thư mục được phép", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: false),
 
         // Hard-Denied (3)

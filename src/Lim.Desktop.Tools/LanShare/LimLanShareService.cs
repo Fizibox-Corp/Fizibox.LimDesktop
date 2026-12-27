@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -30,8 +31,10 @@ public sealed record LanFileMetadata(
 public sealed record IncomingTransferRequest(
     string SenderAlias,
     string SenderIp,
+    string SenderFingerprintShort,
     IReadOnlyList<LanFileMetadata> Files,
-    long TotalBytes);
+    long TotalBytes,
+    bool HasDangerousExtensions);
 
 public sealed record ReceivedLanFile(
     string FilePath,
@@ -46,6 +49,11 @@ public sealed class LimLanShareService : IDisposable
     public const int DefaultPort = 53318;
     public const long MaxSingleFileBytes = 2L * 1024 * 1024 * 1024;   // 2 GB
     public const long MaxSessionTotalBytes = 5L * 1024 * 1024 * 1024; // 5 GB
+    public const int MaxConcurrentConnections = 16;
+    public const int MaxDiscoveredPeers = 64;
+    public const int MinPinLength = 6;
+    public const int MaxPinFailuresPerIp = 5;
+    public const int MaxGlobalPinFailures = 20;
     private const int MaxFilesPerSession = 200;
     private const int MaxJsonBodyBytes = 512 * 1024;
 
@@ -62,35 +70,67 @@ public sealed class LimLanShareService : IDisposable
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
     };
 
+    private static readonly HashSet<string> DangerousExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".msi", ".msp", ".bat", ".cmd", ".ps1", ".vbs", ".vbe",
+        ".js", ".jse", ".wsf", ".wsh", ".lnk", ".scr", ".pif", ".com",
+        ".hta", ".cpl", ".reg", ".inf", ".docm", ".xlsm", ".pptm", ".dotm"
+    };
+
     private readonly string _receivedRoot;
     private readonly X509Certificate2 _serverCert;
     private readonly ConcurrentDictionary<string, LanPeerInfo> _peers = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ActiveReceiveSession> _sessions = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, List<DateTimeOffset>> _pinFailuresByIp = new(StringComparer.Ordinal);
+    private readonly List<DateTimeOffset> _globalPinFailures = [];
+    private readonly object _pinLock = new();
     private readonly object _stateLock = new();
+    private readonly SemaphoreSlim _connectionGate = new(MaxConcurrentConnections, MaxConcurrentConnections);
+    private readonly SemaphoreSlim _confirmGate = new(1, 1);
 
     private TcpListener? _tcpListener;
     private UdpClient? _multicastUdp;
     private CancellationTokenSource? _runCts;
+    private DateTimeOffset _lastActivityUtc = DateTimeOffset.UtcNow;
     private bool _disposed;
 
     public string Fingerprint { get; }
+    public string ShortFingerprint => Fingerprint.Length >= 8 ? Fingerprint[..8] : Fingerprint;
     public string Alias { get; set; }
     public string Pin { get; set; } = string.Empty;
     public int ListeningPort { get; private set; }
     public bool IsRunning { get; private set; }
     public string ReceivedDirectory => _receivedRoot;
+    public TimeSpan HandshakeAndHeaderTimeout { get; set; } = TimeSpan.FromSeconds(15);
+    public TimeSpan UploadIdleTimeout { get; set; } = TimeSpan.FromSeconds(60);
+    public TimeSpan ConfirmTimeout { get; set; } = TimeSpan.FromSeconds(60);
+    public TimeSpan IdleAutoStopTimeout { get; set; } = TimeSpan.FromMinutes(15);
 
     public Func<IncomingTransferRequest, Task<bool>>? ConfirmIncomingTransferAsync { get; set; }
     public event Action<LanPeerInfo>? PeerDiscovered;
     public event Action<ReceivedLanFile>? FileReceived;
     public event Action<string>? StatusChanged;
 
-    public LimLanShareService(string workspaceRoot, string? alias = null)
+    public LimLanShareService(string? receivedRoot = null, string? alias = null)
     {
-        _receivedRoot = Path.Combine(workspaceRoot, "received");
+        _receivedRoot = string.IsNullOrWhiteSpace(receivedRoot)
+            ? GetDefaultReceivedDirectory()
+            : receivedRoot;
         Directory.CreateDirectory(_receivedRoot);
-        Alias = string.IsNullOrWhiteSpace(alias) ? Environment.MachineName : alias.Trim();
+        Alias = SanitizeAlias(string.IsNullOrWhiteSpace(alias) ? Environment.MachineName : alias);
         (_serverCert, Fingerprint) = CreateEphemeralTlsCertificate(Alias);
+    }
+
+    public static string GetDefaultReceivedDirectory()
+    {
+        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(userProfile, "Downloads", "Lim LAN");
+    }
+
+    public static bool HasDangerousExtension(string fileName)
+    {
+        string ext = Path.GetExtension(fileName);
+        return !string.IsNullOrEmpty(ext) && DangerousExtensions.Contains(ext);
     }
 
     public IReadOnlyList<LanPeerInfo> GetDiscoveredPeers() =>
@@ -108,25 +148,32 @@ public sealed class LimLanShareService : IDisposable
                 return;
             }
 
+            if (!string.IsNullOrWhiteSpace(Pin) && Pin.Trim().Length < MinPinLength)
+            {
+                throw new InvalidOperationException($"Mã PIN phải có ít nhất {MinPinLength} ký tự (hoặc để trống).");
+            }
+
             _runCts = new CancellationTokenSource();
             CancellationToken ct = _runCts.Token;
+            _lastActivityUtc = DateTimeOffset.UtcNow;
 
             _tcpListener = StartTcpListenerWithFallback(preferredPort, out int boundPort);
             ListeningPort = boundPort;
             IsRunning = true;
 
             _ = Task.Run(() => AcceptLoopAsync(_tcpListener, ct), ct);
+            _ = Task.Run(() => MaintenanceLoopAsync(ct), ct);
 
             if (enableMulticast)
             {
                 StartMulticastDiscovery(ct);
             }
 
-            StatusChanged?.Invoke($"Đang lắng nghe HTTPS LAN tại {GetPrimaryLocalIpv4()}:{ListeningPort}");
+            StatusChanged?.Invoke($"Đang lắng nghe HTTPS LAN tại {GetPrimaryLocalIpv4()}:{ListeningPort} (tự tắt sau {(int)IdleAutoStopTimeout.TotalMinutes} phút không hoạt động)");
         }
     }
 
-    public void Stop()
+    public void Stop(string? reason = null)
     {
         lock (_stateLock)
         {
@@ -144,8 +191,13 @@ public sealed class LimLanShareService : IDisposable
             _multicastUdp = null;
             _runCts?.Dispose();
             _runCts = null;
+
+            foreach (ActiveReceiveSession sess in _sessions.Values)
+            {
+                sess.CleanupPartFiles();
+            }
             _sessions.Clear();
-            StatusChanged?.Invoke("Đã tắt chia sẻ LAN (đã đóng cổng mạng).");
+            StatusChanged?.Invoke(reason ?? "Đã tắt chia sẻ LAN (đã đóng cổng mạng).");
         }
     }
 
@@ -156,6 +208,7 @@ public sealed class LimLanShareService : IDisposable
             return;
         }
 
+        TouchActivity();
         try
         {
             using UdpClient sender = new();
@@ -163,7 +216,7 @@ public sealed class LimLanShareService : IDisposable
             MulticastAnnouncement msg = new(
                 "lim-share-v1",
                 Fingerprint,
-                Alias,
+                SanitizeAlias(Alias),
                 ListeningPort,
                 !string.IsNullOrWhiteSpace(Pin),
                 Announce: true);
@@ -182,9 +235,10 @@ public sealed class LimLanShareService : IDisposable
             throw new InvalidOperationException("Chỉ cho phép kết nối tới địa chỉ IP trong mạng LAN nội bộ.");
         }
 
+        TouchActivity();
         string? observedCertFingerprint = null;
         using HttpClient client = CreatePinnedHttpClient(expectedFingerprint: null, fp => observedCertFingerprint = fp);
-        HelloPayload payload = new(Fingerprint, Alias, ListeningPort, !string.IsNullOrWhiteSpace(Pin));
+        HelloPayload payload = new(Fingerprint, SanitizeAlias(Alias), ListeningPort, !string.IsNullOrWhiteSpace(Pin));
         using StringContent content = new(JsonSerializer.Serialize(payload, JsonOpts), Encoding.UTF8, "application/json");
         using HttpResponseMessage resp = await client.PostAsync($"https://{parsedIp}:{port}/api/lim-share/v1/hello", content, ct);
         resp.EnsureSuccessStatusCode();
@@ -196,7 +250,6 @@ public sealed class LimLanShareService : IDisposable
             return null;
         }
 
-        // Bind peer identity to the actual TLS certificate SHA-256 observed on the wire
         if (!string.Equals(remote.Fingerprint, observedCertFingerprint, StringComparison.OrdinalIgnoreCase))
         {
             throw new AuthenticationException("Chứng chỉ TLS của máy đích không khớp với mã định danh công bố.");
@@ -209,14 +262,13 @@ public sealed class LimLanShareService : IDisposable
 
         LanPeerInfo peer = new(
             observedCertFingerprint,
-            string.IsNullOrWhiteSpace(remote.Alias) ? parsedIp.ToString() : remote.Alias.Trim(),
+            SanitizeAlias(string.IsNullOrWhiteSpace(remote.Alias) ? parsedIp.ToString() : remote.Alias),
             parsedIp.ToString(),
             port,
             remote.PinRequired,
             DateTimeOffset.UtcNow);
 
-        _peers[peer.Fingerprint] = peer;
-        PeerDiscovered?.Invoke(peer);
+        AddOrUpdatePeerBounded(peer);
         return peer;
     }
 
@@ -237,6 +289,7 @@ public sealed class LimLanShareService : IDisposable
             return (false, "Địa chỉ IP đích không nằm trong mạng LAN hợp lệ.");
         }
 
+        TouchActivity();
         List<(string Path, LanFileMetadata Meta)> filesToSend = [];
         long totalBytes = 0;
 
@@ -264,26 +317,36 @@ public sealed class LimLanShareService : IDisposable
             filesToSend.Add((fullPath, new LanFileMetadata($"f{i + 1}", fi.Name, fi.Length, sha256)));
         }
 
-        // Strictly pin TLS server certificate SHA-256 to peer.Fingerprint
         using HttpClient client = CreatePinnedHttpClient(expectedFingerprint: peer.Fingerprint, null);
         string baseUrl = $"https://{peer.IpAddress}:{peer.Port}";
-        string pinQuery = string.IsNullOrWhiteSpace(pin) ? string.Empty : $"?pin={Uri.EscapeDataString(pin.Trim())}";
 
         PrepareRequest prepReq = new(
-            new HelloPayload(Fingerprint, Alias, ListeningPort, !string.IsNullOrWhiteSpace(Pin)),
+            new HelloPayload(Fingerprint, SanitizeAlias(Alias), ListeningPort, !string.IsNullOrWhiteSpace(Pin)),
             filesToSend.Select(x => x.Meta).ToList());
 
         onProgress?.Invoke($"Đang chờ {peer.Alias} xác nhận nhận {filesToSend.Count} tệp…");
-        using StringContent prepContent = new(JsonSerializer.Serialize(prepReq, JsonOpts), Encoding.UTF8, "application/json");
-        using HttpResponseMessage prepResp = await client.PostAsync($"{baseUrl}/api/lim-share/v1/prepare{pinQuery}", prepContent, ct);
+        using HttpRequestMessage prepMsg = new(HttpMethod.Post, $"{baseUrl}/api/lim-share/v1/prepare")
+        {
+            Content = new StringContent(JsonSerializer.Serialize(prepReq, JsonOpts), Encoding.UTF8, "application/json")
+        };
+        if (!string.IsNullOrWhiteSpace(pin))
+        {
+            prepMsg.Headers.TryAddWithoutValidation("X-Lim-Pin", pin.Trim());
+        }
+
+        using HttpResponseMessage prepResp = await client.SendAsync(prepMsg, ct);
 
         if (prepResp.StatusCode == HttpStatusCode.Unauthorized)
         {
             return (false, "Mã PIN không đúng hoặc máy nhận yêu cầu mã PIN.");
         }
+        if (prepResp.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return (false, "Máy nhận đang bận chờ xác nhận yêu cầu khác hoặc tạm khóa do sai PIN quá nhiều lần.");
+        }
         if (prepResp.StatusCode == HttpStatusCode.Forbidden)
         {
-            return (false, $"{peer.Alias} đã từ chối nhận tệp.");
+            return (false, $"{peer.Alias} đã từ chối nhận tệp (hoặc hết thời gian chờ xác nhận).");
         }
         if (!prepResp.IsSuccessStatusCode)
         {
@@ -339,19 +402,63 @@ public sealed class LimLanShareService : IDisposable
         }
     }
 
+    public static string StripDangerousUnicode(string input)
+    {
+        if (string.IsNullOrEmpty(input))
+        {
+            return string.Empty;
+        }
+
+        StringBuilder sb = new(input.Length);
+        foreach (char c in input)
+        {
+            if (char.IsControl(c))
+            {
+                continue;
+            }
+            UnicodeCategory cat = CharUnicodeInfo.GetUnicodeCategory(c);
+            if (cat is UnicodeCategory.Format or UnicodeCategory.Control or UnicodeCategory.Surrogate or UnicodeCategory.PrivateUse)
+            {
+                continue;
+            }
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
+    public static string SanitizeAlias(string rawAlias)
+    {
+        string stripped = StripDangerousUnicode(rawAlias ?? string.Empty).Trim();
+        if (stripped.Length > 64)
+        {
+            stripped = stripped[..64].Trim();
+        }
+        return string.IsNullOrWhiteSpace(stripped) ? "Fizibox-Lim" : stripped;
+    }
+
     public static string SanitizeFileName(string rawFileName)
     {
-        string nameOnly = Path.GetFileName(rawFileName.Replace('\\', '/'));
+        string stripped = StripDangerousUnicode(rawFileName ?? string.Empty);
+        string nameOnly = Path.GetFileName(stripped.Replace('\\', '/'));
         if (string.IsNullOrWhiteSpace(nameOnly))
         {
             return $"received-{DateTime.UtcNow:yyyyMMdd-HHmmss}.bin";
         }
 
         char[] invalid = Path.GetInvalidFileNameChars();
-        string cleaned = string.Concat(nameOnly.Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c)).Trim(' ', '.');
+        string cleaned = string.Concat(nameOnly.Select(c => invalid.Contains(c) ? '_' : c)).Trim(' ', '.');
         if (string.IsNullOrWhiteSpace(cleaned))
         {
             cleaned = $"received-{DateTime.UtcNow:yyyyMMdd-HHmmss}.bin";
+        }
+
+        if (cleaned.Length > 255)
+        {
+            string ext = Path.GetExtension(cleaned);
+            if (ext.Length > 32) ext = ext[..32];
+            string stem = Path.GetFileNameWithoutExtension(cleaned);
+            int maxStem = Math.Max(1, 255 - ext.Length);
+            cleaned = stem[..Math.Min(stem.Length, maxStem)] + ext;
         }
 
         string baseName = Path.GetFileNameWithoutExtension(cleaned);
@@ -375,6 +482,17 @@ public sealed class LimLanShareService : IDisposable
             counter++;
         }
         return candidate;
+    }
+
+    public static void WriteMarkOfTheWeb(string filePath)
+    {
+        try
+        {
+            File.WriteAllText(filePath + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", Encoding.ASCII);
+        }
+        catch
+        {
+        }
     }
 
     public static bool IsAllowedLanOrLoopback(IPAddress ip)
@@ -436,6 +554,60 @@ public sealed class LimLanShareService : IDisposable
         return "127.0.0.1";
     }
 
+    private void TouchActivity() => _lastActivityUtc = DateTimeOffset.UtcNow;
+
+    private void AddOrUpdatePeerBounded(LanPeerInfo peer)
+    {
+        _peers[peer.Fingerprint] = peer;
+        while (_peers.Count > MaxDiscoveredPeers)
+        {
+            KeyValuePair<string, LanPeerInfo> oldest = _peers.OrderBy(kv => kv.Value.LastSeenUtc).FirstOrDefault();
+            if (string.IsNullOrEmpty(oldest.Key)) break;
+            _peers.TryRemove(oldest.Key, out _);
+        }
+        PeerDiscovered?.Invoke(peer);
+    }
+
+    private void PruneExpiredSessions()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        foreach (KeyValuePair<string, ActiveReceiveSession> kv in _sessions)
+        {
+            if (now > kv.Value.ExpiresAtUtc && _sessions.TryRemove(kv.Key, out ActiveReceiveSession? removed))
+            {
+                removed.CleanupPartFiles();
+            }
+        }
+    }
+
+    private async Task MaintenanceLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);
+                PruneExpiredSessions();
+
+                if (IsRunning &&
+                    IdleAutoStopTimeout > TimeSpan.Zero &&
+                    _sessions.IsEmpty &&
+                    (DateTimeOffset.UtcNow - _lastActivityUtc) >= IdleAutoStopTimeout)
+                {
+                    Stop($"Đã tự tắt nhận tệp LAN sau {(int)IdleAutoStopTimeout.TotalMinutes} phút không hoạt động.");
+                    break;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch
+            {
+            }
+        }
+    }
+
     private static TcpListener StartTcpListenerWithFallback(int preferredPort, out int boundPort)
     {
         try
@@ -469,7 +641,6 @@ public sealed class LimLanShareService : IDisposable
         }
         catch
         {
-            // Multicast may be blocked on some corporate networks; manual IP probe still works.
         }
     }
 
@@ -498,18 +669,17 @@ public sealed class LimLanShareService : IDisposable
 
                 LanPeerInfo peer = new(
                     msg.Fingerprint,
-                    string.IsNullOrWhiteSpace(msg.Alias) ? result.RemoteEndPoint.Address.ToString() : msg.Alias.Trim(),
+                    SanitizeAlias(string.IsNullOrWhiteSpace(msg.Alias) ? result.RemoteEndPoint.Address.ToString() : msg.Alias),
                     result.RemoteEndPoint.Address.ToString(),
                     msg.Port,
                     msg.PinRequired,
                     DateTimeOffset.UtcNow);
 
-                _peers[peer.Fingerprint] = peer;
-                PeerDiscovered?.Invoke(peer);
+                AddOrUpdatePeerBounded(peer);
 
                 if (msg.Announce)
                 {
-                    MulticastAnnouncement reply = new("lim-share-v1", Fingerprint, Alias, ListeningPort, !string.IsNullOrWhiteSpace(Pin), Announce: false);
+                    MulticastAnnouncement reply = new("lim-share-v1", Fingerprint, SanitizeAlias(Alias), ListeningPort, !string.IsNullOrWhiteSpace(Pin), Announce: false);
                     byte[] replyBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(reply, JsonOpts));
                     await udp.SendAsync(replyBytes, new IPEndPoint(IPAddress.Parse(DefaultMulticastAddress), DefaultPort), ct);
                 }
@@ -531,7 +701,23 @@ public sealed class LimLanShareService : IDisposable
             try
             {
                 TcpClient client = await listener.AcceptTcpClientAsync(ct);
-                _ = Task.Run(() => HandleClientAsync(client, ct), ct);
+                if (!_connectionGate.Wait(0))
+                {
+                    try { client.Close(); } catch { }
+                    continue;
+                }
+
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await HandleClientAsync(client, ct);
+                    }
+                    finally
+                    {
+                        _connectionGate.Release();
+                    }
+                }, ct);
             }
             catch (OperationCanceledException)
             {
@@ -557,21 +743,25 @@ public sealed class LimLanShareService : IDisposable
                 return;
             }
 
-            client.ReceiveTimeout = 60_000;
-            client.SendTimeout = 60_000;
-
+            TouchActivity();
             await using SslStream ssl = new(client.GetStream(), leaveInnerStreamOpen: false);
             try
             {
-                await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                HttpHead? head;
+                using (CancellationTokenSource headCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
                 {
-                    ServerCertificate = _serverCert,
-                    ClientCertificateRequired = false,
-                    EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
-                    CertificateRevocationCheckMode = X509RevocationMode.NoCheck
-                }, ct);
+                    headCts.CancelAfter(HandshakeAndHeaderTimeout);
+                    await ssl.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    {
+                        ServerCertificate = _serverCert,
+                        ClientCertificateRequired = false,
+                        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                        CertificateRevocationCheckMode = X509RevocationMode.NoCheck
+                    }, headCts.Token);
 
-                HttpHead? head = await ReadHttpHeaderAsync(ssl, ct);
+                    head = await ReadHttpHeaderAsync(ssl, headCts.Token);
+                }
+
                 if (head is null)
                 {
                     return;
@@ -583,17 +773,18 @@ public sealed class LimLanShareService : IDisposable
                 if (head.Method.Equals("POST", StringComparison.OrdinalIgnoreCase) &&
                     path.Equals("/api/lim-share/v1/hello", StringComparison.OrdinalIgnoreCase))
                 {
-                    byte[] body = await ReadBoundedBodyAsync(ssl, head.Leftover, head.ContentLength, MaxJsonBodyBytes, ct);
+                    using CancellationTokenSource bodyCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    bodyCts.CancelAfter(HandshakeAndHeaderTimeout);
+                    byte[] body = await ReadBoundedBodyAsync(ssl, head.Leftover, head.ContentLength, MaxJsonBodyBytes, bodyCts.Token);
                     HelloPayload? remote = JsonSerializer.Deserialize<HelloPayload>(body, JsonOpts);
                     if (remote is not null && !string.IsNullOrWhiteSpace(remote.Fingerprint) &&
                         !string.Equals(remote.Fingerprint, Fingerprint, StringComparison.OrdinalIgnoreCase))
                     {
-                        LanPeerInfo peer = new(remote.Fingerprint, remote.Alias, remoteIp.ToString(), remote.Port > 0 ? remote.Port : DefaultPort, remote.PinRequired, DateTimeOffset.UtcNow);
-                        _peers[peer.Fingerprint] = peer;
-                        PeerDiscovered?.Invoke(peer);
+                        LanPeerInfo peer = new(remote.Fingerprint, SanitizeAlias(remote.Alias), remoteIp.ToString(), remote.Port > 0 ? remote.Port : DefaultPort, remote.PinRequired, DateTimeOffset.UtcNow);
+                        AddOrUpdatePeerBounded(peer);
                     }
 
-                    HelloPayload mine = new(Fingerprint, Alias, ListeningPort, !string.IsNullOrWhiteSpace(Pin));
+                    HelloPayload mine = new(Fingerprint, SanitizeAlias(Alias), ListeningPort, !string.IsNullOrWhiteSpace(Pin));
                     await WriteJsonResponseAsync(ssl, 200, "OK", mine, ct);
                     return;
                 }
@@ -601,7 +792,8 @@ public sealed class LimLanShareService : IDisposable
                 if (head.Method.Equals("POST", StringComparison.OrdinalIgnoreCase) &&
                     path.Equals("/api/lim-share/v1/prepare", StringComparison.OrdinalIgnoreCase))
                 {
-                    await HandlePrepareAsync(ssl, head, query["pin"], remoteIp, ct);
+                    string? pinHeader = head.Headers.TryGetValue("X-Lim-Pin", out string? hdrPin) ? hdrPin : null;
+                    await HandlePrepareAsync(ssl, head, pinHeader, remoteIp, ct);
                     return;
                 }
 
@@ -616,9 +808,19 @@ public sealed class LimLanShareService : IDisposable
                     path.Equals("/api/lim-share/v1/cancel", StringComparison.OrdinalIgnoreCase))
                 {
                     string? sid = query["sessionId"];
-                    if (!string.IsNullOrWhiteSpace(sid) && _sessions.TryRemove(sid, out ActiveReceiveSession? sess))
+                    if (string.IsNullOrWhiteSpace(sid) || !_sessions.TryGetValue(sid, out ActiveReceiveSession? sess))
                     {
-                        sess.CleanupPartFiles();
+                        await WriteTextResponseAsync(ssl, 404, "Not Found", "session not found", ct);
+                        return;
+                    }
+                    if (!string.Equals(sess.RemoteIp, remoteIp.ToString(), StringComparison.Ordinal))
+                    {
+                        await WriteTextResponseAsync(ssl, 403, "Forbidden", "source IP mismatch", ct);
+                        return;
+                    }
+                    if (_sessions.TryRemove(sid, out ActiveReceiveSession? removed))
+                    {
+                        removed.CleanupPartFiles();
                     }
                     await WriteTextResponseAsync(ssl, 200, "OK", "canceled", ct);
                     return;
@@ -632,20 +834,76 @@ public sealed class LimLanShareService : IDisposable
         }
     }
 
+    private (bool Blocked, bool AutoStopped) CheckAndRecordPinFailure(string ipKey)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset cutoff = now.AddMinutes(-10);
+
+        lock (_pinLock)
+        {
+            _globalPinFailures.RemoveAll(t => t < cutoff);
+            _globalPinFailures.Add(now);
+
+            List<DateTimeOffset> list = _pinFailuresByIp.GetOrAdd(ipKey, _ => []);
+            list.RemoveAll(t => t < cutoff);
+            list.Add(now);
+
+            bool autoStop = _globalPinFailures.Count >= MaxGlobalPinFailures;
+            bool ipBlocked = list.Count >= MaxPinFailuresPerIp;
+            return (ipBlocked, autoStop);
+        }
+    }
+
+    private bool IsIpPinLockedOut(string ipKey)
+    {
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddMinutes(-10);
+        lock (_pinLock)
+        {
+            if (_pinFailuresByIp.TryGetValue(ipKey, out List<DateTimeOffset>? list))
+            {
+                list.RemoveAll(t => t < cutoff);
+                return list.Count >= MaxPinFailuresPerIp;
+            }
+            return false;
+        }
+    }
+
     private async Task HandlePrepareAsync(SslStream ssl, HttpHead head, string? suppliedPin, IPAddress remoteIp, CancellationToken ct)
     {
+        PruneExpiredSessions();
+        string ipKey = remoteIp.ToString();
+
         if (!string.IsNullOrWhiteSpace(Pin))
         {
+            if (IsIpPinLockedOut(ipKey))
+            {
+                await WriteTextResponseAsync(ssl, 429, "Too Many Requests", "IP temporarily locked due to failed PIN attempts", ct);
+                return;
+            }
+
             byte[] expected = Encoding.UTF8.GetBytes(Pin.Trim());
             byte[] actual = Encoding.UTF8.GetBytes((suppliedPin ?? string.Empty).Trim());
             if (expected.Length != actual.Length || !CryptographicOperations.FixedTimeEquals(expected, actual))
             {
-                await WriteTextResponseAsync(ssl, 401, "Unauthorized", "invalid pin", ct);
+                var (ipBlocked, autoStopped) = CheckAndRecordPinFailure(ipKey);
+                if (autoStopped)
+                {
+                    await WriteTextResponseAsync(ssl, 429, "Too Many Requests", "receiver auto-stopped due to repeated invalid PINs", ct);
+                    _ = Task.Run(() => Stop("Cảnh báo bảo mật: đã tự tắt nhận tệp LAN do có quá nhiều lượt thử sai mã PIN."));
+                    return;
+                }
+                await WriteTextResponseAsync(ssl, ipBlocked ? 429 : 401, ipBlocked ? "Too Many Requests" : "Unauthorized", "invalid pin", ct);
                 return;
             }
         }
 
-        byte[] body = await ReadBoundedBodyAsync(ssl, head.Leftover, head.ContentLength, MaxJsonBodyBytes, ct);
+        byte[] body;
+        using (CancellationTokenSource bodyCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        {
+            bodyCts.CancelAfter(HandshakeAndHeaderTimeout);
+            body = await ReadBoundedBodyAsync(ssl, head.Leftover, head.ContentLength, MaxJsonBodyBytes, bodyCts.Token);
+        }
+
         PrepareRequest? req = JsonSerializer.Deserialize<PrepareRequest>(body, JsonOpts);
         if (req is null || req.Files is null || req.Files.Count == 0 || req.Files.Count > MaxFilesPerSession)
         {
@@ -654,6 +912,8 @@ public sealed class LimLanShareService : IDisposable
         }
 
         long totalBytes = 0;
+        bool hasDangerous = false;
+        List<LanFileMetadata> sanitizedFiles = [];
         foreach (LanFileMetadata f in req.Files)
         {
             if (string.IsNullOrWhiteSpace(f.FileId) || f.SizeBytes < 0 || f.SizeBytes > MaxSingleFileBytes)
@@ -661,6 +921,12 @@ public sealed class LimLanShareService : IDisposable
                 await WriteTextResponseAsync(ssl, 400, "Bad Request", "invalid file metadata or exceeds 2 GB", ct);
                 return;
             }
+            string cleanName = SanitizeFileName(f.FileName);
+            if (HasDangerousExtension(cleanName))
+            {
+                hasDangerous = true;
+            }
+            sanitizedFiles.Add(f with { FileName = cleanName });
             totalBytes += f.SizeBytes;
         }
 
@@ -670,36 +936,56 @@ public sealed class LimLanShareService : IDisposable
             return;
         }
 
-        string senderAlias = string.IsNullOrWhiteSpace(req.Sender?.Alias) ? remoteIp.ToString() : req.Sender.Alias.Trim();
-        IncomingTransferRequest confirmReq = new(senderAlias, remoteIp.ToString(), req.Files, totalBytes);
-
-        // Fail closed: require explicit user confirmation callback
         if (ConfirmIncomingTransferAsync is null)
         {
             await WriteTextResponseAsync(ssl, 403, "Forbidden", "receiver confirmation unavailable", ct);
             return;
         }
 
-        bool accepted = await ConfirmIncomingTransferAsync(confirmReq);
+        if (!_confirmGate.Wait(0))
+        {
+            await WriteTextResponseAsync(ssl, 429, "Too Many Requests", "another transfer confirmation is already pending", ct);
+            return;
+        }
+
+        bool accepted;
+        try
+        {
+            string senderAlias = SanitizeAlias(string.IsNullOrWhiteSpace(req.Sender?.Alias) ? ipKey : req.Sender.Alias);
+            string senderFpShort = string.IsNullOrWhiteSpace(req.Sender?.Fingerprint)
+                ? "không rõ"
+                : (req.Sender.Fingerprint.Length >= 8 ? req.Sender.Fingerprint[..8] : req.Sender.Fingerprint);
+
+            IncomingTransferRequest confirmReq = new(senderAlias, ipKey, senderFpShort, sanitizedFiles, totalBytes, hasDangerous);
+            Task<bool> confirmTask = ConfirmIncomingTransferAsync(confirmReq);
+            Task completed = await Task.WhenAny(confirmTask, Task.Delay(ConfirmTimeout, ct));
+            accepted = completed == confirmTask && await confirmTask;
+        }
+        finally
+        {
+            _confirmGate.Release();
+        }
+
         if (!accepted)
         {
-            await WriteTextResponseAsync(ssl, 403, "Forbidden", "rejected by user", ct);
+            await WriteTextResponseAsync(ssl, 403, "Forbidden", "rejected or timed out", ct);
             return;
         }
 
         string sessionId = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         Dictionary<string, string> tokens = new(StringComparer.Ordinal);
         Dictionary<string, LanFileMetadata> metaMap = new(StringComparer.Ordinal);
-        foreach (LanFileMetadata f in req.Files)
+        foreach (LanFileMetadata f in sanitizedFiles)
         {
             tokens[f.FileId] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
             metaMap[f.FileId] = f;
         }
 
+        string finalSenderAlias = SanitizeAlias(string.IsNullOrWhiteSpace(req.Sender?.Alias) ? ipKey : req.Sender.Alias);
         _sessions[sessionId] = new ActiveReceiveSession(
             sessionId,
-            remoteIp.ToString(),
-            senderAlias,
+            ipKey,
+            finalSenderAlias,
             tokens,
             metaMap,
             DateTimeOffset.UtcNow.AddMinutes(10));
@@ -769,11 +1055,14 @@ public sealed class LimLanShareService : IDisposable
             while (received < meta.SizeBytes)
             {
                 int toRead = (int)Math.Min(buf.Length, meta.SizeBytes - received);
-                int n = await ssl.ReadAsync(buf.AsMemory(0, toRead), ct);
+                using CancellationTokenSource readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                readCts.CancelAfter(UploadIdleTimeout);
+                int n = await ssl.ReadAsync(buf.AsMemory(0, toRead), readCts.Token);
                 if (n <= 0)
                 {
                     break;
                 }
+                TouchActivity();
                 await fs.WriteAsync(buf.AsMemory(0, n), ct);
                 hasher.AppendData(buf, 0, n);
                 received += n;
@@ -798,6 +1087,7 @@ public sealed class LimLanShareService : IDisposable
 
         string finalPath = ChooseUniqueFilePath(targetDir, safeFileName);
         File.Move(partPath, finalPath, overwrite: false);
+        WriteMarkOfTheWeb(finalPath);
         session.FileTokens.TryRemove(fileId, out _);
 
         ReceivedLanFile record = new(finalPath, Path.GetFileName(finalPath), received, session.SenderAlias, DateTimeOffset.UtcNow);
@@ -850,7 +1140,6 @@ public sealed class LimLanShareService : IDisposable
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
 
         using X509Certificate2 temp = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(30));
-        // Re-import PFX so Windows SChannel can access the ephemeral private key cleanly
         byte[] pfx = temp.Export(X509ContentType.Pfx);
         X509Certificate2 usable = X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.UserKeySet | X509KeyStorageFlags.Exportable);
         string fp = Convert.ToHexString(SHA256.HashData(usable.RawData)).ToLowerInvariant();
@@ -868,7 +1157,6 @@ public sealed class LimLanShareService : IDisposable
     {
         using MemoryStream ms = new();
         byte[] buf = new byte[4096];
-        int headerEnd = -1;
 
         while (ms.Length < 16384)
         {
@@ -879,7 +1167,7 @@ public sealed class LimLanShareService : IDisposable
             }
             ms.Write(buf, 0, n);
             byte[] arr = ms.ToArray();
-            headerEnd = FindHeaderTerminator(arr);
+            int headerEnd = FindHeaderTerminator(arr);
             if (headerEnd >= 0)
             {
                 string headerText = Encoding.ASCII.GetString(arr, 0, headerEnd);
@@ -895,12 +1183,14 @@ public sealed class LimLanShareService : IDisposable
                 string queryStr = qIdx >= 0 ? rawTarget[(qIdx + 1)..] : string.Empty;
 
                 long contentLength = 0;
+                Dictionary<string, string> headers = new(StringComparer.OrdinalIgnoreCase);
                 for (int i = 1; i < lines.Length; i++)
                 {
                     int colon = lines[i].IndexOf(':');
                     if (colon <= 0) continue;
                     string k = lines[i][..colon].Trim();
                     string v = lines[i][(colon + 1)..].Trim();
+                    headers[k] = v;
                     if (k.Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
                     {
                         _ = long.TryParse(v, out contentLength);
@@ -909,7 +1199,7 @@ public sealed class LimLanShareService : IDisposable
 
                 int bodyStart = headerEnd + 4;
                 byte[] leftover = bodyStart < arr.Length ? arr[bodyStart..] : [];
-                return new HttpHead(method, pathOnly, queryStr, contentLength, leftover);
+                return new HttpHead(method, pathOnly, queryStr, contentLength, headers, leftover);
             }
         }
         return null;
@@ -983,9 +1273,11 @@ public sealed class LimLanShareService : IDisposable
         _disposed = true;
         Stop();
         _serverCert.Dispose();
+        _connectionGate.Dispose();
+        _confirmGate.Dispose();
     }
 
-    private sealed record HttpHead(string Method, string PathOnly, string QueryString, long ContentLength, byte[] Leftover);
+    private sealed record HttpHead(string Method, string PathOnly, string QueryString, long ContentLength, Dictionary<string, string> Headers, byte[] Leftover);
     private sealed record MulticastAnnouncement(string Magic, string Fingerprint, string Alias, int Port, bool PinRequired, bool Announce);
     private sealed record HelloPayload(string Fingerprint, string Alias, int Port, bool PinRequired);
     private sealed record PrepareRequest(HelloPayload Sender, List<LanFileMetadata> Files);

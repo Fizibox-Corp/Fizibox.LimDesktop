@@ -36,7 +36,7 @@
           <!-- Row 0: Header -->
           <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="Dán 1 hoặc nhiều liên kết Video / Nhạc / Tệp trực tiếp (mỗi dòng 1 link)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-            <TextBlock Text="Hỗ trợ YouTube, TikTok, Facebook, Instagram, X &amp; link tệp trực tiếp (.mp4, .pdf, .zip…) — tải song song, tự chống trùng, tự nối tiếp khi rớt mạng &amp; tự sắp thư mục." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+            <TextBlock Text="Tải video/âm thanh để xem offline, tách MP3, tạo phụ đề .srt (hỗ trợ tải hàng loạt, chống trùng &amp; nối tiếp khi rớt mạng)." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
           </StackPanel>
 
           <!-- Row 1: Multi-line URL input -->
@@ -143,7 +143,7 @@
             <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,4">
               <TextBlock Text="{Binding MediaDownloadStatusText}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
             </Border>
-            <TextBlock Text="Tự tải yt-dlp chính chủ (kiểm SHA-256) lần đầu · Tự lưu vào downloads\YouTube, TikTok, Audio, Files… · Chỉ tải nội dung bạn có quyền lưu trữ." FontSize="11" Foreground="{StaticResource Muted}" />
+            <TextBlock Text="Chỉ tải nội dung bạn có quyền sử dụng; tuân thủ điều khoản của nền tảng. Lim dùng công cụ mã mở yt-dlp, tải từ trang phát hành chính thức (kiểm SHA-256) khi bạn dùng lần đầu." FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
       </Border>

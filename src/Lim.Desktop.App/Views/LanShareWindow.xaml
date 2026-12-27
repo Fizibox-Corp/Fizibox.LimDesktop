@@ -57,8 +57,8 @@
                 <ui:TextBox Text="{Binding LanShareAlias, UpdateSourceTrigger=PropertyChanged}" Width="160" Height="32" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
-                <TextBlock Text="Mã PIN (tuỳ chọn):" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <ui:TextBox Text="{Binding LanSharePin, UpdateSourceTrigger=PropertyChanged}" Width="110" Height="32" PlaceholderText="Để trống" />
+                <TextBlock Text="Mã PIN (≥6 ký tự):" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <ui:TextBox Text="{Binding LanSharePin, UpdateSourceTrigger=PropertyChanged}" Width="120" Height="32" PlaceholderText="Để trống" />
               </StackPanel>
               <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
                 <TextBlock Text="{Binding LanShareAddressText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
@@ -172,7 +172,7 @@
             <!-- Received files history -->
             <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="14">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Tệp vừa nhận (lưu an toàn trong workspace\received)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
+                <TextBlock DockPanel.Dock="Top" Text="Tệp vừa nhận (lưu ngoài workspace tại Downloads\Lim LAN · tự gắn Mark-of-the-Web)" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" Margin="0,0,0,8" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                   <ItemsControl ItemsSource="{Binding LanReceivedFiles}">
                     <ItemsControl.ItemTemplate>

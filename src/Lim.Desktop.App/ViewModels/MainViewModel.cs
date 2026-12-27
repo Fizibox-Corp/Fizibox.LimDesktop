@@ -506,7 +506,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isDownloadingMedia;
 
     [ObservableProperty]
-    private string _mediaDownloadStatusText = "Dán 1 hoặc nhiều liên kết YouTube, TikTok, Facebook, X hoặc tệp trực tiếp (.mp4/.pdf/.zip…) — tự chống tải trùng & tự sắp thư mục.";
+    private string _mediaDownloadStatusText = "Dán 1 hoặc nhiều liên kết để tải video/âm thanh xem offline, tách MP3 hoặc tạo phụ đề .srt.";
 
     // Instant Document Search (SQLite FTS5 + dedicated Background Worker)
     private DocumentSearchIndex? _docSearchIndex;
@@ -3297,7 +3297,7 @@ public sealed partial class MainViewModel : ObservableObject
             return _lanShare;
         }
 
-        _lanShare = new LimLanShareService(_sandbox.WorkspaceRoot, LanShareAlias);
+        _lanShare = new LimLanShareService(LimLanShareService.GetDefaultReceivedDirectory(), LanShareAlias);
         _lanShare.Pin = LanSharePin?.Trim() ?? string.Empty;
         _lanShare.PeerDiscovered += peer => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => UpsertLanPeer(peer));
         _lanShare.FileReceived += rec => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -3305,7 +3305,15 @@ public sealed partial class MainViewModel : ObservableObject
             LanReceivedFiles.Insert(0, new LanReceivedFileRowItem(rec));
             MascotSpeechRequested?.Invoke($"Vừa nhận tệp \"{rec.FileName}\" từ {rec.SenderAlias}!", MascotMood.Happy, 6);
         });
-        _lanShare.StatusChanged += msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => LanShareStatusText = msg);
+        _lanShare.StatusChanged += msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            LanShareStatusText = msg;
+            if (_lanShare is not null && !_lanShare.IsRunning)
+            {
+                LanShareToggleButtonText = "Bật nhận tệp LAN";
+                LanShareAddressText = "Đang tắt (không mở cổng)";
+            }
+        });
         _lanShare.ConfirmIncomingTransferAsync = req =>
         {
             bool accepted = false;
@@ -3317,12 +3325,17 @@ public sealed partial class MainViewModel : ObservableObject
                     filePreview += $"\n… và {req.Files.Count - 10} tệp khác";
                 }
                 double totalMb = req.TotalBytes / (1024.0 * 1024.0);
+                string dangerWarning = req.HasDangerousExtensions
+                    ? "\n\n⚠ CẢNH BÁO: Có tệp thực thi hoặc chứa macro (.exe, .lnk, .js, .ps1, .docm…). Chỉ đồng ý nếu bạn tin chắc người gửi!"
+                    : string.Empty;
                 MessageBoxResult r = System.Windows.MessageBox.Show(
-                    $"Máy \"{req.SenderAlias}\" ({req.SenderIp}) muốn gửi {req.Files.Count} tệp ({totalMb:F2} MB) cho bạn:\n\n{filePreview}\n\n" +
-                    "Tệp sẽ được kiểm tra mã băm SHA-256 và lưu an toàn trong thư mục workspace\\received.\nBạn có đồng ý nhận không?",
+                    $"Tên do máy gửi tự khai: «{req.SenderAlias}»\n" +
+                    $"Địa chỉ IP: {req.SenderIp}  ·  Vân tay rút gọn: {req.SenderFingerprintShort}\n\n" +
+                    $"Muốn gửi {req.Files.Count} tệp ({totalMb:F2} MB):\n{filePreview}{dangerWarning}\n\n" +
+                    $"Tệp sẽ được kiểm tra SHA-256, gắn cờ bảo vệ Mark-of-the-Web và lưu tại Downloads\\Lim LAN.\nBạn có đồng ý nhận không?",
                     "Nhận tệp LAN — Fizibox Lim",
                     MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
+                    req.HasDangerousExtensions ? MessageBoxImage.Warning : MessageBoxImage.Question);
                 accepted = r == MessageBoxResult.Yes;
             });
             return Task.FromResult(accepted);
@@ -3332,15 +3345,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpsertLanPeer(LanPeerInfo peer)
     {
-        LanPeerRowItem? existing = LanPeers.FirstOrDefault(p => string.Equals(p.Peer.Fingerprint, peer.Fingerprint, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null)
+        List<LanPeerInfo> current = LanPeers.Select(p => p.Peer).Where(p => !string.Equals(p.Fingerprint, peer.Fingerprint, StringComparison.OrdinalIgnoreCase)).ToList();
+        current.Add(peer);
+        HashSet<string> duplicateAliases = current
+            .GroupBy(p => p.Alias, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        LanPeers.Clear();
+        foreach (LanPeerInfo p in current.OrderBy(x => x.Alias, StringComparer.OrdinalIgnoreCase))
         {
-            int idx = LanPeers.IndexOf(existing);
-            LanPeers[idx] = new LanPeerRowItem(peer);
-        }
-        else
-        {
-            LanPeers.Add(new LanPeerRowItem(peer));
+            LanPeers.Add(new LanPeerRowItem(p, duplicateAliases.Contains(p.Alias)));
         }
     }
 
@@ -3356,9 +3372,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
+            if (!string.IsNullOrWhiteSpace(LanSharePin) && LanSharePin.Trim().Length < LimLanShareService.MinPinLength)
+            {
+                LanShareStatusText = $"Mã PIN phải có ít nhất {LimLanShareService.MinPinLength} ký tự (hoặc để trống).";
+                return;
+            }
             svc.Start();
             LanShareToggleButtonText = "Tắt nhận tệp LAN";
-            LanShareAddressText = $"{LimLanShareService.GetPrimaryLocalIpv4()}:{svc.ListeningPort}";
+            LanShareAddressText = $"{LimLanShareService.GetPrimaryLocalIpv4()}:{svc.ListeningPort} · fp:{svc.ShortFingerprint}";
             _ = svc.AnnouncePresenceAsync();
         }
     }
@@ -3484,7 +3505,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            string dir = Path.Combine(_sandbox.WorkspaceRoot, "received");
+            string dir = LimLanShareService.GetDefaultReceivedDirectory();
             Directory.CreateDirectory(dir);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
         }
@@ -3987,11 +4008,16 @@ public sealed class DocumentSearchHitRowItem
 public sealed class LanPeerRowItem
 {
     public LanPeerInfo Peer { get; }
-    public string Alias => Peer.Alias;
-    public string EndpointLabel => $"{Peer.IpAddress}:{Peer.Port}";
+    public string Alias => _hasDuplicateAlias ? $"{Peer.Alias}  ⚠ Trùng tên" : Peer.Alias;
+    public string EndpointLabel => $"{Peer.IpAddress}:{Peer.Port} · fp:{(Peer.Fingerprint.Length >= 8 ? Peer.Fingerprint[..8] : Peer.Fingerprint)}";
     public string SecurityTag => Peer.PinRequired ? "TLS · PIN" : "TLS";
+    private readonly bool _hasDuplicateAlias;
 
-    public LanPeerRowItem(LanPeerInfo peer) => Peer = peer;
+    public LanPeerRowItem(LanPeerInfo peer, bool hasDuplicateAlias = false)
+    {
+        Peer = peer;
+        _hasDuplicateAlias = hasDuplicateAlias;
+    }
 }
 
 public sealed class LanReceivedFileRowItem
