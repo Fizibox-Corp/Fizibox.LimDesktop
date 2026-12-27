@@ -344,7 +344,9 @@ public partial class App : System.Windows.Application
         {
             _tts?.Stop();
             vm.KillAllToolsCommand.Execute(null);
-            _mascotWindow?.ShowSpeech("Đã dừng khẩn cấp (Esc × 2)!", MascotMood.Idle, 4);
+            _mascotWindow?.ShowSpeech(
+                Lim.Desktop.App.Localization.AppLocalization.T("Đã dừng khẩn cấp (Esc × 2)!", "Emergency stop (Esc × 2)!"),
+                MascotMood.Idle, 4);
         });
         _hotkeys.Attach(_mainWindow);
 
@@ -356,7 +358,9 @@ public partial class App : System.Windows.Application
         if (vm.IsMascotVisible)
         {
             _mascotWindow.Show();
-            _mascotWindow.ShowSpeech("Lim sẵn sàng rồi nè!", MascotMood.Happy, 4);
+            _mascotWindow.ShowSpeech(
+                Lim.Desktop.App.Localization.AppLocalization.T("Lim sẵn sàng rồi nè!", "Lim is ready!"),
+                MascotMood.Happy, 4);
         }
         }
         catch (Exception ex)
@@ -405,15 +409,15 @@ public partial class App : System.Windows.Application
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = LoadTrayIcon(),
-            Text = "Fizibox Lim Desktop · Trợ lý AI",
+            Text = Lim.Desktop.App.Localization.AppLocalization.T("Fizibox Lim Desktop · Trợ lý AI", "Fizibox Lim Desktop · AI Assistant"),
             Visible = true
         };
 
         Forms.ContextMenuStrip menu = new();
-        menu.Items.Add("Mở Lim Desktop", null, (_, _) => Dispatcher.Invoke(ShowMainWindow));
-        menu.Items.Add("Ẩn / Hiện trợ lý nổi Lim", null, (_, _) => Dispatcher.Invoke(() => vm.IsMascotVisible = !vm.IsMascotVisible));
+        menu.Items.Add(Lim.Desktop.App.Localization.AppLocalization.T("Mở Fizibox Lim Desktop", "Open Fizibox Lim Desktop"), null, (_, _) => Dispatcher.Invoke(ShowMainWindow));
+        menu.Items.Add(Lim.Desktop.App.Localization.AppLocalization.T("Ẩn / Hiện trợ lý nổi Lim", "Show / Hide floating Lim"), null, (_, _) => Dispatcher.Invoke(() => vm.IsMascotVisible = !vm.IsMascotVisible));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Thoát", null, (_, _) => Dispatcher.Invoke(ExitApplication));
+        menu.Items.Add(Lim.Desktop.App.Localization.AppLocalization.T("Thoát", "Exit"), null, (_, _) => Dispatcher.Invoke(ExitApplication));
 
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowMainWindow);

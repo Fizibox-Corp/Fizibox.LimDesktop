@@ -58,9 +58,9 @@ public sealed partial class ToolRowItem : ObservableObject
 {
     public ToolDescriptor Descriptor { get; }
     public string Id => Descriptor.Id;
-    public string Category => Descriptor.Category;
-    public string DisplayName => Descriptor.DisplayNameVi;
-    public string Description => Descriptor.DescriptionVi;
+    public string Category => Lim.Desktop.App.Localization.AppLocalization.GetToolText(Descriptor.Id, Descriptor.Category, Descriptor.DisplayNameVi, Descriptor.DescriptionVi).Category;
+    public string DisplayName => Lim.Desktop.App.Localization.AppLocalization.GetToolText(Descriptor.Id, Descriptor.Category, Descriptor.DisplayNameVi, Descriptor.DescriptionVi).DisplayName;
+    public string Description => Lim.Desktop.App.Localization.AppLocalization.GetToolText(Descriptor.Id, Descriptor.Category, Descriptor.DisplayNameVi, Descriptor.DescriptionVi).Description;
     public bool IsRisky => Descriptor.RiskTier == ToolRiskTier.Risky;
     public bool IsHardDenied => Descriptor.RiskTier == ToolRiskTier.HardDenied;
     public bool CanToggleRisky => IsRisky && !IsLockedByPolicy;
@@ -704,7 +704,25 @@ public sealed partial class MainViewModel : ObservableObject
         MascotShortcutsCountText = isEn
             ? $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} shortcuts"
             : $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
+
+        if (LunaAuthStatus is "Chưa kết nối Luna Copilot" or "Not connected to Luna Copilot")
+        {
+            LunaAuthStatus = isEn ? "Not connected to Luna Copilot" : "Chưa kết nối Luna Copilot";
+        }
+        if (ByomHealthText is "Chưa kiểm tra" or "Not tested yet")
+        {
+            ByomHealthText = isEn ? "Not tested yet" : "Chưa kiểm tra";
+        }
+
         OnPropertyChanged(nameof(AutoComputerUseButtonText));
+        if (_policyEngine is not null)
+        {
+            RefreshToolRows();
+        }
+        if (_voiceModels is not null && _voiceprintStore is not null)
+        {
+            RefreshVoiceStatus();
+        }
     }
 
     [ObservableProperty] private bool _hasActiveFiziboxAd;
@@ -2302,17 +2320,19 @@ public sealed partial class MainViewModel : ObservableObject
             ToolPolicyDecision decision = _policyEngine.Evaluate(tool.Id, _settings.EnabledRiskyTools);
             bool enabled = decision.Outcome != ToolDecisionOutcome.Denied;
             string badge = decision.LockedByEnterprisePolicy
-                ? "Khoá bởi GPO"
+                ? Lim.Desktop.App.Localization.AppLocalization.T("Khoá bởi GPO", "Locked by GPO")
                 : tool.RiskTier switch
                 {
-                    ToolRiskTier.HardDenied => "Cấm cứng",
-                    ToolRiskTier.Risky => enabled ? "Rủi ro · Đang bật" : "Rủi ro · Tắt mặc định",
+                    ToolRiskTier.HardDenied => Lim.Desktop.App.Localization.AppLocalization.T("Cấm cứng", "Hard-denied"),
+                    ToolRiskTier.Risky => enabled
+                        ? Lim.Desktop.App.Localization.AppLocalization.T("Rủi ro · Đang bật", "Risky · Enabled")
+                        : Lim.Desktop.App.Localization.AppLocalization.T("Rủi ro · Tắt mặc định", "Risky · Off by default"),
                     _ => tool.DefaultPermission switch
                     {
-                        ToolPermissionLevel.Auto => "Tự động",
-                        ToolPermissionLevel.Ask => "Hỏi xác nhận",
+                        ToolPermissionLevel.Auto => Lim.Desktop.App.Localization.AppLocalization.T("Tự động", "Auto"),
+                        ToolPermissionLevel.Ask => Lim.Desktop.App.Localization.AppLocalization.T("Hỏi xác nhận", "Ask"),
                         ToolPermissionLevel.Passkey => "Windows Hello",
-                        _ => "Tắt"
+                        _ => Lim.Desktop.App.Localization.AppLocalization.T("Tắt", "Off")
                     }
                 };
 
@@ -2320,7 +2340,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         int enabledCount = ToolRows.Count(r => r.IsEnabled);
-        EnabledToolsSummary = $"{enabledCount}/{ToolRows.Count} công cụ sẵn sàng";
+        EnabledToolsSummary = Lim.Desktop.App.Localization.AppLocalization.T(
+            $"{enabledCount}/{ToolRows.Count} công cụ sẵn sàng",
+            $"{enabledCount}/{ToolRows.Count} tools ready");
     }
 
     [RelayCommand]
@@ -3927,15 +3949,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshVoiceStatus()
     {
-        string stt = _voiceModels.HasVietnameseSttModel ? "VietASR 68M: Đã cài" : "VietASR 68M: Chưa tải";
-        string vad = _voiceModels.HasVadModel ? "Silero VAD: Đã cài" : "Silero VAD: Chưa tải";
-        string spk = _voiceModels.HasSpeakerModel ? "3D-Speaker: Đã cài" : "3D-Speaker: Chưa tải";
-        string tts = _voiceModels.HasVietnameseTtsModel ? "Giọng đọc VN: Đã cài" : "Giọng đọc VN: Chưa tải";
+        bool isEn = Lim.Desktop.App.Localization.AppLocalization.IsEnglish;
+        string stt = _voiceModels.HasVietnameseSttModel ? (isEn ? "VietASR 68M: Installed" : "VietASR 68M: Đã cài") : (isEn ? "VietASR 68M: Not installed" : "VietASR 68M: Chưa tải");
+        string vad = _voiceModels.HasVadModel ? (isEn ? "Silero VAD: Installed" : "Silero VAD: Đã cài") : (isEn ? "Silero VAD: Not installed" : "Silero VAD: Chưa tải");
+        string spk = _voiceModels.HasSpeakerModel ? (isEn ? "3D-Speaker: Installed" : "3D-Speaker: Đã cài") : (isEn ? "3D-Speaker: Not installed" : "3D-Speaker: Chưa tải");
+        string tts = _voiceModels.HasVietnameseTtsModel ? (isEn ? "VN TTS: Installed" : "Giọng đọc VN: Đã cài") : (isEn ? "VN TTS: Not installed" : "Giọng đọc VN: Chưa tải");
         VoiceModelsStatus = $"{stt}  ·  {vad}  ·  {spk}  ·  {tts}";
         CanDownloadVoiceModels = !_voiceModels.AreAllModelsInstalled;
         VoiceprintStatus = _voiceprintStore.IsEnrolled
-            ? "Đã đăng ký dấu vân tay giọng chủ (mã hoá DPAPI)"
-            : "Chưa đăng ký dấu vân tay giọng chủ";
+            ? (isEn ? "Owner voiceprint enrolled (DPAPI encrypted)" : "Đã đăng ký dấu vân tay giọng chủ (mã hoá DPAPI)")
+            : (isEn ? "Owner voiceprint not enrolled" : "Chưa đăng ký dấu vân tay giọng chủ");
     }
 
     private async Task ReloadConversationsAsync(string? selectId = null)
