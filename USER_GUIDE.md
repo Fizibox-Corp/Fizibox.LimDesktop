@@ -77,15 +77,19 @@ Vào mục **Cài đặt → Cấu hình AI** ở cột điều hướng bên tr
 
 ---
 
-## 3. Linh vật nổi Lim & Vòng nút nhanh
+## 3. Fizibox Lim & Tùy chỉnh vòng nút tắt nhanh (tối đa 6 nút)
 
-Quanh **Lim** có sẵn **6 nút thao tác nhanh** với phản hồi rõ ràng: khi di chuột qua, nút phóng nhẹ và hiện **nhãn tên chức năng** ngay phía trên; khi nhấn, nút nhún xác nhận; khi tính năng đang bật, nút đổi màu nổi bật:
-- **CC** — Mở/đóng **Overlay phụ đề họp** song ngữ (sáng nền tím khi đang mở).
-- **A文** — Mở bảng **Hỗ trợ nhanh** (dịch, tóm tắt, viết lại).
-- **✓** — Mở nhanh mục **Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)**.
+Quanh **Lim** hiển thị vòng nút thao tác nhanh (tối đa **6 nút** để màn hình luôn gọn đẹp) với phản hồi rõ ràng: khi di chuột qua, nút phóng nhẹ và hiện **nhãn tên chức năng** ngay phía trên; khi nhấn, nút nhún xác nhận; khi tính năng đang bật, nút đổi màu nổi bật.
+
+Bạn có thể vào **Công cụ** để bật/tắt tùy ý **tối đa 6 trong 8 nút** sau:
+- **CC** — Mở/đóng **Overlay phụ đề họp** song ngữ 2 kênh (sáng nền tím khi đang mở).
+- **A文** — Mở cửa sổ **Hỗ trợ nhanh** (dịch, tóm tắt, viết lại).
+- **✓** — Mở cửa sổ **Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)**.
+- **▶** — Mở cửa sổ **Tải Video / MP3 hàng loạt & Tạo phụ đề `.srt`**.
+- **🔍** — Mở cửa sổ **Tìm tài liệu siêu tốc** (tìm theo tên & nội dung PDF, Word, Excel, PowerPoint, Text).
 - **● (Đỏ)** — **Quay vùng màn hình** để gửi cho Lim phân tích.
 - **Micro** — Nhấn để nói chuyện ngay với Lim (đổi xanh lá khi đang nghe); nếu Lim đang đọc phản hồi, nhấn nút này sẽ ngắt lời ngay để nghe bạn (**Barge-In**).
-- **✕ (Góc trên-phải)** — Ẩn nhanh linh vật Lim (có thể mở lại bất cứ lúc nào từ biểu tượng dưới **System Tray**).
+- **✕ (Góc trên-phải)** — Ẩn nhanh Lim (có thể bấm nút riêng ở thanh trái cửa sổ chính hoặc biểu tượng dưới **System Tray** để hiện lại bất cứ lúc nào).
 
 Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình, hoặc bấm trực tiếp vào Lim để mở cửa sổ chính.
 
@@ -131,18 +135,34 @@ Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình
 
 ## 8. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
 
-Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc bấm nút **`✓`** quanh Lim, hay ra lệnh trực tiếp bằng chat/giọng nói):
-- **Thêm việc & đặt nhắc hẹn**: nhập tiêu đề cùng giờ nhắc linh hoạt (`15:30`, `+15p`, `27/12 14:00`), hoặc nói *"Lim ơi nhắc anh 30 phút nữa gửi báo cáo"*. Đến giờ, **Lim** sẽ tự hiện bong bóng nhắc kèm nút **Hoãn +10p** / đánh dấu hoàn thành.
-- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán liên kết `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc bấm **Nhập tệp `.ics`** để xem lịch 7 ngày tới, tự động nhắc trước giờ họp **5 phút** và có nút **Phụ đề họp** ngay trên từng cuộc họp.
+Mở cửa sổ **Việc & Lịch** từ mục **Công cụ** hoặc bấm nút **`✓`** quanh Lim (hay ra lệnh trực tiếp bằng chat/giọng nói):
+- **Thêm việc & đặt nhắc hẹn**: nhập tiêu đề cùng giờ nhắc nhanh (`+15p`, `+1h`, `17:00`, `9:00 ngày mai`, `27/12 14:00`), hoặc nói *"Lim ơi nhắc anh 30 phút nữa gửi báo cáo"*. Đến giờ, **Lim** sẽ tự hiện bong bóng nhắc kèm nút **Hoãn +10p** / đánh dấu hoàn thành.
+- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán liên kết `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc bấm **Nhập tệp `.ics`** để xem lịch tháng rộng rãi và danh sách cuộc họp, tự động nhắc trước giờ họp **5 phút** kèm nút mở nhanh **Phụ đề họp**.
 
 ---
 
-## 9. Tự động hoá màn hình bằng AI (Computer Use)
+## 9. Tìm tài liệu siêu tốc (SQLite FTS5 + Worker nền)
+
+- Mở từ nút **Tìm tài liệu** trong mục **Công cụ** (hoặc bật làm nút tắt `🔍` quanh **Lim**).
+- Thêm các thư mục công việc cần theo dõi (mặc định gồm `Workspace` và `Documents`). **Worker nền** chạy riêng ở mức ưu tiên thấp, tự bỏ qua các thư mục rác (`node_modules`, `.git`, `bin`, `obj`…) và tự cập nhật realtime khi có tệp mới/sửa/xóa.
+- Gõ từ khóa tiếng Việt **có dấu hoặc không dấu** (kể cả `đ` → `d`) để tìm cả tên tệp lẫn nội dung bên trong **PDF, Word, Excel, PowerPoint, Text** — bấm **Mở**, **Mở thư mục**, hoặc **Hỏi Lim** để đưa thẳng nội dung vào khung Chat (hoặc nhờ Lim tự tìm qua công cụ `docs.search`).
+
+---
+
+## 10. Tải Video / MP3 hàng loạt & Tạo phụ đề `.srt`
+
+- Mở cửa sổ **Tải Video/MP3** từ mục **Công cụ** hoặc nút `▶` quanh **Lim**.
+- Dán 1 hoặc nhiều liên kết (mỗi dòng 1 link) rồi bấm **Tải ngay**: hệ thống tự tải song song (tối đa 3 link, khóa 1 luồng/domain tránh bị chặn), tự bỏ qua link đã tải trước đó, tự nối tiếp khi rớt mạng (HTTP Range Resume) với link tệp trực tiếp và tự chia thư mục con (`YouTube`, `TikTok`, `Facebook`, `Audio`, `Files`…).
+- Dùng nút **Tạo phụ đề .srt** để tạo phụ đề tiếng Việt cho video hoàn toàn offline trên máy.
+
+---
+
+## 11. Tự động hoá màn hình bằng AI (Computer Use)
 
 **Fizibox Lim Desktop** có thể quan sát giao diện các cửa sổ đang mở trên Windows và thực hiện chuỗi thao tác giúp bạn (như mở ứng dụng, chuyển cửa sổ, bấm nút, gõ văn bản tiếng Việt/Anh, nhấn tổ hợp phím hoặc cuộn trang) chỉ bằng câu lệnh tự nhiên hoặc giọng nói.
 
 ### Cách sử dụng
-1. Chọn một hồ sơ AI hỗ trợ gọi công cụ (ví dụ **OpenAI-compatible**, **Azure OpenAI** hoặc **Ollama**).
+1. Chọn một hồ sơ AI hỗ trợ gọi công cụ (ví dụ **OpenAI-compatible**, **Azure OpenAI** hoặc **Ollama**) và chọn chế độ thao tác trong mục **Công cụ**: **Hỏi từng bước (mặc định)**, **Chạy thử không bấm (`Dry-run`)**, **Chỉ tay hướng dẫn (`Guide`)**, hoặc **Tự động (`Auto`, cần xác thực Windows Hello)**.
 2. Nhập hoặc nói yêu cầu trực tiếp với Lim, ví dụ:
    - *"Mở Máy tính và tính giúp mình 125 nhân 48"*
    - *"Chuyển sang cửa sổ Notepad và gõ biên bản họp vừa rồi"*
@@ -152,13 +172,13 @@ Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc b�
 ### Kiểm soát & An toàn khi chạy Computer Use
 - **Luôn hỏi trước khi thao tác**: mọi thao tác nhấp chuột (`computer.click`), gõ phím (`computer.type`) và tổ hợp phím (`computer.hotkey`) đều ở mức **Hỏi xác nhận (`Ask`)** — không tự ý bấm hay gõ khi bạn chưa đồng ý.
 - **Mở ứng dụng an toàn**: lệnh mở ứng dụng chỉ cho phép các ứng dụng văn phòng/tiện ích quen thuộc (`Calculator`, `Notepad`, `Paint`, `File Explorer`, `Chrome`, `Edge`, `Word`, `Excel`…) và địa chỉ web `https://` / `http://`; không cho phép mở trình dòng lệnh hay tệp script lạ qua đường này.
-- **Dừng ngay lập tức**: khi thao tác đang chạy, thanh báo trạng thái luôn hiển thị kèm nút **Dừng ngay**; nếu bạn khoá màn hình (`Win + L`), mọi thao tác tự động dừng tức thì.
+- **Dừng khẩn cấp mọi lúc**: nhấn **`Esc` 2 lần** ở bất kỳ đâu để dừng ngay lập tức, di chuyển chuột để Lim tự nhường quyền điều khiển, hoặc khoá màn hình (`Win + L`) để dừng toàn bộ thao tác.
 
 ---
 
-## 10. Quyền công cụ cục bộ & An toàn
+## 12. Quyền công cụ cục bộ, Danh mục 33 công cụ & An toàn
 
-Vào mục **Công cụ & Bảo mật** để kiểm soát mọi quyền của Lim:
+Vào mục **Cài đặt → Bảo mật** (và **Công cụ**) để kiểm soát mọi quyền của Lim:
 
 - **Thư mục được phép (Path Sandbox)**: mặc định Lim chỉ được thao tác trong thư mục làm việc riêng. Bạn có thể cấp thêm thư mục con cụ thể; hệ thống tự động chặn ổ đĩa gốc (`C:\`), thư mục hệ thống (`Windows`, `Program Files`), `C:\Users`, `AppData` và các thư mục chứa khoá/chứng thực (`.ssh`, `.aws`, `.gnupg`, `Credentials`, `Vault`).
 - **4 mức quyền rõ ràng**:
@@ -167,6 +187,44 @@ Vào mục **Công cụ & Bảo mật** để kiểm soát mọi quyền của L
   - **Windows Hello (`Passkey`)**: hiện chi tiết nội dung và yêu cầu xác thực **Windows Hello** từng lần (xoá tệp vào Thùng rác, chạy lệnh, chạy Python, quét mạng nội bộ, kiểm tra/bật bảo vệ Defender).
   - **Cấm cứng (`Denied`)**: tuyệt đối không cho phép tắt diệt virus, mở khoá Windows hoặc vượt rào kiểm duyệt.
 - **Công cụ rủi ro tắt mặc định**: các công cụ nâng cao (chạy lệnh/Python, quét mạng LAN, Defender/Firewall, Voiceprint) đều **tắt sẵn**, chỉ bật khi bạn chủ động kích hoạt bằng Windows Hello, luôn hiển thị thanh cảnh báo khi chạy (có nút **Dừng ngay**), tự động dừng khi bạn khoá màn hình (`Win + L`) và ghi đầy đủ nhật ký trong mục **Nhật ký**.
+
+### Danh mục đầy đủ 33 công cụ tích hợp trong Fizibox Lim Desktop
+
+| Nhóm | Mã công cụ | Tên hiển thị | Chức năng | Quyền mặc định |
+| --- | --- | --- | --- | --- |
+| **Tệp & Tìm kiếm (5)** | `file.read` | Đọc & liệt kê tệp | Đọc và tìm kiếm tệp trong thư mục được cấp phép + Workspace | `Auto` |
+| | `file.write` | Tạo & sửa tệp | Ghi tệp trong phạm vi cho phép (tự sao lưu bản cũ `.bak`) | `Ask` |
+| | `file.delete` | Xoá tệp vào thùng rác | Đưa tệp vào Recycle Bin (không xoá vĩnh viễn) | `Passkey` |
+| | `file.upload` | Tải tệp đính kèm | Đính kèm tệp trong phạm vi cho phép lên cuộc trò chuyện | `Auto` |
+| | `docs.search` | Tìm kiếm tài liệu (FTS5) | Tìm siêu tốc theo tên tệp & nội dung bên trong PDF, Word, Excel, PowerPoint, Text | `Auto` |
+| **Công việc & Lịch (4)** | `todo.list` | Xem việc & nhắc hẹn | Liệt kê việc cần làm và nhắc hẹn đang chờ | `Auto` |
+| | `todo.add` | Thêm việc / đặt nhắc hẹn | Tạo việc mới hoặc đặt nhắc hẹn cục bộ | `Auto` |
+| | `todo.complete` | Hoàn thành việc cần làm | Đánh dấu hoàn thành theo mã hoặc từ khoá | `Auto` |
+| | `calendar.today` | Xem lịch họp (`.ics`) | Xem các cuộc họp hôm nay và sắp tới từ lịch `.ics` đã đồng bộ | `Auto` |
+| **Tiện ích Media (1)** | `media.download` | Tải Video / Tách MP3 | Tải video (MP4), tách MP3 hoặc tệp trực tiếp vào thư mục tải về | `Ask` |
+| **Điều khiển màn hình (6)** | `computer.observe` | Quan sát giao diện màn hình | Đọc danh sách cửa sổ & cây phần tử UI có đánh số (`#1..#80`) kèm toạ độ | `Auto` |
+| | `computer.focus_window` | Chuyển cửa sổ ứng dụng | Đưa cửa sổ đang mở lên tiêu điểm trước khi thao tác | `Auto` |
+| | `computer.click` | Nhấp chuột vào phần tử UI | Click / double-click / chuột phải theo `#id` hoặc toạ độ `(x, y)` | `Ask` |
+| | `computer.type` | Gõ văn bản vào ứng dụng | Gõ văn bản tiếng Việt/Anh Unicode vào ô đang chọn | `Ask` |
+| | `computer.hotkey` | Nhấn tổ hợp phím | Gửi tổ hợp phím tắt (`Ctrl+C`, `Ctrl+V`, `Enter`…) | `Ask` |
+| | `computer.scroll` | Cuộn chuột | Cuộn lên hoặc xuống tại vị trí màn hình chỉ định | `Auto` |
+| **Thiết bị & Giọng nói (5)** | `device.screenshot` | Chụp màn hình | Chụp toàn màn hình hoặc vùng chọn gửi cho AI phân tích | `Auto` |
+| | `device.mic` | Micro & Giọng nói | Thu âm nói chuyện với AI hoặc nghe từ đánh thức | `Auto` |
+| | `device.camera` | Camera | Chụp ảnh từ camera để phân tích | `Auto` |
+| | `device.hand_gesture` | Cử chỉ bàn tay | Điều khiển cử chỉ hai bàn tay qua camera | `Ask` |
+| | `voice.voiceprint` | Nhận diện giọng chủ | Lưu đặc trưng giọng chủ cục bộ để xác thực wake-word *(Rủi ro · Tắt mặc định)* | `Passkey` |
+| **Lệnh & Ứng dụng (3)** | `app.launch` | Mở ứng dụng / trang web | Mở ứng dụng trong danh sách an toàn (`Auto`) hoặc mở URL (`Ask`) | `Auto` / `Ask` |
+| | `shell.exec` | Chạy cmd / PowerShell | Thực thi lệnh shell cục bộ có giới hạn thời gian *(Rủi ro · Tắt mặc định)* | `Passkey` |
+| | `shell.python` | Chạy mã Python | Thực thi script Python tạm trong Workspace *(Rủi ro · Tắt mặc định)* | `Passkey` |
+| **Hệ thống & Mạng (4)** | `system.resources` | Đọc tài nguyên máy | Đọc CPU, RAM, ổ đĩa và danh sách tiến trình | `Auto` |
+| | `system.kill_process` | Đóng tiến trình | Kết thúc một tiến trình đang chạy theo xác nhận | `Ask` |
+| | `network.ports` | Xem cổng lắng nghe | Xem các kết nối và cổng đang mở trên máy cục bộ | `Auto` |
+| | `network.scan` | Quét mạng nội bộ | Phát hiện thiết bị & dịch vụ trong mạng LAN *(Rủi ro · Tắt mặc định)* | `Passkey` |
+| **An ninh Windows (2)** | `security.status` | Đọc trạng thái bảo mật | Kiểm tra Windows Update, tường lửa và Defender | `Auto` |
+| | `security.remediate` | Bật bảo vệ / quét Defender | Bật lại tường lửa hoặc kích hoạt quét Defender *(Rủi ro · Tắt mặc định)* | `Passkey` |
+| **Cấm cứng tuyệt đối (3)** | `denied.arbitrary_bypass` | Chạy mã bỏ qua kiểm duyệt | Tuyệt đối không cho thực thi lệnh tự do vượt danh mục | `Denied` |
+| | `denied.disable_av` | Tắt diệt virus | Tuyệt đối không cho tắt phần mềm bảo vệ hoặc Windows Defender | `Denied` |
+| | `denied.unlock_windows` | Mở khoá Windows | Tuyệt đối không cho mở khoá máy hoặc nhập hộ mật khẩu Windows | `Denied` |
 
 ### Kiểm soát cho quản trị viên doanh nghiệp (Registry / GPO)
 Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại khoá Registry:
@@ -182,25 +240,11 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 | `DisableByomMode` | `REG_DWORD` (`1`) | Chỉ cho phép dùng Fizibox Luna Copilot |
 | `AllowedDirectories` | `REG_MULTI_SZ` hoặc `REG_SZ` (tách `;`) | Ghi đè và khoá cứng danh sách thư mục được phép truy cập |
 
-> Nếu kho bí mật cục bộ (`secrets.dpapi`) bị hỏng do lỗi ổ đĩa, bạn có thể dùng nút **Đặt lại kho bí mật hỏng** ngay trong mục **Công cụ & Bảo mật** — ứng dụng sẽ luôn sao lưu tệp cũ trước khi tạo kho mới.
+> Nếu kho bí mật cục bộ (`secrets.dpapi`) bị hỏng do lỗi ổ đĩa, bạn có thể dùng nút **Đặt lại kho bí mật hỏng** ngay trong mục **Cài đặt → Bảo mật** — ứng dụng sẽ luôn sao lưu tệp cũ trước khi tạo kho mới.
 
 ---
 
-## 11. Tìm tài liệu siêu tốc & Tải Media hàng loạt
-
-### Tìm tài liệu siêu tốc (SQLite FTS5 + Background Worker riêng)
-- Mở từ nút **Tìm tài liệu** trong mục **Công cụ** (hoặc bật làm nút tắt `🔍` quanh **Lim**).
-- Thêm các thư mục công việc cần theo dõi (mặc định gồm `Workspace` và `Documents`). **Worker nền** chạy ở mức ưu tiên thấp, tự bỏ qua các thư mục rác như `node_modules`, `.git`, `bin`, `obj` và tự cập nhật khi có tệp mới/sửa/xóa.
-- Gõ từ khóa tiếng Việt **có dấu hoặc không dấu** để tìm cả tên tệp lẫn nội dung bên trong PDF, Word, Excel, PowerPoint, Text — bấm **Mở**, **Mở thư mục**, hoặc **Hỏi Lim** để đưa thẳng nội dung vào khung Chat.
-
-### Tải Video / MP3 / Tệp hàng loạt & Tạo phụ đề `.srt`
-- Mở cửa sổ **Tải Video/MP3** từ mục **Công cụ** hoặc nút `▶` quanh **Lim**.
-- Dán 1 hoặc nhiều liên kết (mỗi dòng 1 link) rồi bấm **Tải ngay**: hệ thống tự tải song song (tối đa 3 link, 1 luồng/domain), tự bỏ qua link đã tải trước đó, tự nối tiếp khi rớt mạng với link tệp trực tiếp và tự chia thư mục con (`YouTube`, `TikTok`, `Audio`, `Files`…).
-- Dùng nút **Tạo phụ đề .srt** để tạo phụ đề tiếng Việt cho video hoàn toàn offline trên máy.
-
----
-
-## 12. Bảng phím tắt toàn cục
+## 13. Bảng phím tắt toàn cục
 
 | Phím tắt | Chức năng |
 | --- | --- |
@@ -213,7 +257,7 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
 
 ---
 
-## 13. Câu hỏi thường gặp
+## 14. Câu hỏi thường gặp
 
 - **Dữ liệu của tôi được lưu ở đâu?**
   Toàn bộ cấu hình, lịch sử trò chuyện, khoá mã hoá DPAPI, nhật ký và model giọng nói offline nằm hoàn toàn trên máy của bạn tại `%LocalAppData%\LimDesktop\`.

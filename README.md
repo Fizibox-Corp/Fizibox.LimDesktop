@@ -100,7 +100,7 @@ Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc 
 ### 7. Điều khiển màn hình an toàn (Computer Use) & Minh bạch dữ liệu
 - **4 chế độ kiểm soát rõ ràng**: **Hỏi từng bước (mặc định)** · **Chạy thử không bấm (`Dry-run`)** · **Chỉ tay hướng dẫn (`Guide`)** · **Tự động hoàn toàn (`Auto`, cần xác thực Windows Hello)**.
 - **Dừng khẩn cấp mọi lúc bằng `Esc × 2`**: nhấn phím `Esc` 2 lần ở bất kỳ đâu để dừng ngay mọi thao tác đang chạy; khi bạn di chuyển chuột, Lim tự nhường quyền điều khiển.
-- **Minh bạch từ lần gửi đầu tiên**: hiển thị rõ dữ liệu nào đi đâu và dữ liệu nào ở lại trên máy trước khi gửi; **Path Sandbox**, nhật ký kiểm toán cục bộ và khóa cứng **Registry / GPO** cho doanh nghiệp — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#10-quyền-công-cụ-cục-bộ--an-toàn).
+- **Minh bạch từ lần gửi đầu tiên**: hiển thị rõ dữ liệu nào đi đâu và dữ liệu nào ở lại trên máy trước khi gửi; **Path Sandbox**, nhật ký kiểm toán cục bộ và khóa cứng **Registry / GPO** cho doanh nghiệp — xem [Hướng dẫn sử dụng](./USER_GUIDE.md#12-quyền-công-cụ-cục-bộ-danh-mục-33-công-cụ--an-toàn).
 
 ### 8. Cập nhật an toàn & Đơn thể (Single Instance)
 - **Single-Instance Mutex**: mở lại ứng dụng sẽ tự đánh thức cửa sổ đang chạy thay vì tạo bản sao trùng lặp.
