@@ -1799,7 +1799,7 @@ public sealed partial class MainViewModel : ObservableObject
             await ReloadConversationsAsync(conversationId);
         }
 
-        ChatBubbleItem assistantBubble = new(isUser: false, "Đang suy nghĩ…");
+        ChatBubbleItem assistantBubble = new(isUser: false, Lim.Desktop.App.Localization.AppLocalization.T("Đang suy nghĩ…", "Thinking…"));
         Messages.Add(assistantBubble);
         ChatScrollRequested?.Invoke();
 

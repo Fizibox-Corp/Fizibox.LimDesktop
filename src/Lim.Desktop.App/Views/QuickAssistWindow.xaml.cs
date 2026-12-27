@@ -169,7 +169,7 @@ public partial class QuickAssistWindow : FluentWindow
 
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
-        SetOutputMarkdown("Đang suy nghĩ…");
+        SetOutputMarkdown(Lim.Desktop.App.Localization.AppLocalization.T("Đang suy nghĩ…", "Thinking…"));
         StatusLabel.Text = Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
             ? (hasImage ? "Lim is reading image & thinking…" : "Lim is thinking…")
             : (hasImage ? "Lim đang đọc ảnh & suy nghĩ…" : "Lim đang suy nghĩ…");
