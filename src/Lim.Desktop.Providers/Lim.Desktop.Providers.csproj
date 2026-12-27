@@ -4,6 +4,7 @@
     <AssemblyName>Lim.Desktop.Providers</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <ProjectReference Include="..\Lim.Desktop.Core\Lim.Desktop.Core.csproj" />
   </ItemGroup>
 </Project>
