@@ -26,7 +26,10 @@
       <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="18">
         <StackPanel>
           <DockPanel Margin="0,0,0,10">
-            <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Content="Mở thư mục tải về" Command="{Binding OpenDownloadsFolderCommand}" Height="28" Padding="10,0" FontSize="12" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <ui:Button Appearance="Secondary" Content="Tạo phụ đề .srt từ video" Command="{Binding GenerateVideoSubtitleCommand}" Height="28" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+              <ui:Button Appearance="Transparent" Content="Mở thư mục tải về" Command="{Binding OpenDownloadsFolderCommand}" Height="28" Padding="10,0" FontSize="12" />
+            </StackPanel>
             <TextBlock Text="Dán liên kết YouTube, TikTok, Facebook, Instagram, X…" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
           </DockPanel>
 

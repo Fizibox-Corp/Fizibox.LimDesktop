@@ -1,8 +1,27 @@
 # Fizibox Lim Desktop
 
+**🇻🇳 Tiếng Việt** · [🇺🇸 English](./README.en.md)
+
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-Single--File_EXE-7E5394?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Fizibox-Corp/Fizibox.LimDesktop/releases/latest)
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue?style=for-the-badge)](./LICENSE)
+[![Build & Test](https://github.com/Fizibox-Corp/Fizibox.LimDesktop/actions/workflows/ci.yml/badge.svg)](https://github.com/Fizibox-Corp/Fizibox.LimDesktop/actions/workflows/ci.yml)
+
 **Fizibox Lim Desktop** là ứng dụng trợ lý AI đa phương tiện chạy trực tiếp trên Windows thuộc hệ sinh thái **Fizibox Luna** — được xây dựng bằng **.NET 10 (WPF + WPF-UI)** theo **Fizibox Design System v3.1/v3.2** và phát hành mã nguồn mở theo giấy phép **MPL-2.0**.
 
-Ứng dụng được thiết kế để luôn đồng hành nhẹ nhàng ngay trên màn hình làm việc (qua linh vật nổi **Lim**), hỗ trợ giọng nói tiếng Việt offline, dịch nhanh tức thì, phụ đề họp song ngữ 2 kênh và tự động hoá thao tác máy tính an toàn dưới sự kiểm soát của người dùng.
+Ứng dụng được thiết kế để luôn đồng hành nhẹ nhàng ngay trên màn hình làm việc (qua linh vật nổi **Lim**), hỗ trợ giọng nói tiếng Việt offline, dịch nhanh tức thì, phụ đề họp song ngữ 2 kênh, việc cần làm & lịch `.ics`, tải video/MP3 sạch và tự động hoá thao tác máy tính an toàn dưới sự kiểm soát của người dùng.
+
+---
+
+## Fizibox Lim Desktop vs. Dịch vụ AI thuần đám mây
+
+| Tiêu chí | Fizibox Lim Desktop (trên máy bạn) | Dịch vụ AI thuần đám mây |
+| --- | --- | --- |
+| **Lịch sử chat, việc làm, lịch & giọng nói** | Lưu cục bộ trên máy bạn (`%LocalAppData%\LimDesktop\`) | Lưu hoàn toàn trên máy chủ bên thứ ba |
+| **Khoá API, token & giọng mẫu** | Mã hoá cục bộ bằng Windows DPAPI theo tài khoản Windows | Quản lý trên máy chủ ngoài |
+| **Nơi AI chạy** | Bạn tự chọn: **Fizibox Luna**, nhà cung cấp bạn tin tưởng, hoặc **Ollama cục bộ** | Khoá cứng vào một nhà cung cấp |
+| **Tương tác ngay tại chỗ** | Linh vật Lim nổi, nhấn đúp `Ctrl+C`, phụ đề họp 2 kênh, bấm `Esc × 2` dừng ngay | Phải mở trình duyệt, sao chép qua lại |
+| **Kiểm soát rủi ro & doanh nghiệp** | Hỏi xác nhận, Windows Hello, Dry-run/Guide, nhật ký cục bộ & GPO | Khó kiểm soát ở mức máy trạm |
+| **Minh bạch mã nguồn** | Mã nguồn mở **MPL-2.0**, ai cũng đọc và kiểm chứng được | Đóng kín |
 
 ---
 
@@ -137,6 +156,7 @@ Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.i
 
 - [Hướng dẫn sử dụng (User Guide)](./USER_GUIDE.md)
 - [Chính sách bảo mật](./SECURITY.md)
+- [Thông báo thành phần bên thứ ba (Third-Party Notices)](./THIRD_PARTY_NOTICES.md)
 - [Hướng dẫn đóng góp & DCO](./CONTRIBUTING.md)
 - [Chính sách nhãn hiệu (Trademarks)](./TRADEMARKS.md)
 

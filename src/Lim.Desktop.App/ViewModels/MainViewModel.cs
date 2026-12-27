@@ -2327,6 +2327,126 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task GenerateVideoSubtitleAsync()
+    {
+        if (IsDownloadingMedia)
+        {
+            return;
+        }
+
+        Microsoft.Win32.OpenFileDialog dlg = new()
+        {
+            Title = "Chọn tệp video cần tạo phụ đề tiếng Việt (.srt)",
+            Filter = "Tệp Video / Audio|*.mp4;*.mkv;*.mov;*.webm;*.mp3;*.wav;*.m4a|Tất cả tệp|*.*"
+        };
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        IsDownloadingMedia = true;
+        string inputPath = dlg.FileName;
+        string tempWav = Path.Combine(Path.GetTempPath(), $"lim-sub-{Guid.NewGuid():N}.wav");
+        try
+        {
+            MediaDownloadStatusText = "Đang trích xuất âm thanh từ video…";
+            MediaDownloadResult extractRes = await MediaDownloadService.ExtractAudioToWav16kAsync(inputPath, tempWav);
+            if (!extractRes.Succeeded)
+            {
+                MediaDownloadStatusText = extractRes.Message;
+                return;
+            }
+
+            if (!_voiceModels.HasVietnameseSttModel)
+            {
+                MediaDownloadStatusText = "Chưa cài mô hình nhận diện giọng nói VietASR (vào Cài đặt → Giọng nói để tải).";
+                return;
+            }
+
+            MediaDownloadStatusText = "Đang nhận diện lời nói tiếng Việt offline (VietASR)…";
+            string transcript = await Task.Run(() => TranscribeWavFileOffline(tempWav));
+            if (string.IsNullOrWhiteSpace(transcript))
+            {
+                MediaDownloadStatusText = "Không nhận diện được lời nói trong video.";
+                return;
+            }
+
+            string srtPath = Path.ChangeExtension(inputPath, ".vi.srt");
+            List<SrtSubtitleCue> cues = SplitTranscriptToSrtCues(transcript);
+            await File.WriteAllTextAsync(srtPath, MediaDownloadService.BuildSrtContent(cues), new UTF8Encoding(false));
+            MediaDownloadStatusText = $"Đã tạo xong phụ đề ({cues.Count} câu): {srtPath}";
+            MascotSpeechRequested?.Invoke("Đã xuất xong tệp phụ đề .srt rồi nè!", MascotMood.Happy, 6);
+        }
+        catch (Exception ex)
+        {
+            MediaDownloadStatusText = $"Lỗi tạo phụ đề: {ex.Message}";
+        }
+        finally
+        {
+            IsDownloadingMedia = false;
+            try { if (File.Exists(tempWav)) File.Delete(tempWav); } catch { }
+        }
+    }
+
+    private string TranscribeWavFileOffline(string wavPath)
+    {
+        byte[] bytes = File.ReadAllBytes(wavPath);
+        const int headerLen = 44;
+        if (bytes.Length <= headerLen)
+        {
+            return string.Empty;
+        }
+
+        float[] samples = SherpaSpeechEngine.Pcm16ToFloat(bytes[headerLen..], bytes.Length - headerLen);
+        SherpaOnnx.OfflineRecognizerConfig cfg = new();
+        cfg.FeatConfig.SampleRate = 16000;
+        cfg.FeatConfig.FeatureDim = 80;
+        cfg.ModelConfig.Transducer.Encoder = _voiceModels.EncoderPath!;
+        cfg.ModelConfig.Transducer.Decoder = _voiceModels.DecoderPath!;
+        cfg.ModelConfig.Transducer.Joiner = _voiceModels.JoinerPath!;
+        cfg.ModelConfig.Tokens = _voiceModels.TokensPath;
+        cfg.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
+        cfg.ModelConfig.Debug = 0;
+        cfg.DecodingMethod = "greedy_search";
+
+        using SherpaOnnx.OfflineRecognizer rec = new(cfg);
+        StringBuilder sb = new();
+        const int chunkSamples = 16000 * 20; // 20s chunks
+        for (int offset = 0; offset < samples.Length; offset += chunkSamples)
+        {
+            int len = Math.Min(chunkSamples, samples.Length - offset);
+            float[] slice = new float[len];
+            Array.Copy(samples, offset, slice, 0, len);
+            using SherpaOnnx.OfflineStream stream = rec.CreateStream();
+            stream.AcceptWaveform(16000, slice);
+            rec.Decode(stream);
+            string piece = stream.Result.Text?.Trim() ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(piece))
+            {
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append(piece);
+            }
+        }
+        return sb.ToString();
+    }
+
+    private static List<SrtSubtitleCue> SplitTranscriptToSrtCues(string transcript)
+    {
+        string[] words = transcript.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        List<SrtSubtitleCue> cues = [];
+        const int wordsPerCue = 10;
+        double sec = 0.0;
+        for (int i = 0; i < words.Length; i += wordsPerCue)
+        {
+            string line = string.Join(' ', words.Skip(i).Take(wordsPerCue));
+            double dur = Math.Max(2.2, line.Split(' ').Length * 0.38);
+            cues.Add(new SrtSubtitleCue(TimeSpan.FromSeconds(sec), TimeSpan.FromSeconds(sec + dur), line));
+            sec += dur;
+        }
+        return cues;
+    }
+
+    [RelayCommand]
     private void OpenDownloadsFolder()
     {
         try

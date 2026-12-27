@@ -1,0 +1,29 @@
+title = "Fizibox Lim Desktop Secret Scanning Rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "fizibox-fpt-api-key"
+description = "FPT AI / OpenAI-style secret API key"
+regex = '''\b(fpt-sk-|sk-proj-|sk-live-)[A-Za-z0-9_-]{16,}\b'''
+tags = ["key", "api"]
+
+[[rules]]
+id = "private-key-pem"
+description = "Private key PEM block (public keys are permitted)"
+regex = '''-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----'''
+tags = ["key", "private"]
+
+[[rules]]
+id = "dpapi-secret-file"
+description = "Local encrypted DPAPI secret store must never be committed"
+path = '''(?i)secrets\.dpapi$'''
+tags = ["dpapi", "local-secret"]
+
+[allowlist]
+description = "Allow test fixtures and pinned public release verification key"
+paths = [
+  '''^tests/''',
+  '''^src/Lim\.Desktop\.Updater/UpdateCheckerService\.cs$'''
+]

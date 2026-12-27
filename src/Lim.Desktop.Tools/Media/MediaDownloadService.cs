@@ -16,6 +16,8 @@ public enum MediaDownloadPreset
 
 public sealed record MediaDownloadResult(bool Succeeded, string? FilePath, string Message);
 
+public sealed record SrtSubtitleCue(TimeSpan Start, TimeSpan End, string Text);
+
 public sealed class MediaDownloadService
 {
     private const string YtDlpReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
@@ -301,6 +303,135 @@ public sealed class MediaDownloadService
             }
             throw;
         }
+    }
+
+    public static string FormatSrtTimestamp(TimeSpan ts)
+    {
+        if (ts < TimeSpan.Zero)
+        {
+            ts = TimeSpan.Zero;
+        }
+
+        int totalHours = (int)ts.TotalHours;
+        return $"{totalHours:00}:{ts.Minutes:00}:{ts.Seconds:00},{ts.Milliseconds:000}";
+    }
+
+    public static string BuildSrtContent(IReadOnlyList<SrtSubtitleCue> cues)
+    {
+        StringBuilder sb = new();
+        for (int i = 0; i < cues.Count; i++)
+        {
+            SrtSubtitleCue cue = cues[i];
+            if (string.IsNullOrWhiteSpace(cue.Text))
+            {
+                continue;
+            }
+
+            sb.AppendLine((i + 1).ToString());
+            sb.AppendLine($"{FormatSrtTimestamp(cue.Start)} --> {FormatSrtTimestamp(cue.End)}");
+            sb.AppendLine(cue.Text.Trim());
+            sb.AppendLine();
+        }
+        return sb.ToString();
+    }
+
+    public static async Task<MediaDownloadResult> ExtractAudioToWav16kAsync(string inputMediaPath, string outputWavPath, CancellationToken ct = default)
+    {
+        if (!File.Exists(inputMediaPath))
+        {
+            return new MediaDownloadResult(false, null, "Không tìm thấy tệp video/âm thanh nguồn.");
+        }
+
+        if (!IsCommandOnPath("ffmpeg.exe"))
+        {
+            return new MediaDownloadResult(false, null, "Cần có ffmpeg.exe trên PATH để trích âm thanh và lồng tiếng video.");
+        }
+
+        ProcessStartInfo psi = new()
+        {
+            FileName = "ffmpeg.exe",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add("-y");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(inputMediaPath);
+        psi.ArgumentList.Add("-vn");
+        psi.ArgumentList.Add("-ar");
+        psi.ArgumentList.Add("16000");
+        psi.ArgumentList.Add("-ac");
+        psi.ArgumentList.Add("1");
+        psi.ArgumentList.Add("-f");
+        psi.ArgumentList.Add("wav");
+        psi.ArgumentList.Add(outputWavPath);
+
+        using Process? proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return new MediaDownloadResult(false, null, "Không khởi chạy được ffmpeg.");
+        }
+
+        string err = await proc.StandardError.ReadToEndAsync(ct);
+        await proc.WaitForExitAsync(ct);
+        return proc.ExitCode == 0 && File.Exists(outputWavPath)
+            ? new MediaDownloadResult(true, outputWavPath, "Đã trích xuất âm thanh 16kHz.")
+            : new MediaDownloadResult(false, null, string.IsNullOrWhiteSpace(err) ? $"ffmpeg lỗi mã {proc.ExitCode}." : err.Trim());
+    }
+
+    public static async Task<MediaDownloadResult> MixDubbedAudioIntoVideoAsync(
+        string videoPath,
+        string dubbedAudioPath,
+        string outputVideoPath,
+        CancellationToken ct = default)
+    {
+        if (!File.Exists(videoPath) || !File.Exists(dubbedAudioPath))
+        {
+            return new MediaDownloadResult(false, null, "Thiếu tệp video nguồn hoặc tệp giọng thuyết minh.");
+        }
+
+        if (!IsCommandOnPath("ffmpeg.exe"))
+        {
+            return new MediaDownloadResult(false, null, "Cần có ffmpeg.exe trên PATH để ghép giọng lồng tiếng vào video.");
+        }
+
+        ProcessStartInfo psi = new()
+        {
+            FileName = "ffmpeg.exe",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        psi.ArgumentList.Add("-y");
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(videoPath);
+        psi.ArgumentList.Add("-i");
+        psi.ArgumentList.Add(dubbedAudioPath);
+        psi.ArgumentList.Add("-filter_complex");
+        psi.ArgumentList.Add("[0:a]volume=0.18[orig];[1:a]volume=1.0[dub];[orig][dub]amix=inputs=2:duration=first:dropout_transition=2[aout]");
+        psi.ArgumentList.Add("-map");
+        psi.ArgumentList.Add("0:v");
+        psi.ArgumentList.Add("-map");
+        psi.ArgumentList.Add("[aout]");
+        psi.ArgumentList.Add("-c:v");
+        psi.ArgumentList.Add("copy");
+        psi.ArgumentList.Add("-c:a");
+        psi.ArgumentList.Add("aac");
+        psi.ArgumentList.Add("-b:a");
+        psi.ArgumentList.Add("192k");
+        psi.ArgumentList.Add(outputVideoPath);
+
+        using Process? proc = Process.Start(psi);
+        if (proc is null)
+        {
+            return new MediaDownloadResult(false, null, "Không khởi chạy được ffmpeg.");
+        }
+
+        string err = await proc.StandardError.ReadToEndAsync(ct);
+        await proc.WaitForExitAsync(ct);
+        return proc.ExitCode == 0 && File.Exists(outputVideoPath)
+            ? new MediaDownloadResult(true, outputVideoPath, $"Đã xuất video lồng tiếng Việt: {outputVideoPath}")
+            : new MediaDownloadResult(false, null, string.IsNullOrWhiteSpace(err) ? $"ffmpeg lỗi mã {proc.ExitCode}." : err.Trim());
     }
 
     public static string? ParseExpectedSha256(string sha256SumsContent, string targetFileName)
