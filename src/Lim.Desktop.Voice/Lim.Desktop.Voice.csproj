@@ -4,7 +4,7 @@
     <AssemblyName>Lim.Desktop.Voice</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="NAudio" Version="2.4.0" />
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <PackageReference Include="System.Speech" Version="10.0.5" />
