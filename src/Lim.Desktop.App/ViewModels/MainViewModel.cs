@@ -64,7 +64,9 @@ public sealed partial class ToolRowItem : ObservableObject
     public bool IsRisky => Descriptor.RiskTier == ToolRiskTier.Risky;
     public bool IsHardDenied => Descriptor.RiskTier == ToolRiskTier.HardDenied;
     public bool CanToggleRisky => IsRisky && !IsLockedByPolicy;
-    public string ToggleLabel => IsEnabled ? "Tắt" : "Bật (Hello)";
+    public string ToggleLabel => IsEnabled
+        ? Lim.Desktop.App.Localization.AppLocalization.T("Tắt", "Disable")
+        : Lim.Desktop.App.Localization.AppLocalization.T("Bật (Hello)", "Enable (Hello)");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ToggleLabel))]
@@ -385,7 +387,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool ShowAbout => ActiveSection == "about";
 
     // About / Help / Feedback state
-    public IReadOnlyList<string> FeedbackCategories { get; } = ["Báo lỗi (Bug)", "Đề xuất tính năng", "Góp ý trải nghiệm"];
+    public ObservableCollection<string> FeedbackCategories { get; } = ["Báo lỗi (Bug)", "Đề xuất tính năng", "Góp ý trải nghiệm"];
 
     [ObservableProperty]
     private string _selectedFeedbackCategory = "Góp ý trải nghiệm";
@@ -489,7 +491,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     // Media Downloader (bulk queue + resume + dedupe) state
-    public IReadOnlyList<string> MediaFormatOptions { get; } =
+    public ObservableCollection<string> MediaFormatOptions { get; } =
     [
         "Video tốt nhất (MP4)",
         "Video 1080p (MP4)",
@@ -665,6 +667,40 @@ public sealed partial class MainViewModel : ObservableObject
         ProductivityStatusText = isEn
             ? "Ready to manage tasks, reminders & .ics calendars."
             : "Sẵn sàng quản lý việc cần làm, nhắc hẹn & lịch .ics.";
+        TodayHeaderText = DateTime.Now.ToString(
+            isEn ? "dddd, MMM dd, yyyy" : "dddd, dd/MM/yyyy",
+            new System.Globalization.CultureInfo(isEn ? "en-US" : "vi-VN"));
+
+        int prevMediaIdx = Math.Max(0, MediaFormatOptions.IndexOf(SelectedMediaFormatOption));
+        MediaFormatOptions.Clear();
+        foreach (string opt in isEn
+            ? new[] { "Best Video (MP4)", "1080p Video (MP4)", "720p Video (MP4)", "Audio Only (MP3)" }
+            : new[] { "Video tốt nhất (MP4)", "Video 1080p (MP4)", "Video 720p (MP4)", "Chỉ âm thanh (MP3)" })
+        {
+            MediaFormatOptions.Add(opt);
+        }
+        SelectedMediaFormatOption = MediaFormatOptions[Math.Min(prevMediaIdx, MediaFormatOptions.Count - 1)];
+
+        int prevFbIdx = Math.Max(0, FeedbackCategories.IndexOf(SelectedFeedbackCategory));
+        FeedbackCategories.Clear();
+        foreach (string opt in isEn
+            ? new[] { "Bug Report", "Feature Request", "General Feedback" }
+            : new[] { "Báo lỗi (Bug)", "Đề xuất tính năng", "Góp ý trải nghiệm" })
+        {
+            FeedbackCategories.Add(opt);
+        }
+        SelectedFeedbackCategory = FeedbackCategories[Math.Min(prevFbIdx, FeedbackCategories.Count - 1)];
+
+        int prevCuIdx = Math.Max(0, ComputerUseModeOptions.IndexOf(SelectedComputerUseModeOption));
+        ComputerUseModeOptions.Clear();
+        foreach (string opt in isEn
+            ? new[] { "Ask per step (Default)", "Dry-run (Highlight only)", "Guide (Visual pointer)", "Auto (Windows Hello)" }
+            : new[] { "Hỏi từng bước (Ask · Mặc định)", "Chạy thử không bấm (Dry-run)", "Chỉ tay hướng dẫn (Guide)", "Tự động hoàn toàn (Auto · Windows Hello)" })
+        {
+            ComputerUseModeOptions.Add(opt);
+        }
+        SelectedComputerUseModeOption = ComputerUseModeOptions[Math.Min(prevCuIdx, ComputerUseModeOptions.Count - 1)];
+
         MascotShortcutsCountText = isEn
             ? $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} shortcuts"
             : $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
@@ -864,7 +900,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _securityNoticeText = string.Empty;
 
-    public IReadOnlyList<string> ComputerUseModeOptions { get; } =
+    public ObservableCollection<string> ComputerUseModeOptions { get; } =
     [
         "Hỏi từng bước (Ask · Mặc định)",
         "Chạy thử không bấm (Dry-run)",
@@ -886,11 +922,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedComputerUseModeOptionChanged(string value)
     {
+        if (string.IsNullOrWhiteSpace(value)) return;
         ComputerUseMode target = value switch
         {
-            "Chạy thử không bấm (Dry-run)" => ComputerUseMode.DryRun,
-            "Chỉ tay hướng dẫn (Guide)" => ComputerUseMode.Guide,
-            "Tự động hoàn toàn (Auto · Windows Hello)" => ComputerUseMode.Auto,
+            "Chạy thử không bấm (Dry-run)" or "Dry-run (Highlight only)" => ComputerUseMode.DryRun,
+            "Chỉ tay hướng dẫn (Guide)" or "Guide (Visual pointer)" => ComputerUseMode.Guide,
+            "Tự động hoàn toàn (Auto · Windows Hello)" or "Auto (Windows Hello)" => ComputerUseMode.Auto,
             _ => ComputerUseMode.Ask
         };
 
@@ -916,7 +953,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _autoComputerUseEnabled;
 
     public string AutoComputerUseButtonText =>
-        AutoComputerUseEnabled ? "Tắt chế độ Auto" : "Bật chế độ Auto (Windows Hello)";
+        AutoComputerUseEnabled
+            ? Lim.Desktop.App.Localization.AppLocalization.T("Tắt chế độ Auto", "Disable Auto Mode")
+            : Lim.Desktop.App.Localization.AppLocalization.T("Bật chế độ Auto (Windows Hello)", "Enable Auto Mode (Windows Hello)");
 
     [RelayCommand]
     private async Task ToggleAutoComputerUseAsync()
@@ -2768,9 +2807,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         MediaDownloadPreset preset = SelectedMediaFormatOption switch
         {
-            "Video 1080p (MP4)" => MediaDownloadPreset.Mp41080p,
-            "Video 720p (MP4)" => MediaDownloadPreset.Mp4720p,
-            "Chỉ âm thanh (MP3)" => MediaDownloadPreset.AudioMp3,
+            "Video 1080p (MP4)" or "1080p Video (MP4)" => MediaDownloadPreset.Mp41080p,
+            "Video 720p (MP4)" or "720p Video (MP4)" => MediaDownloadPreset.Mp4720p,
+            "Chỉ âm thanh (MP3)" or "Audio Only (MP3)" => MediaDownloadPreset.AudioMp3,
             _ => MediaDownloadPreset.BestMp4
         };
 

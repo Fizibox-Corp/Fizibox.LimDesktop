@@ -86,10 +86,10 @@ public partial class SubtitleOverlayWindow : Window
 
     private void ResetStoppedVisuals()
     {
-        ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
+        ListenBtn.Content = Lim.Desktop.App.Localization.AppLocalization.T("▶ Nghe họp (Máy + Mic)", "▶ Listen (System + Mic)");
         ListenBtn.Background = new SolidColorBrush(MediaColor.FromArgb(0xAA, 0x16, 0xA3, 0x4A));
         LiveDot.Fill = new SolidColorBrush(MediaColor.FromRgb(0x94, 0xA3, 0xB8));
-        OverlayStatusText.Text = "Đã dừng nghe họp.";
+        OverlayStatusText.Text = Lim.Desktop.App.Localization.AppLocalization.T("Đã dừng nghe họp.", "Stopped listening.");
     }
 
     private async Task HandleLiveTranscriptAsync(string speaker, string originalText)
@@ -163,7 +163,9 @@ public partial class SubtitleOverlayWindow : Window
     private void CycleTargetLang_Click(object sender, RoutedEventArgs e)
     {
         _targetLangIdx = (_targetLangIdx + 1) % TargetLanguages.Length;
-        TargetLangBtn.Content = $"Dịch: {TargetLanguages[_targetLangIdx].Label}";
+        TargetLangBtn.Content = Lim.Desktop.App.Localization.AppLocalization.T(
+            $"Dịch: {TargetLanguages[_targetLangIdx].Label}",
+            $"Target: {TargetLanguages[_targetLangIdx].Label}");
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -237,7 +239,9 @@ public partial class SubtitleOverlayWindow : Window
     private void ToggleOriginal_Click(object sender, RoutedEventArgs e)
     {
         _showOriginal = !_showOriginal;
-        OrigBtn.Content = _showOriginal ? "Lời gốc: Bật" : "Lời gốc: Tắt";
+        OrigBtn.Content = _showOriginal
+            ? Lim.Desktop.App.Localization.AppLocalization.T("Lời gốc: Bật", "Original: On")
+            : Lim.Desktop.App.Localization.AppLocalization.T("Lời gốc: Tắt", "Original: Off");
         RenderLines();
     }
 

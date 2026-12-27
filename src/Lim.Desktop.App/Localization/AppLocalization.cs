@@ -5,6 +5,8 @@ namespace Lim.Desktop.App.Localization;
 public static class AppLocalization
 {
     public static string CurrentLanguage { get; private set; } = "vi";
+    public static bool IsEnglish => string.Equals(CurrentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+    public static string T(string vi, string en) => IsEnglish ? en : vi;
 
     public static void ApplyLanguage(string? language)
     {

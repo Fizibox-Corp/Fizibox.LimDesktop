@@ -318,7 +318,9 @@ public partial class FloatingMascotWindow : Window
             SubtitleBtnText.Foreground = new SolidColorBrush(active
                 ? MediaColor.FromRgb(0xFF, 0xFF, 0xFF)
                 : MediaColor.FromRgb(0x7E, 0x53, 0x94));
-            SubtitleBtn.Tag = active ? "Phụ đề họp · Đang bật" : "Phụ đề họp (Ctrl+Alt+M)";
+            SubtitleBtn.Tag = active
+                ? Lim.Desktop.App.Localization.AppLocalization.T("Phụ đề họp · Đang bật", "Live Subtitles · Active")
+                : Lim.Desktop.App.Localization.AppLocalization.T("Phụ đề họp (Ctrl+Alt+M)", "Live Subtitles (Ctrl+Alt+M)");
         });
     }
 
@@ -330,7 +332,9 @@ public partial class FloatingMascotWindow : Window
             MicButton.Background = new SolidColorBrush(active
                 ? MediaColor.FromRgb(0x16, 0xA3, 0x4A)
                 : MediaColor.FromRgb(0x7E, 0x53, 0x94));
-            MicButton.Tag = active ? "Đang nghe lệnh của bạn…" : "Nói chuyện / Ngắt lời Lim";
+            MicButton.Tag = active
+                ? Lim.Desktop.App.Localization.AppLocalization.T("Đang nghe lệnh của bạn…", "Listening for your command…")
+                : Lim.Desktop.App.Localization.AppLocalization.T("Nói chuyện / Ngắt lời Lim", "Push-to-Talk / Interrupt Lim");
         });
     }
 

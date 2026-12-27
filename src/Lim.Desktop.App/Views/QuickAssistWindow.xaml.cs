@@ -201,7 +201,7 @@ public partial class QuickAssistWindow : FluentWindow
                     {
                         SetOutputMarkdown(string.Empty);
                         hasRealText = true;
-                        StatusLabel.Text = "Lim đang trả lời…";
+                        StatusLabel.Text = Lim.Desktop.App.Localization.AppLocalization.T("Lim đang trả lời…", "Lim is responding…");
                     }
                     SetOutputMarkdown(_rawOutput + evt.Text);
                 }
@@ -250,7 +250,7 @@ public partial class QuickAssistWindow : FluentWindow
         {
             _onSuppressClipboard?.Invoke();
             System.Windows.Clipboard.SetText(_rawOutput);
-            StatusLabel.Text = "Đã sao chép kết quả vào Clipboard.";
+            StatusLabel.Text = Lim.Desktop.App.Localization.AppLocalization.T("Đã sao chép kết quả vào Clipboard.", "Copied result to clipboard.");
         }
     }
 
