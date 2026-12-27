@@ -80,6 +80,16 @@
                      Padding="4"
                      ToolTip="Ẩn thông báo cập nhật"
                      AutomationProperties.Name="Ẩn thông báo cập nhật" />
+          <ui:Button DockPanel.Dock="Right"
+                     Appearance="Primary"
+                     Content="Tải về"
+                     Command="{Binding OpenExternalUrlCommand}"
+                     CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/releases/latest"
+                     Height="24"
+                     Padding="10,0"
+                     FontSize="12"
+                     Margin="0,0,8,0"
+                     AutomationProperties.Name="Tải phiên bản mới" />
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <ui:SymbolIcon Symbol="ArrowSyncCircle24" Foreground="{StaticResource Info}" FontSize="16" Margin="0,0,8,0" />
             <TextBlock Text="{Binding UpdateBannerText}"

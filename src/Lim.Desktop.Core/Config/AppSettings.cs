@@ -112,7 +112,9 @@ public sealed class AppSettings
     public bool VoiceListeningEnabled { get; set; }
     public string WakePhrase { get; set; } = "lim ơi";
     public bool RequireOwnerVoiceprint { get; set; }
-    public string UpdateCatalogUrl { get; set; } = string.Empty;
+    public const string DefaultUpdateCatalogUrl = "https://luna.fizibox.com/api/mobile/v1/desktop/updates/catalog?channel=stable";
+    public string UpdateCatalogUrl { get; set; } = DefaultUpdateCatalogUrl;
+    public bool AutoCheckForUpdates { get; set; } = true;
     public string TtsApiEndpoint { get; set; } = string.Empty;
     public string TtsModel { get; set; } = string.Empty;
     public string TtsVoice { get; set; } = string.Empty;

@@ -707,15 +707,15 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckForUpdatesAsync()
     {
-        if (string.IsNullOrWhiteSpace(_settings.UpdateCatalogUrl))
-        {
-            return;
-        }
+        // Bản v0.1.0 lưu UpdateCatalogUrl rỗng: dùng catalog đã ký của Fizibox Luna.
+        string catalogUrl = string.IsNullOrWhiteSpace(_settings.UpdateCatalogUrl)
+            ? AppSettings.DefaultUpdateCatalogUrl
+            : _settings.UpdateCatalogUrl;
 
         try
         {
             using UpdateCheckerService checker = new();
-            UpdatePlan plan = await checker.CheckAsync(_settings.UpdateCatalogUrl, AppVersionInfo.Current);
+            UpdatePlan plan = await checker.CheckAsync(catalogUrl, AppVersionInfo.Current);
             if (plan.Kind is UpdatePlanKind.DeltaChain or UpdatePlanKind.FullPackage && !string.IsNullOrWhiteSpace(plan.TargetVersion))
             {
                 string modeText = plan.Kind == UpdatePlanKind.DeltaChain ? $"delta ({plan.Steps.Count} gói)" : "bản đầy đủ";
@@ -1405,7 +1405,11 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
-        _ = CheckForUpdatesAsync();
+        if (_settings.AutoCheckForUpdates)
+        {
+            _ = CheckForUpdatesAsync();
+        }
+
         StartHouseAdsPolling();
     }
 
