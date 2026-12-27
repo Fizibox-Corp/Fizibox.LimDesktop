@@ -273,7 +273,7 @@ public static class AppVersionInfo
         }
 
         Version? v = asm.GetName().Version;
-        return v is not null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "0.1.0";
+        return v is not null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "0.2.0";
     }
 }
 
