@@ -1,1605 +1,1388 @@
-<ui:FluentWindow x:Class="Lim.Desktop.App.Views.MainWindow"
-                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 xmlns:views="clr-namespace:Lim.Desktop.App.Views"
-                 Title="Fizibox Lim Desktop"
-                 Icon="pack://application:,,,/Assets/lim-app.ico"
-                 Width="1320"
-                 Height="860"
-                 MinWidth="1024"
-                 MinHeight="680"
-                 ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica"
-                 WindowCornerPreference="Round"
-                 WindowStartupLocation="CenterScreen"
-                 FontFamily="{StaticResource BodyFont}"
-                 FontSize="14">
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-      <RowDefinition Height="24" />
-    </Grid.RowDefinitions>
-
-    <!-- Fizibox Design System v3.1 Section 5.2: Ultra-Clean Fluent TitleBar with flush-left Groot Monogram -->
-    <ui:TitleBar Grid.Row="0" Title="" Padding="0" ShowMaximize="True" ShowMinimize="True">
-      <ui:TitleBar.Header>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,8,0">
-          <Viewbox Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center">
-            <!-- Monogram Groot (Lim Tree Sprite) in Luna Brand Purple -->
-            <Canvas Width="24" Height="24">
-              <Path Data="M 12,1 C 14.5,1 16,2.5 15.5,5 C 13.5,5 12,3.5 12,1 Z" Fill="{StaticResource Success}" />
-              <Path Data="M 5,9 L 5,4 L 8,6.5 L 10,3.5 L 12,6.5 L 14,3.5 L 16,6.5 L 19,4 L 19,9 C 20,13 19.5,18 16.5,20.5 C 14,22 10,22 7.5,20.5 C 4.5,18 4,13 5,9 Z"
-                    Fill="{StaticResource Accent}" />
-              <Ellipse Canvas.Left="7.8" Canvas.Top="11.5" Width="2.6" Height="2.8" Fill="White" />
-              <Ellipse Canvas.Left="13.6" Canvas.Top="11.5" Width="2.6" Height="2.8" Fill="White" />
-              <Path Data="M 9.8,16.8 Q 12,18.6 14.2,16.8" Stroke="White" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
-            </Canvas>
-          </Viewbox>
-          <TextBlock Text="Fizibox Lim Desktop"
-                     FontFamily="{StaticResource HeadingFont}"
-                     FontSize="15"
-                     FontWeight="SemiBold"
-                     Foreground="{StaticResource Ink}"
-                     VerticalAlignment="Center" />
-        </StackPanel>
-      </ui:TitleBar.Header>
-      <ui:TitleBar.TrailingContent>
-        <Border CornerRadius="12"
-                Padding="10,4"
-                Background="{StaticResource AccentSoft}"
-                Margin="0,0,8,0"
-                VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal">
-            <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding ActiveModeLabel}"
-                       FontSize="12"
-                       FontWeight="Medium"
-                       Foreground="{StaticResource Accent}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </Border>
-      </ui:TitleBar.TrailingContent>
-    </ui:TitleBar>
-
-    <!-- Active Tool Indicator & In-App UpdateBar (Section 5.2 alert bars) -->
-    <StackPanel Grid.Row="1">
-      <Border Background="{StaticResource InfoSoft}"
-              BorderBrush="{StaticResource Info}"
-              BorderThickness="0,0,0,2"
-              Padding="16,4"
-              Visibility="{Binding HasUpdateAvailable, Converter={StaticResource BoolVis}}">
-        <DockPanel>
-          <ui:Button DockPanel.Dock="Right"
-                     Appearance="Transparent"
-                     Icon="{ui:SymbolIcon Dismiss16}"
-                     Command="{Binding DismissUpdateBannerCommand}"
-                     Padding="4"
-                     ToolTip="Ẩn thông báo cập nhật"
-                     AutomationProperties.Name="Ẩn thông báo cập nhật" />
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <ui:SymbolIcon Symbol="ArrowSyncCircle24" Foreground="{StaticResource Info}" FontSize="16" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding UpdateBannerText}"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource InfoText}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
-
-      <Border Background="{StaticResource WarningSoft}"
-              BorderBrush="{StaticResource Warning}"
-              BorderThickness="0,0,0,2"
-              Padding="16,4"
-              Visibility="{Binding HasActiveTools, Converter={StaticResource BoolVis}}">
-        <DockPanel>
-          <ui:Button DockPanel.Dock="Right"
-                     Appearance="Danger"
-                     Content="Dừng ngay"
-                     Icon="{ui:SymbolIcon Stop24}"
-                     Command="{Binding KillAllToolsCommand}"
-                     Height="28"
-                     Padding="12,0" />
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <ui:SymbolIcon Symbol="Warning24" Foreground="{StaticResource Warning}" FontSize="16" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding ActiveToolBannerText}"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource WarningText}"
-                       VerticalAlignment="Center" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
-    </StackPanel>
-
-    <!-- Main Workspace: Compact Left Nav Rail (56px) + Context Chat Sidebar (270px, Chat only) + Rounded Surface Pane -->
-    <Grid Grid.Row="2">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="56" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-
-      <!-- Compact Icon Navigation Rail (Primary top, Utilities/Alerts/Settings bottom) -->
-      <DockPanel Grid.Column="0" Margin="8,8,8,12" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
-          <ui:Button Icon="{ui:SymbolIcon Chat24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Trò chuyện" AutomationProperties.Name="Trò chuyện"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="chat">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowChat}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-
-          <ui:Button Icon="{ui:SymbolIcon CalendarLtr24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Việc cần làm &amp; Lịch (.ics)" AutomationProperties.Name="Việc cần làm và lịch"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="tasks">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowTasks}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-
-          <ui:Button Icon="{ui:SymbolIcon Mic24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Giọng nói &amp; Giọng chủ" AutomationProperties.Name="Giọng nói và giọng chủ"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="voice">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowVoice}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-
-          <ui:Button Icon="{ui:SymbolIcon PlugConnected24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Kết nối AI" AutomationProperties.Name="Kết nối AI"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="connections">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowConnections}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-
-          <ui:Button Icon="{ui:SymbolIcon ShieldKeyhole24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Công cụ &amp; Bảo mật" AutomationProperties.Name="Công cụ và bảo mật"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="tools">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowTools}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-
-          <ui:Button Icon="{ui:SymbolIcon History24}"
-                     Width="40" Height="40" Padding="0"
-                     ToolTip="Nhật ký cục bộ" AutomationProperties.Name="Nhật ký cục bộ"
-                     Command="{Binding NavigateSectionCommand}" CommandParameter="audit">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowAudit}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-        </StackPanel>
-
-        <!-- Bottom utilities relocated from TitleBar right -->
-        <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
-          <Separator Margin="4,0,4,8" Background="{StaticResource Line}" />
-          <ui:Button Appearance="Transparent"
-                     Icon="{ui:SymbolIcon Apps24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     Click="QuickMenu_Click"
-                     ToolTip="Tiện ích nhanh"
-                     AutomationProperties.Name="Tiện ích nhanh">
-            <ui:Button.ContextMenu>
-              <ContextMenu>
-                <MenuItem Header="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)" Click="MenuQuickAssist_Click" />
-                <MenuItem Header="Chụp vùng màn hình (Ctrl+Alt+S)" Click="MenuCaptureRegion_Click" />
-                <MenuItem Header="Quay vùng màn hình (gửi AI phân tích)" Click="MenuRecordRegion_Click" />
-                <MenuItem Header="Phụ đề họp song ngữ (Ctrl+Alt+M)" Click="MenuSubtitleOverlay_Click" />
-                <Separator />
-                <MenuItem Header="Ẩn / Hiện trợ lý nổi Lim" Click="MenuToggleMascot_Click" />
-              </ContextMenu>
-            </ui:Button.ContextMenu>
-          </ui:Button>
-
-          <ui:Button Appearance="Transparent"
-                     Icon="{ui:SymbolIcon Alert24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     ToolTip="Thông báo"
-                     AutomationProperties.Name="Thông báo" />
-
-          <ui:Button Appearance="Transparent"
-                     Icon="{ui:SymbolIcon Settings24}"
-                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
-                     Command="{Binding NavigateSectionCommand}"
-                     CommandParameter="connections"
-                     ToolTip="Cài đặt kết nối AI"
-                     AutomationProperties.Name="Cài đặt kết nối AI" />
-
-          <ui:Button Icon="{ui:SymbolIcon Info24}"
-                     Width="40" Height="40" Padding="0"
-                     Command="{Binding NavigateSectionCommand}"
-                     CommandParameter="about"
-                     ToolTip="Giới thiệu, Hướng dẫn &amp; Góp ý"
-                     AutomationProperties.Name="Giới thiệu, hướng dẫn và góp ý">
-            <ui:Button.Style>
-              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                <Setter Property="Appearance" Value="Transparent" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ShowAbout}" Value="True">
-                    <Setter Property="Appearance" Value="Primary" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </ui:Button.Style>
-          </ui:Button>
-        </StackPanel>
-      </DockPanel>
-
-      <!-- Conversations Sidebar (visible only in Chat view so Settings/Voice/Tools get full width) -->
-      <DockPanel Grid.Column="1"
-                 Width="268"
-                 Margin="0,4,12,12"
-                 Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
-        <DockPanel DockPanel.Dock="Top" Margin="4,4,4,10">
-          <TextBlock Text="Hội thoại"
-                     FontFamily="{StaticResource HeadingFont}"
-                     FontSize="15"
-                     FontWeight="SemiBold"
-                     Foreground="{StaticResource Muted}"
-                     VerticalAlignment="Center" />
-          <ui:Button DockPanel.Dock="Right"
-                     HorizontalAlignment="Right"
-                     Appearance="Primary"
-                     Content="Mới"
-                     Icon="{ui:SymbolIcon Add24}"
-                     Command="{Binding CreateNewConversationCommand}"
-                     Height="30"
-                     Padding="10,0" />
-        </DockPanel>
-
-        <ui:TextBox DockPanel.Dock="Top"
-                    Text="{Binding ConversationSearch, UpdateSourceTrigger=PropertyChanged}"
-                    PlaceholderText="Tìm hội thoại…"
-                    Icon="{ui:SymbolIcon Search24}"
-                    Height="32"
-                    Margin="0,0,0,10" />
-
-        <ui:ListView ItemsSource="{Binding Conversations}"
-                     SelectedItem="{Binding SelectedConversation}"
-                     SelectionMode="Single"
-                     BorderThickness="0"
-                     Background="Transparent"
-                     HorizontalContentAlignment="Stretch"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-          <ui:ListView.ItemTemplate>
-            <DataTemplate>
-              <Grid Margin="2,6">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Border Width="30"
-                        Height="30"
-                        CornerRadius="15"
-                        Background="{StaticResource AccentSoft}"
-                        Margin="0,0,10,0">
-                  <ui:SymbolIcon Symbol="Chat24" Foreground="{StaticResource Accent}" FontSize="15" />
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Title}"
-                             FontSize="13"
-                             FontWeight="SemiBold"
-                             Foreground="{StaticResource Ink}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock FontSize="11"
-                             Foreground="{StaticResource Muted}"
-                             TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding ModelId, Mode=OneWay}" />
-                  </TextBlock>
-                </StackPanel>
-                <ui:Button Grid.Column="2"
-                           Appearance="Transparent"
-                           Icon="{ui:SymbolIcon Delete16}"
-                           Padding="4"
-                           Width="26"
-                           Height="26"
-                           VerticalAlignment="Center"
-                           ToolTip="Xoá phiên chat này"
-                           AutomationProperties.Name="Xoá phiên chat"
-                           Command="{Binding DataContext.DeleteConversationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                           CommandParameter="{Binding}" />
-              </Grid>
-            </DataTemplate>
-          </ui:ListView.ItemTemplate>
-        </ui:ListView>
-      </DockPanel>
-
-      <!-- Right Main Content Surface (Section 5.2 rounded inner frame) -->
-      <Border Grid.Column="2"
-              CornerRadius="8,0,0,0"
-              Background="{StaticResource Surface}"
-              BorderBrush="{StaticResource Line}"
-              BorderThickness="1,1,0,0">
-        <Grid>
-          <!-- VIEW 1: CHAT -->
-          <Grid Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <!-- Chat Header -->
-            <Border Grid.Row="0"
-                    Padding="24,12"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="0,0,0,1">
-              <DockPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="Trợ lý AI Lim" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                  <Border Background="{StaticResource AccentSoft}"
-                          CornerRadius="12"
-                          Padding="10,2"
-                          Margin="12,0,0,0"
-                          VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ActiveModeLabel}"
-                               FontSize="12"
-                               FontWeight="Medium"
-                               Foreground="{StaticResource Accent}" />
-                  </Border>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                  <ui:Button Appearance="Transparent"
-                             Content="Xoá phiên"
-                             Icon="{ui:SymbolIcon Delete24}"
-                             Command="{Binding DeleteConversationCommand}"
-                             Margin="0,0,4,0" />
-                  <ui:Button Appearance="Transparent"
-                             Content="Cấu hình AI"
-                             Icon="{ui:SymbolIcon Settings24}"
-                             Command="{Binding NavigateSectionCommand}"
-                             CommandParameter="connections" />
-                </StackPanel>
-              </DockPanel>
-            </Border>
-
-            <!-- Chat Messages (Section 5.2: Assistant left Surface+Line, User right AccentSoft, max 780, pad 16,12) -->
-            <ScrollViewer x:Name="ChatScrollViewer"
-                          Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          Background="{StaticResource Canvas}"
-                          Padding="24,16">
-              <ItemsControl ItemsSource="{Binding Messages}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Grid Margin="0,0,0,12">
-                      <!-- Assistant Bubble (Left) -->
-                      <Border MaxWidth="780"
-                              HorizontalAlignment="Left"
-                              Background="{StaticResource Surface}"
-                              BorderBrush="{StaticResource Line}"
-                              BorderThickness="1"
-                              CornerRadius="12"
-                              Padding="16,12"
-                              Visibility="{Binding IsAssistant, Converter={StaticResource BoolVis}}">
-                        <StackPanel>
-                          <DockPanel Margin="0,0,0,4">
-                            <StackPanel Orientation="Horizontal">
-                              <ui:SymbolIcon Symbol="Sparkle24" Foreground="{StaticResource Accent}" FontSize="14" Margin="0,0,6,0" />
-                              <TextBlock Text="{Binding SenderLabel}"
-                                         FontSize="12"
-                                         FontWeight="SemiBold"
-                                         Foreground="{StaticResource Accent}" />
-                            </StackPanel>
-                            <TextBlock DockPanel.Dock="Right"
-                                       HorizontalAlignment="Right"
-                                       Text="{Binding TimeText}"
-                                       FontSize="12"
-                                       Foreground="{StaticResource Muted}"
-                                       Margin="12,0,0,0" />
-                          </DockPanel>
-                          <RichTextBox views:MarkdownRichText.Markdown="{Binding Content}"
-                                       IsReadOnly="True"
-                                       IsDocumentEnabled="True"
-                                       BorderThickness="0"
-                                       Background="Transparent"
-                                       Padding="0"
-                                       Margin="0"
-                                       FontSize="14"
-                                       Foreground="{StaticResource Ink}" />
-                        </StackPanel>
-                      </Border>
-
-                      <!-- User Bubble (Right) -->
-                      <Border MaxWidth="780"
-                              HorizontalAlignment="Right"
-                              Background="{StaticResource AccentSoft}"
-                              CornerRadius="12"
-                              Padding="16,12"
-                              Visibility="{Binding IsUser, Converter={StaticResource BoolVis}}">
-                        <StackPanel>
-                          <DockPanel Margin="0,0,0,4">
-                            <TextBlock Text="{Binding SenderLabel}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Foreground="{StaticResource Accent}" />
-                            <TextBlock DockPanel.Dock="Right"
-                                       HorizontalAlignment="Right"
-                                       Text="{Binding TimeText}"
-                                       FontSize="12"
-                                       Foreground="{StaticResource Muted}"
-                                       Margin="12,0,0,0" />
-                          </DockPanel>
-                          <TextBlock Text="{Binding Content}"
-                                     TextWrapping="Wrap"
-                                     FontSize="14"
-                                     LineHeight="20"
-                                     Foreground="{StaticResource Ink}" />
-                        </StackPanel>
-                      </Border>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-
-            <!-- Composer Bar with File Upload & Attachment Chips -->
-            <Border Grid.Row="2"
-                    Background="{StaticResource Surface}"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="0,1,0,0"
-                    Padding="24,12">
-              <StackPanel>
-                <!-- Pending Attachment Chips (Section 5.2: pill chips with ✕ remove button) -->
-                <ItemsControl ItemsSource="{Binding PendingAttachments}"
-                              Visibility="{Binding HasPendingAttachments, Converter={StaticResource BoolVis}}"
-                              Margin="0,0,0,8">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <WrapPanel />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border Background="{StaticResource AccentSoft}"
-                              CornerRadius="12"
-                              Padding="10,4"
-                              Margin="0,0,8,4">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                          <ui:SymbolIcon Symbol="Document24" Foreground="{StaticResource Accent}" FontSize="14" Margin="0,0,6,0" />
-                          <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
-                          <TextBlock Text="{Binding SizeText, StringFormat=' ({0})'}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                          <ui:Button Appearance="Transparent"
-                                     Icon="{ui:SymbolIcon Dismiss16}"
-                                     Padding="2"
-                                     Height="20"
-                                     Width="20"
-                                     ToolTip="Bỏ tệp này"
-                                     AutomationProperties.Name="Bỏ tệp đính kèm"
-                                     Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                     CommandParameter="{Binding}" />
-                        </StackPanel>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-
-                  <ui:Button Grid.Column="0"
-                             Appearance="Secondary"
-                             Icon="{ui:SymbolIcon Attach24}"
-                             Command="{Binding AttachFilesCommand}"
-                             Height="38"
-                             Width="38"
-                             Padding="0"
-                             ToolTip="Đính kèm tệp hoặc ảnh"
-                             AutomationProperties.Name="Đính kèm tệp hoặc ảnh" />
-
-                  <ui:TextBox Grid.Column="2"
-                              Text="{Binding ComposerText, UpdateSourceTrigger=PropertyChanged}"
-                              PlaceholderText="Nhập tin nhắn hoặc đính kèm tệp cho Lim… (Enter để gửi)"
-                              Height="38"
-                              KeyDown="Composer_KeyDown" />
-
-                  <StackPanel Grid.Column="4" Orientation="Horizontal">
-                    <ui:Button Content="Gửi"
-                               Appearance="Primary"
-                               Icon="{ui:SymbolIcon Send24}"
-                               Command="{Binding SendMessageCommand}"
-                               Height="38"
-                               Padding="16,0" />
-                    <ui:Button Content="Dừng"
-                               Appearance="Secondary"
-                               Icon="{ui:SymbolIcon Stop24}"
-                               Command="{Binding StopStreamingCommand}"
-                               Height="38"
-                               Margin="8,0,0,0"
-                               Padding="12,0"
-                               Visibility="{Binding IsSending, Converter={StaticResource BoolVis}}" />
-                  </StackPanel>
-                </Grid>
-              </StackPanel>
-            </Border>
-          </Grid>
-
-          <!-- VIEW 2: AI CONNECTIONS -->
-          <ScrollViewer Visibility="{Binding ShowConnections, Converter={StaticResource BoolVis}}"
-                        VerticalScrollBarVisibility="Auto"
-                        Background="{StaticResource Canvas}"
-                        Padding="24">
-            <StackPanel MaxWidth="980">
-              <TextBlock Text="Kết nối AI" Style="{StaticResource ScreenTitle}" Margin="0,0,0,4" />
-              <TextBlock Text="Kết nối tài khoản Luna Copilot của tổ chức hoặc cấu hình trực tiếp tới mô hình AI bạn đang sử dụng (OpenAI, Anthropic, Gemini, Ollama)."
-                         FontSize="13"
-                         Foreground="{StaticResource Muted}"
-                         Margin="0,0,0,16" />
-
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="16" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Luna Copilot Card -->
-                <Border Grid.Column="0"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <DockPanel Margin="0,0,0,4">
-                      <ui:Button DockPanel.Dock="Right"
-                                 Appearance="Secondary"
-                                 Content="Sử dụng nguồn này"
-                                 Command="{Binding UseLunaCopilotCommand}"
-                                 Height="28"
-                                 FontSize="12" />
-                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Cloud24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                        <TextBlock Text="Luna Copilot" Style="{StaticResource CardTitle}" />
-                      </StackPanel>
-                    </DockPanel>
-                    <TextBlock Text="Đăng nhập bằng mã ghép nối từ web hoặc Email OTP. Phiên đăng nhập được bảo vệ bằng mã hoá Windows DPAPI."
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               Margin="0,0,0,16" />
-
-                    <TextBlock Text="Địa chỉ máy chủ Luna" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding LunaBaseUrl, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="https://luna.example.com"
-                                Height="32"
-                                Margin="0,0,0,12" />
-
-                    <TextBlock Text="Ghép nối nhanh từ web (POST /pair · mã 8 ký tự)" Style="{StaticResource FieldLabel}" />
-                    <Grid Margin="0,0,0,16">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <ui:TextBox Grid.Column="0"
-                                  Text="{Binding LunaPairCode, UpdateSourceTrigger=PropertyChanged}"
-                                  PlaceholderText="VD: ABCD2345"
-                                  FontFamily="{StaticResource MonoFont}"
-                                  Height="32" />
-                      <ui:Button Grid.Column="2"
-                                 Appearance="Primary"
-                                 Content="Ghép nối"
-                                 Icon="{ui:SymbolIcon Link24}"
-                                 Command="{Binding PairLunaCommand}"
-                                 Height="32" />
-                    </Grid>
-
-                    <TextBlock Text="Hoặc đăng nhập bằng Email OTP" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding LunaTenantSlug, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Tenant slug (vd: fizibox)"
-                                Height="32"
-                                Margin="0,0,0,8" />
-                    <ui:TextBox Text="{Binding LunaEmail, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Email công việc"
-                                Height="32"
-                                Margin="0,0,0,8" />
-                    <Grid Margin="0,0,0,12">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <ui:TextBox Grid.Column="0"
-                                  Text="{Binding LunaOtpCode, UpdateSourceTrigger=PropertyChanged}"
-                                  PlaceholderText="Mã OTP"
-                                  FontFamily="{StaticResource MonoFont}"
-                                  Height="32" />
-                      <ui:Button Grid.Column="2"
-                                 Appearance="Secondary"
-                                 Content="Gửi OTP"
-                                 Command="{Binding RequestLunaOtpCommand}"
-                                 Height="32" />
-                      <ui:Button Grid.Column="4"
-                                 Appearance="Secondary"
-                                 Content="Xác nhận"
-                                 Command="{Binding VerifyLunaOtpCommand}"
-                                 Height="32" />
-                    </Grid>
-
-                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
-                      <TextBlock Text="{Binding LunaAuthStatus}"
-                                 TextWrapping="Wrap"
-                                 FontSize="12"
-                                 Foreground="{StaticResource Accent}" />
-                    </Border>
-                  </StackPanel>
-                </Border>
-
-                <!-- Custom AI Model Card -->
-                <Border Grid.Column="2"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <DockPanel Margin="0,0,0,4">
-                      <ui:Button DockPanel.Dock="Right"
-                                 Appearance="Secondary"
-                                 Content="Sử dụng nguồn này"
-                                 Command="{Binding UseCustomModelCommand}"
-                                 Height="28"
-                                 FontSize="12" />
-                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Bot24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                        <TextBlock Text="Mô hình AI tự chọn" Style="{StaticResource CardTitle}" />
-                      </StackPanel>
-                    </DockPanel>
-                    <TextBlock Text="Hỗ trợ OpenAI, Ollama / LM Studio, Anthropic Claude, Google Gemini, Azure OpenAI. API key mã hoá cục bộ bằng Windows DPAPI."
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               Margin="0,0,0,16" />
-
-                    <TextBlock Text="Profile nhà cung cấp" Style="{StaticResource FieldLabel}" />
-                    <ComboBox ItemsSource="{Binding ByomProfiles}"
-                              SelectedItem="{Binding SelectedByomProfile}"
-                              DisplayMemberPath="Name"
-                              Height="32"
-                              Margin="0,0,0,12" />
-
-                    <TextBlock Text="Endpoint URL" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding SelectedByomProfile.Endpoint, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="http://localhost:11434/v1"
-                                FontFamily="{StaticResource MonoFont}"
-                                Height="32"
-                                Margin="0,0,0,12" />
-
-                    <TextBlock Text="Model ID" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding SelectedByomProfile.ModelId, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="gpt-4o-mini / qwen2.5:7b"
-                                FontFamily="{StaticResource MonoFont}"
-                                Height="32"
-                                Margin="0,0,0,12" />
-
-                    <TextBlock Text="API Key (lưu mã hoá DPAPI, không cần cho Ollama local)" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding ByomApiKeyInput, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="sk-..."
-                                FontFamily="{StaticResource MonoFont}"
-                                Height="32"
-                                Margin="0,0,0,16" />
-
-                    <ui:Button Content="Lưu &amp; Kiểm tra kết nối"
-                               Appearance="Primary"
-                               Icon="{ui:SymbolIcon CheckmarkCircle24}"
-                               Command="{Binding SaveAndCheckByomCommand}"
-                               Height="34"
-                               HorizontalAlignment="Left"
-                               Margin="0,0,0,12" />
-
-                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
-                      <TextBlock Text="{Binding ByomHealthText}"
-                                 TextWrapping="Wrap"
-                                 FontSize="12"
-                                 Foreground="{StaticResource Accent}" />
-                    </Border>
-                  </StackPanel>
-                </Border>
-              </Grid>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- VIEW 3: TOOLS & SECURITY -->
-          <DockPanel Visibility="{Binding ShowTools, Converter={StaticResource BoolVis}}"
-                     Background="{StaticResource Canvas}">
-            <Border DockPanel.Dock="Top"
-                    Background="{StaticResource Surface}"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="0,0,0,1"
-                    Padding="24,16">
-              <StackPanel>
-                <DockPanel>
-                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Content="Chạy thử tài nguyên"
-                               Appearance="Secondary"
-                               Icon="{ui:SymbolIcon Play24}"
-                               Command="{Binding RunQuickDiagnosticCommand}"
-                               Height="32"
-                               Margin="0,0,8,0" />
-                    <ui:Button Content="Chế độ An toàn (Tắt rủi ro)"
-                               Appearance="Primary"
-                               Icon="{ui:SymbolIcon ShieldCheckmark24}"
-                               Command="{Binding DisableAllRiskyToolsCommand}"
-                               Height="32" />
-                  </StackPanel>
-                  <TextBlock Text="Công cụ Cục bộ &amp; Chính sách Bảo mật" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                </DockPanel>
-
-                <TextBlock Text="{Binding SandboxWorkspacePath, StringFormat='Thư mục Sandbox mặc định: {0}  ·  5 công cụ rủi ro tắt mặc định, bật qua Windows Hello hoặc khoá cứng qua Registry/GPO.'}"
-                           FontSize="12"
-                           Foreground="{StaticResource Muted}"
-                           Margin="0,4,0,12" />
-
-                <!-- Add Sandbox Folder Row -->
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <ui:TextBox Grid.Column="0"
-                              Text="{Binding NewSandboxFolderInput, UpdateSourceTrigger=PropertyChanged}"
-                              PlaceholderText="Thêm thư mục được cấp phép Sandbox (vd: D:\Projects\MyDocs) — chặn ổ gốc, Windows, .ssh, Credentials…"
-                              Height="32" />
-                  <ui:Button Grid.Column="2"
-                             Appearance="Secondary"
-                             Content="Cấp quyền thư mục"
-                             Icon="{ui:SymbolIcon FolderAdd24}"
-                             Command="{Binding AddSandboxFolderCommand}"
-                             Height="32" />
-                </Grid>
-
-                <Border Background="{StaticResource Surface2}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="12,8"
-                        Margin="0,10,0,0">
-                  <DockPanel>
-                    <ui:Button DockPanel.Dock="Right"
-                               Appearance="Secondary"
-                               Content="{Binding AutoComputerUseButtonText}"
-                               Command="{Binding ToggleAutoComputerUseCommand}"
-                               Height="28"
-                               Padding="12,0"
-                               FontSize="12"
-                               VerticalAlignment="Center"
-                               Margin="12,0,0,0" />
-                    <StackPanel VerticalAlignment="Center">
-                      <TextBlock Text="Chế độ thao tác màn hình (Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-                      <TextBlock Text="Chọn Hỏi từng bước (mặc định), Chạy thử (Dry-run chỉ vẽ khung), Chỉ tay hướng dẫn (Guide), hoặc Tự động (Windows Hello). Nhấn Esc 2 lần để dừng khẩn cấp bất cứ lúc nào."
-                                 FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="10" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox Grid.Column="0"
-                                  ItemsSource="{Binding ComputerUseModeOptions}"
-                                  SelectedItem="{Binding SelectedComputerUseModeOption}" />
-                        <ui:TextBox Grid.Column="2"
-                                    Text="{Binding FastDecisionModelIdInput, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)" />
-                      </Grid>
-                    </StackPanel>
-                  </DockPanel>
-                </Border>
-
-                <Border Background="{StaticResource Surface2}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="12,10"
-                        Margin="0,10,0,0">
-                  <StackPanel>
-                    <DockPanel Margin="0,0,0,8">
-                      <ui:Button DockPanel.Dock="Right"
-                                 Appearance="Transparent"
-                                 Content="Khôi phục mặc định"
-                                 Command="{Binding ResetMascotShortcutsCommand}"
-                                 Height="26"
-                                 Padding="10,0"
-                                 FontSize="11" />
-                      <TextBlock Text="Nút tắt quanh Lim Mascot (bật/tắt tức thì)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <UniformGrid Columns="3">
-                      <CheckBox Content="CC · Phụ đề họp" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="A文 · Hỗ trợ nhanh" IsChecked="{Binding MascotShowQuickAssist}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="✓ · Việc &amp; Lịch" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="● · Quay vùng" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
-                      <CheckBox Content="Micro · Nói lệnh" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
-                      <CheckBox Content="✕ · Ẩn nhanh Lim" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />
-                    </UniformGrid>
-                  </StackPanel>
-                </Border>
-
-                <Border Background="{StaticResource AccentSoft}"
-                        CornerRadius="6"
-                        Padding="12,6"
-                        Margin="0,8,0,0">
-                  <DockPanel>
-                    <ui:Button DockPanel.Dock="Right"
-                               Appearance="Secondary"
-                               Content="Đặt lại kho bí mật hỏng"
-                               Command="{Binding ResetCorruptedSecretsCommand}"
-                               Height="26"
-                               Padding="10,0"
-                               FontSize="11"
-                               Margin="10,0,0,0"
-                               ToolTip="Chỉ kích hoạt khi kho bí mật DPAPI bị hỏng; luôn sao lưu trước khi đặt lại" />
-                    <TextBlock Text="{Binding SecurityNoticeText}"
-                               FontSize="12"
-                               Foreground="{StaticResource Accent}"
-                               VerticalAlignment="Center"
-                               TextWrapping="Wrap" />
-                  </DockPanel>
-                </Border>
-              </StackPanel>
-            </Border>
-
-            <Border Margin="24,16,24,24"
-                    Background="{StaticResource Surface}"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="12">
-              <DataGrid ItemsSource="{Binding ToolRows}"
-                        AutoGenerateColumns="False"
-                        IsReadOnly="True"
-                        HeadersVisibility="Column"
-                        GridLinesVisibility="Horizontal"
-                        BorderThickness="0"
-                        Background="Transparent"
-                        RowHeight="38"
-                        FontSize="13">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="Nhóm" Binding="{Binding Category}" Width="88" />
-                  <DataGridTextColumn Header="Mã công cụ" Binding="{Binding Id}" Width="170" />
-                  <DataGridTextColumn Header="Tên công cụ" Binding="{Binding DisplayName}" Width="195" />
-                  <DataGridTextColumn Header="Trạng thái / Quyền" Binding="{Binding StatusBadge}" Width="175" />
-                  <DataGridTemplateColumn Header="Thao tác" Width="125">
-                    <DataGridTemplateColumn.CellTemplate>
-                      <DataTemplate>
-                        <ui:Button Content="{Binding ToggleLabel}"
-                                   Appearance="Secondary"
-                                   Height="28"
-                                   Padding="10,0"
-                                   FontSize="12"
-                                   Visibility="{Binding CanToggleRisky, Converter={StaticResource BoolVis}}"
-                                   Command="{Binding DataContext.ToggleRiskyToolCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                   CommandParameter="{Binding}" />
-                      </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                  </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*" />
-                </DataGrid.Columns>
-              </DataGrid>
-            </Border>
-          </DockPanel>
-
-          <!-- VIEW 4: LOCAL AUDIT LOG -->
-          <DockPanel Visibility="{Binding ShowAudit, Converter={StaticResource BoolVis}}"
-                     Background="{StaticResource Canvas}">
-            <Border DockPanel.Dock="Top"
-                    Background="{StaticResource Surface}"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="0,0,0,1"
-                    Padding="24,16">
-              <DockPanel>
-                <ui:Button DockPanel.Dock="Right"
-                           Appearance="Secondary"
-                           Content="Làm mới"
-                           Icon="{ui:SymbolIcon ArrowSync24}"
-                           Command="{Binding RefreshAuditLogCommand}"
-                           Height="32" />
-                <StackPanel>
-                  <TextBlock Text="Nhật ký Cục bộ (Local Audit Log)" Style="{StaticResource ScreenTitle}" />
-                  <TextBlock Text="Ghi nhận mọi lần bật/tắt công cụ rủi ro, xác thực Windows Hello, thao tác Sandbox và thực thi công cụ trong ngày."
-                             FontSize="12"
-                             Foreground="{StaticResource Muted}"
-                             Margin="0,4,0,0" />
-                </StackPanel>
-              </DockPanel>
-            </Border>
-
-            <Border Margin="24,16,24,24"
-                    Background="{StaticResource Surface}"
-                    BorderBrush="{StaticResource Line}"
-                    BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="12">
-              <DataGrid ItemsSource="{Binding AuditRows}"
-                        AutoGenerateColumns="False"
-                        IsReadOnly="True"
-                        HeadersVisibility="Column"
-                        GridLinesVisibility="Horizontal"
-                        BorderThickness="0"
-                        Background="Transparent"
-                        RowHeight="34"
-                        FontSize="13">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="Giờ" Binding="{Binding TimeText}" Width="90" />
-                  <DataGridTextColumn Header="Nhóm" Binding="{Binding Category}" Width="100" />
-                  <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="210" />
-                  <DataGridTextColumn Header="Kết quả" Binding="{Binding Outcome}" Width="120" />
-                  <DataGridTextColumn Header="Chi tiết" Binding="{Binding Detail}" Width="*" />
-                </DataGrid.Columns>
-              </DataGrid>
-            </Border>
-          </DockPanel>
-
-          <!-- VIEW 5: OFFLINE VOICE & OWNER VOICEPRINT -->
-          <ScrollViewer Visibility="{Binding ShowVoice, Converter={StaticResource BoolVis}}"
-                        VerticalScrollBarVisibility="Auto"
-                        Background="{StaticResource Canvas}"
-                        Padding="24">
-            <StackPanel MaxWidth="980">
-              <TextBlock Text="Giọng nói Offline &amp; Dấu vân tay Giọng chủ" Style="{StaticResource ScreenTitle}" Margin="0,0,0,4" />
-              <TextBlock Text="Nhận diện tiếng Việt cục bộ chuẩn Luna Mobile bằng sherpa-onnx (VietASR Zipformer 68M + Silero VAD + 3D-Speaker, Apache-2.0), lưu dấu vân tay mã hoá DPAPI."
-                         FontSize="13"
-                         Foreground="{StaticResource Muted}"
-                         Margin="0,0,0,16" />
-
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="16" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Card 1: Voice Models -->
-                <Border Grid.Column="0"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                      <ui:SymbolIcon Symbol="ArrowDownload24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                      <TextBlock Text="Mô hình Giọng nói Cục bộ" Style="{StaticResource CardTitle}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding VoiceModelsStatus}"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               Margin="0,0,0,12" />
-
-                    <ProgressBar Value="{Binding VoiceDownloadProgress}"
-                                 Maximum="100"
-                                 Height="6"
-                                 Margin="0,0,0,12"
-                                 Visibility="{Binding IsDownloadingModels, Converter={StaticResource BoolVis}}" />
-
-                    <ui:Button Content="{Binding VoiceDownloadButtonText}"
-                               Appearance="Primary"
-                               Icon="{ui:SymbolIcon ArrowDownload24}"
-                               IsEnabled="{Binding CanDownloadVoiceModels}"
-                               Command="{Binding DownloadVoiceModelsCommand}"
-                               Height="34"
-                               HorizontalAlignment="Left"
-                               Margin="0,0,0,16" />
-
-                    <TextBlock Text="Từ đánh thức (Wake-word)" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding WakePhraseInput, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="lim ơi"
-                                Height="32"
-                                Margin="0,0,0,12" />
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                      <ui:Button Content="{Binding VoiceListenButtonText}"
-                                 Appearance="Secondary"
-                                 Icon="{ui:SymbolIcon Mic24}"
-                                 Command="{Binding ToggleVoiceListeningCommand}"
-                                 Height="34" />
-                    </StackPanel>
-
-                    <TextBlock Text="Mức âm lượng micro" Style="{StaticResource FieldLabel}" />
-                    <ProgressBar Value="{Binding MicLevelPercent}" Maximum="100" Height="6" Margin="0,0,0,8" />
-
-                    <TextBlock Text="{Binding VoicePartialTranscript, StringFormat='Nghe tạm: {0}'}"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               TextWrapping="Wrap"
-                               Margin="0,0,0,12" />
-
-                    <TextBlock Text="Khoá API giọng đọc ngoài (tuỳ chọn, gắn riêng theo máy chủ TTS)" Style="{StaticResource FieldLabel}" />
-                    <Grid>
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <ui:PasswordBox x:Name="TtsApiKeyPasswordBox"
-                                      Grid.Column="0"
-                                      PasswordChanged="TtsApiKeyPasswordBox_PasswordChanged"
-                                      PlaceholderText="Nhập khoá API TTS riêng (để trống nếu xoá)"
-                                      Margin="0,0,8,0" />
-                      <ui:Button Grid.Column="1"
-                                 Appearance="Secondary"
-                                 Content="Lưu khoá TTS"
-                                 Click="SaveTtsApiKey_Click"
-                                 Height="32" />
-                    </Grid>
-                  </StackPanel>
-                </Border>
-
-                <!-- Card 2: Owner Voiceprint -->
-                <Border Grid.Column="2"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                      <ui:SymbolIcon Symbol="PersonVoice24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                      <TextBlock Text="Dấu vân tay Giọng chủ" Style="{StaticResource CardTitle}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding VoiceprintStatus}"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               Margin="0,0,0,12" />
-
-                    <TextBlock Text="Tắt mặc định theo chính sách bảo mật. Khi đăng ký, Lim yêu cầu xác thực Windows Hello và thu 4 giây giọng nói mẫu để lưu vector đặc trưng mã hoá DPAPI."
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{StaticResource Muted}"
-                               Margin="0,0,0,16" />
-
-                    <DockPanel Margin="0,0,0,16">
-                      <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding RequireOwnerVoiceprint}" VerticalAlignment="Center" />
-                      <TextBlock Text="Chỉ nhận lệnh khi khớp giọng chủ" FontSize="13" FontWeight="Medium" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
-                    </DockPanel>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                      <ui:Button Content="Đăng ký giọng chủ (4 giây)"
-                                 Appearance="Primary"
-                                 Icon="{ui:SymbolIcon Fingerprint24}"
-                                 Command="{Binding EnrollVoiceprintCommand}"
-                                 Height="34"
-                                 Margin="0,0,8,0" />
-                      <ui:Button Content="Xoá giọng chủ"
-                                 Appearance="Secondary"
-                                 Icon="{ui:SymbolIcon Delete24}"
-                                 Command="{Binding ClearVoiceprintCommand}"
-                                 Height="34" />
-                    </StackPanel>
-
-                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
-                      <TextBlock Text="{Binding VoiceStatusText}"
-                                 TextWrapping="Wrap"
-                                 FontSize="12"
-                                 Foreground="{StaticResource Accent}" />
-                    </Border>
-                  </StackPanel>
-                </Border>
-              </Grid>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- ==================== SECTION 6: TASKS, REMINDERS & ICS CALENDAR ==================== -->
-          <ScrollViewer Visibility="{Binding ShowTasks, Converter={StaticResource BoolVis}}"
-                        VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24">
-              <TextBlock Text="Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)" Style="{StaticResource ScreenTitle}" />
-              <TextBlock Text="Thêm việc nhanh bằng tay hoặc nói với Lim ('Lim ơi nhắc anh 3 giờ chiều gửi báo cáo'). Lịch .ics chỉ đọc từ Google Calendar / Outlook và tự nhắc trước 5 phút."
-                         FontSize="13"
-                         Foreground="{StaticResource Muted}"
-                         Margin="0,4,0,16" />
-
-              <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,8" Margin="0,0,0,16">
-                <TextBlock Text="{Binding ProductivityStatusText}"
-                           FontSize="12"
-                           Foreground="{StaticResource Accent}"
-                           TextWrapping="Wrap" />
-              </Border>
-
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="16" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Left Card: To-Do & Reminders -->
-                <Border Grid.Column="0"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                      <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                      <TextBlock Text="Việc cần làm &amp; Nhắc hẹn" Style="{StaticResource CardTitle}" />
-                    </StackPanel>
-
-                    <ui:TextBox Text="{Binding NewTodoTitle, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Nhập việc cần làm (vd: Gửi báo cáo tuần)…"
-                                Margin="0,0,0,8" />
-                    <Grid Margin="0,0,0,14">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <ui:TextBox Grid.Column="0"
-                                  Text="{Binding NewTodoRemindInput, UpdateSourceTrigger=PropertyChanged}"
-                                  PlaceholderText="Giờ nhắc tuỳ chọn (vd: 15:30, +15p, 27/12 14:00)"
-                                  Margin="0,0,8,0" />
-                      <ui:Button Grid.Column="1"
-                                 Appearance="Primary"
-                                 Content="Thêm"
-                                 Icon="{ui:SymbolIcon Add24}"
-                                 Command="{Binding AddTodoCommand}"
-                                 Height="32" />
-                    </Grid>
-
-                    <ItemsControl ItemsSource="{Binding TodoItems}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border Background="{StaticResource Surface2}"
-                                  BorderBrush="{StaticResource Line}"
-                                  BorderThickness="1"
-                                  CornerRadius="8"
-                                  Padding="10,8"
-                                  Margin="0,0,0,8">
-                            <DockPanel>
-                              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:Button Appearance="Transparent"
-                                           Content="+10p"
-                                           ToolTip="Hoãn nhắc thêm 10 phút"
-                                           Command="{Binding DataContext.SnoozeTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                           CommandParameter="{Binding}"
-                                           Height="26"
-                                           Padding="6,0"
-                                           FontSize="11"
-                                           Margin="4,0,0,0" />
-                                <ui:Button Appearance="Transparent"
-                                           Icon="{ui:SymbolIcon Delete16}"
-                                           ToolTip="Xoá việc"
-                                           Command="{Binding DataContext.DeleteTodoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                           CommandParameter="{Binding}"
-                                           Width="26"
-                                           Height="26"
-                                           Padding="0"
-                                           Margin="2,0,0,0" />
-                              </StackPanel>
-                              <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}"
-                                        Command="{Binding DataContext.ToggleTodoCompletedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,8,0" />
-                              <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Title}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{StaticResource Ink}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding RemindText}"
-                                           FontSize="11"
-                                           Foreground="{StaticResource Muted}" />
-                              </StackPanel>
-                            </DockPanel>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Border>
-
-                <!-- Right Card: Upcoming Calendar Events (.ics) -->
-                <Border Grid.Column="2"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <DockPanel Margin="0,0,0,12">
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <ui:Button Appearance="Secondary"
-                                   Content="Nhập tệp .ics"
-                                   Command="{Binding ImportIcsFileCommand}"
-                                   Height="28"
-                                   Padding="10,0"
-                                   FontSize="12"
-                                   Margin="0,0,6,0" />
-                        <ui:Button Appearance="Transparent"
-                                   Icon="{ui:SymbolIcon ArrowSync24}"
-                                   ToolTip="Làm mới lịch .ics"
-                                   Command="{Binding RefreshCalendarsCommand}"
-                                   Width="28"
-                                   Height="28"
-                                   Padding="0" />
-                      </StackPanel>
-                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="CalendarLtr24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                        <TextBlock Text="Lịch hôm nay &amp; 7 ngày tới" Style="{StaticResource CardTitle}" />
-                      </StackPanel>
-                    </DockPanel>
-
-                    <Grid Margin="0,0,0,10">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <ui:TextBox Grid.Column="0"
-                                  Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}"
-                                  PlaceholderText="Dán link .ics (https://...) từ Google / Outlook"
-                                  Margin="0,0,8,0" />
-                      <ui:Button Grid.Column="1"
-                                 Appearance="Primary"
-                                 Content="Đồng bộ"
-                                 Command="{Binding AddCalendarIcsUrlCommand}"
-                                 Height="32" />
-                    </Grid>
-
-                    <ItemsControl ItemsSource="{Binding CalendarEvents}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border Background="{StaticResource Surface2}"
-                                  BorderBrush="{StaticResource Line}"
-                                  BorderThickness="1"
-                                  CornerRadius="8"
-                                  Padding="10,8"
-                                  Margin="0,0,0,8">
-                            <DockPanel>
-                              <ui:Button DockPanel.Dock="Right"
-                                         Appearance="Secondary"
-                                         Content="Phụ đề họp"
-                                         Command="{Binding DataContext.ToggleSubtitleOverlayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         Height="26"
-                                         Padding="8,0"
-                                         FontSize="11"
-                                         VerticalAlignment="Center"
-                                         Margin="8,0,0,0" />
-                              <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TimeText}"
-                                           FontSize="11"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource Accent}" />
-                                <TextBlock Text="{Binding Summary}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{StaticResource Ink}"
-                                           TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Location}"
-                                           FontSize="11"
-                                           Foreground="{StaticResource Muted}"
-                                           TextWrapping="Wrap" />
-                              </StackPanel>
-                            </DockPanel>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Border>
-              </Grid>
-
-              <!-- Media Downloader Card (Yoinks-style clean video/MP3 downloader) -->
-              <Border Margin="0,16,0,0"
-                      Background="{StaticResource Surface}"
-                      BorderBrush="{StaticResource Line}"
-                      BorderThickness="1"
-                      CornerRadius="12"
-                      Padding="20">
-                <StackPanel>
-                  <DockPanel Margin="0,0,0,10">
-                    <ui:Button DockPanel.Dock="Right"
-                               Appearance="Transparent"
-                               Content="Mở thư mục tải về"
-                               Command="{Binding OpenDownloadsFolderCommand}"
-                               Height="28"
-                               Padding="10,0"
-                               FontSize="12" />
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                      <ui:SymbolIcon Symbol="ArrowDownload24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
-                      <TextBlock Text="Tải Video / Tách MP3 sạch không quảng cáo" Style="{StaticResource CardTitle}" />
-                    </StackPanel>
-                  </DockPanel>
-
-                  <Grid Margin="0,0,0,8">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="190" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <ui:TextBox Grid.Column="0"
-                                Text="{Binding MediaDownloadUrl, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Dán link YouTube, TikTok, Facebook, Instagram, X (https://...)…"
-                                Margin="0,0,8,0" />
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding MediaFormatOptions}"
-                              SelectedItem="{Binding SelectedMediaFormatOption}"
-                              Margin="0,0,8,0" />
-                    <ui:Button Grid.Column="2"
-                               Appearance="Primary"
-                               Content="Tải về"
-                               Icon="{ui:SymbolIcon ArrowDownload24}"
-                               Command="{Binding DownloadMediaCommand}"
-                               Height="32" />
-                  </Grid>
-
-                  <TextBlock Text="{Binding MediaDownloadStatusText}"
-                             FontSize="12"
-                             Foreground="{StaticResource Accent}"
-                             TextWrapping="Wrap"
-                             Margin="0,0,0,4" />
-                  <TextBlock Text="Tự tải yt-dlp chính chủ (có kiểm mã SHA-256) khi dùng lần đầu. Chỉ tải nội dung bạn có quyền lưu trữ."
-                             FontSize="11"
-                             Foreground="{StaticResource Muted}" />
-                </StackPanel>
-              </Border>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- ==================== SECTION 7: ABOUT, HELP & FEEDBACK ==================== -->
-          <ScrollViewer Visibility="{Binding ShowAbout, Converter={StaticResource BoolVis}}"
-                        VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24">
-              <TextBlock Text="Giới thiệu · Hướng dẫn · Góp ý" Style="{StaticResource ScreenTitle}" />
-              <TextBlock Text="Thông tin phiên bản Fizibox Lim Desktop, bảng phím tắt nhanh và kênh gửi góp ý / báo lỗi."
-                         FontSize="13"
-                         Foreground="{StaticResource Muted}"
-                         Margin="0,4,0,16" />
-
-              <!-- Card 1: About -->
-              <Border Background="{StaticResource Surface}"
-                      BorderBrush="{StaticResource Line}"
-                      BorderThickness="1"
-                      CornerRadius="12"
-                      Padding="20"
-                      Margin="0,0,0,16">
-                <StackPanel>
-                  <DockPanel Margin="0,0,0,8">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                      <ui:Button Appearance="Secondary"
-                                 Content="Kiểm tra cập nhật"
-                                 Command="{Binding CheckForUpdatesCommand}"
-                                 Height="30"
-                                 Padding="12,0"
-                                 FontSize="12"
-                                 Margin="0,0,8,0" />
-                      <ui:Button Appearance="Primary"
-                                 Content="fizibox.com"
-                                 Command="{Binding OpenExternalUrlCommand}"
-                                 CommandParameter="https://fizibox.com"
-                                 Height="30"
-                                 Padding="12,0"
-                                 FontSize="12" />
-                    </StackPanel>
-                    <StackPanel>
-                      <TextBlock Text="Fizibox Lim Desktop" Style="{StaticResource CardTitle}" />
-                      <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0">
-                        <Run Text="Phiên bản " />
-                        <Run Text="{Binding AppVersionText, Mode=OneWay}" />
-                        <Run Text="  ·  © 2026 Fizibox Corp  ·  Giấy phép mã nguồn mở MPL-2.0" />
-                      </TextBlock>
-                    </StackPanel>
-                  </DockPanel>
-
-                  <TextBlock Text="Fizibox Lim Desktop đưa trợ lý AI Fizibox Luna (hoặc model AI của riêng bạn) xuống ngay màn hình làm việc trên Windows — gọn nhẹ, dữ liệu nằm trên máy bạn, giọng nói tiếng Việt offline và con người luôn kiểm soát mọi thao tác quan trọng."
-                             TextWrapping="Wrap"
-                             FontSize="13"
-                             Foreground="{StaticResource InkSecondary}"
-                             Margin="0,4,0,12" />
-
-                  <StackPanel Orientation="Horizontal">
-                    <ui:Button Appearance="Transparent"
-                               Content="Mã nguồn GitHub"
-                               Command="{Binding OpenExternalUrlCommand}"
-                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop"
-                               Height="28"
-                               Padding="10,0"
-                               FontSize="12"
-                               Margin="0,0,8,0" />
-                    <ui:Button Appearance="Transparent"
-                               Content="Chính sách bảo mật (SECURITY.md)"
-                               Command="{Binding OpenExternalUrlCommand}"
-                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/SECURITY.md"
-                               Height="28"
-                               Padding="10,0"
-                               FontSize="12"
-                               Margin="0,0,8,0" />
-                    <ui:Button Appearance="Transparent"
-                               Content="Chính sách nhãn hiệu"
-                               Command="{Binding OpenExternalUrlCommand}"
-                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
-                               Height="28"
-                               Padding="10,0"
-                               FontSize="12" />
-                  </StackPanel>
-                </StackPanel>
-              </Border>
-
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="16" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Card 2: Help & Shortcuts -->
-                <Border Grid.Column="0"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <TextBlock Text="Hướng dẫn nhanh &amp; Phím tắt" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
-                    <TextBlock Text="• Ctrl + Alt + Q — Mở Hỗ trợ nhanh (Dịch / Tóm tắt / Viết lại)" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
-                    <TextBlock Text="• Ctrl + Alt + S — Chụp vùng màn hình gửi AI phân tích" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
-                    <TextBlock Text="• Ctrl + Alt + M — Bật / tắt Overlay phụ đề họp 2 kênh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
-                    <TextBlock Text="• Nhấn nhanh Ctrl + C hai lần — Đưa đoạn chữ vào Hỗ trợ nhanh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
-                    <TextBlock Text="• Gọi giọng nói: nói 'Lim ơi' hoặc bấm nút Micro quanh Lim" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap" />
-
-                    <StackPanel Orientation="Horizontal">
-                      <ui:Button Appearance="Secondary"
-                                 Content="Mở hướng dẫn sử dụng"
-                                 Command="{Binding OpenUserGuideCommand}"
-                                 Height="32"
-                                 Margin="0,0,8,0" />
-                      <ui:Button Appearance="Transparent"
-                                 Content="Mở thư mục dữ liệu"
-                                 Command="{Binding OpenLocalDataFolderCommand}"
-                                 Height="32" />
-                    </StackPanel>
-                  </StackPanel>
-                </Border>
-
-                <!-- Card 3: Feedback & Bug Report -->
-                <Border Grid.Column="2"
-                        Background="{StaticResource Surface}"
-                        BorderBrush="{StaticResource Line}"
-                        BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="20">
-                  <StackPanel>
-                    <TextBlock Text="Góp ý &amp; Báo lỗi" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                    <TextBlock Text="Loại phản hồi" Style="{StaticResource FieldLabel}" />
-                    <ComboBox ItemsSource="{Binding FeedbackCategories}"
-                              SelectedItem="{Binding SelectedFeedbackCategory}"
-                              Margin="0,0,0,8" />
-
-                    <TextBlock Text="Tiêu đề ngắn" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding FeedbackTitle, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="Ví dụ: Đề xuất thêm phím tắt..."
-                                Margin="0,0,0,8" />
-
-                    <TextBlock Text="Nội dung chi tiết" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding FeedbackBody, UpdateSourceTrigger=PropertyChanged}"
-                                AcceptsReturn="True"
-                                TextWrapping="Wrap"
-                                Height="76"
-                                VerticalScrollBarVisibility="Auto"
-                                PlaceholderText="Mô tả ngắn điều bạn muốn cải thiện hoặc lỗi gặp phải..."
-                                Margin="0,0,0,12" />
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                      <ui:Button Appearance="Primary"
-                                 Content="Gửi qua GitHub Issue"
-                                 Command="{Binding SubmitFeedbackToGitHubCommand}"
-                                 Height="32"
-                                 Margin="0,0,8,0" />
-                      <ui:Button Appearance="Transparent"
-                                 Content="Báo lỗi bảo mật"
-                                 Command="{Binding OpenExternalUrlCommand}"
-                                 CommandParameter="mailto:security@fizibox.com?subject=Fizibox%20Lim%20Desktop%20Security%20Report"
-                                 Height="32" />
-                    </StackPanel>
-
-                    <TextBlock Text="{Binding FeedbackStatusText}"
-                               FontSize="12"
-                               Foreground="{StaticResource Accent}"
-                               TextWrapping="Wrap" />
-                  </StackPanel>
-                </Border>
-              </Grid>
-            </StackPanel>
-          </ScrollViewer>
-        </Grid>
-      </Border>
-    </Grid>
-
-    <!-- Status Bar 24px (Section 5.2 mandatory: Left status dot, Center mode, Right version + tools) -->
-    <Border Grid.Row="3"
-            Background="{StaticResource Surface2}"
-            BorderBrush="{StaticResource Line}"
-            BorderThickness="0,1,0,0"
-            Padding="12,0">
-      <Grid VerticalAlignment="Center">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-
-        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding StatusSummary}" FontSize="11" Foreground="{StaticResource InkSecondary}" />
-        </StackPanel>
-
-        <TextBlock Grid.Column="1"
-                   Text="{Binding ActiveModeLabel}"
-                   FontSize="11"
-                   FontWeight="Medium"
-                   Foreground="{StaticResource Accent}"
-                   HorizontalAlignment="Center" />
-
-        <TextBlock Grid.Column="2"
-                   FontSize="11"
-                   Foreground="{StaticResource Muted}"
-                   HorizontalAlignment="Right">
-          <Run Text="{Binding EnabledToolsSummary, Mode=OneWay}" />
-          <Run Text="  ·  Lim Desktop " />
-          <Run Text="{Binding AppVersionText, Mode=OneWay}" />
-        </TextBlock>
-      </Grid>
-    </Border>
-  </Grid>
-</ui:FluentWindow>
+<ui:FluentWindow x:Class="Lim.Desktop.App.Views.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:views="clr-namespace:Lim.Desktop.App.Views"
+                 Title="Fizibox Lim Desktop"
+                 Icon="pack://application:,,,/Assets/lim-app.ico"
+                 Width="1320"
+                 Height="860"
+                 MinWidth="1024"
+                 MinHeight="680"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen"
+                 FontFamily="{StaticResource BodyFont}"
+                 FontSize="14">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="24" />
+    </Grid.RowDefinitions>
+
+    <!-- Fizibox Design System v3.1 Section 5.2: Ultra-Clean Fluent TitleBar with flush-left Groot Monogram -->
+    <ui:TitleBar Grid.Row="0" Title="" Padding="0" ShowMaximize="True" ShowMinimize="True">
+      <ui:TitleBar.Header>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,8,0">
+          <Viewbox Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center">
+            <!-- Monogram Groot (Lim Tree Sprite) in Luna Brand Purple -->
+            <Canvas Width="24" Height="24">
+              <Path Data="M 12,1 C 14.5,1 16,2.5 15.5,5 C 13.5,5 12,3.5 12,1 Z" Fill="{StaticResource Success}" />
+              <Path Data="M 5,9 L 5,4 L 8,6.5 L 10,3.5 L 12,6.5 L 14,3.5 L 16,6.5 L 19,4 L 19,9 C 20,13 19.5,18 16.5,20.5 C 14,22 10,22 7.5,20.5 C 4.5,18 4,13 5,9 Z"
+                    Fill="{StaticResource Accent}" />
+              <Ellipse Canvas.Left="7.8" Canvas.Top="11.5" Width="2.6" Height="2.8" Fill="White" />
+              <Ellipse Canvas.Left="13.6" Canvas.Top="11.5" Width="2.6" Height="2.8" Fill="White" />
+              <Path Data="M 9.8,16.8 Q 12,18.6 14.2,16.8" Stroke="White" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" />
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="Fizibox Lim Desktop"
+                     FontFamily="{StaticResource HeadingFont}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     Foreground="{StaticResource Ink}"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </ui:TitleBar.Header>
+      <ui:TitleBar.TrailingContent>
+        <Border CornerRadius="12"
+                Padding="10,4"
+                Background="{StaticResource AccentSoft}"
+                Margin="0,0,8,0"
+                VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ActiveModeLabel}"
+                       FontSize="12"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource Accent}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ui:TitleBar.TrailingContent>
+    </ui:TitleBar>
+
+    <!-- Active Tool Indicator & In-App UpdateBar (Section 5.2 alert bars) -->
+    <StackPanel Grid.Row="1">
+      <Border Background="{StaticResource InfoSoft}"
+              BorderBrush="{StaticResource Info}"
+              BorderThickness="0,0,0,2"
+              Padding="16,4"
+              Visibility="{Binding HasUpdateAvailable, Converter={StaticResource BoolVis}}">
+        <DockPanel>
+          <ui:Button DockPanel.Dock="Right"
+                     Appearance="Transparent"
+                     Icon="{ui:SymbolIcon Dismiss16}"
+                     Command="{Binding DismissUpdateBannerCommand}"
+                     Padding="4"
+                     ToolTip="Ẩn thông báo cập nhật"
+                     AutomationProperties.Name="Ẩn thông báo cập nhật" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <ui:SymbolIcon Symbol="ArrowSyncCircle24" Foreground="{StaticResource Info}" FontSize="16" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding UpdateBannerText}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource InfoText}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <Border Background="{StaticResource WarningSoft}"
+              BorderBrush="{StaticResource Warning}"
+              BorderThickness="0,0,0,2"
+              Padding="16,4"
+              Visibility="{Binding HasActiveTools, Converter={StaticResource BoolVis}}">
+        <DockPanel>
+          <ui:Button DockPanel.Dock="Right"
+                     Appearance="Danger"
+                     Content="Dừng ngay"
+                     Icon="{ui:SymbolIcon Stop24}"
+                     Command="{Binding KillAllToolsCommand}"
+                     Height="28"
+                     Padding="12,0" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <ui:SymbolIcon Symbol="Warning24" Foreground="{StaticResource Warning}" FontSize="16" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding ActiveToolBannerText}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource WarningText}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </StackPanel>
+
+    <!-- Main Workspace: Compact Left Nav Rail (56px) + Context Chat Sidebar (270px, Chat only) + Rounded Surface Pane -->
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="56" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Compact Icon Navigation Rail (Primary top, Utilities/Alerts/Settings bottom) -->
+      <DockPanel Grid.Column="0" Margin="8,8,8,12" LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center">
+          <ui:Button Icon="{ui:SymbolIcon Chat24}"
+                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
+                     ToolTip="Trò chuyện" AutomationProperties.Name="Trò chuyện"
+                     Command="{Binding NavigateSectionCommand}" CommandParameter="chat">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowChat}" Value="True">
+                    <Setter Property="Appearance" Value="Primary" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+
+          <ui:Button Icon="{ui:SymbolIcon Wrench24}"
+                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
+                     ToolTip="Công cụ &amp; Nút tắt Lim" AutomationProperties.Name="Công cụ"
+                     Command="{Binding NavigateSectionCommand}" CommandParameter="tools">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowTools}" Value="True">
+                    <Setter Property="Appearance" Value="Primary" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+
+          <ui:Button Icon="{ui:SymbolIcon Settings24}"
+                     Width="40" Height="40" Padding="0"
+                     ToolTip="Cài đặt (AI · Bảo mật · Giọng nói · Nhật ký)" AutomationProperties.Name="Cài đặt"
+                     Command="{Binding NavigateSectionCommand}" CommandParameter="settings">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowSettings}" Value="True">
+                    <Setter Property="Appearance" Value="Primary" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+        </StackPanel>
+
+        <!-- Bottom utilities: quick launcher for standalone tool windows + About -->
+        <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center">
+          <Separator Margin="4,0,4,8" Background="{StaticResource Line}" />
+          <ui:Button Appearance="Transparent"
+                     Icon="{ui:SymbolIcon Apps24}"
+                     Width="40" Height="40" Padding="0" Margin="0,0,0,6"
+                     Click="QuickMenu_Click"
+                     ToolTip="Mở nhanh cửa sổ công cụ"
+                     AutomationProperties.Name="Mở nhanh cửa sổ công cụ">
+            <ui:Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)" Click="MenuQuickAssist_Click" />
+                <MenuItem Header="Chụp vùng màn hình (Ctrl+Alt+S)" Click="MenuCaptureRegion_Click" />
+                <MenuItem Header="Quay vùng màn hình (gửi AI phân tích)" Click="MenuRecordRegion_Click" />
+                <MenuItem Header="Phụ đề họp song ngữ (Ctrl+Alt+M)" Click="MenuSubtitleOverlay_Click" />
+                <MenuItem Header="Việc cần làm &amp; Lịch họp (.ics)" Click="MenuTasksWindow_Click" />
+                <MenuItem Header="Tải Video / Tách MP3" Click="MenuMediaWindow_Click" />
+                <Separator />
+                <MenuItem Header="Ẩn / Hiện trợ lý nổi Lim" Click="MenuToggleMascot_Click" />
+              </ContextMenu>
+            </ui:Button.ContextMenu>
+          </ui:Button>
+
+          <ui:Button Icon="{ui:SymbolIcon Info24}"
+                     Width="40" Height="40" Padding="0"
+                     Command="{Binding NavigateSectionCommand}"
+                     CommandParameter="about"
+                     ToolTip="Giới thiệu, Hướng dẫn &amp; Góp ý"
+                     AutomationProperties.Name="Giới thiệu, hướng dẫn và góp ý">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ShowAbout}" Value="True">
+                    <Setter Property="Appearance" Value="Primary" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Conversations Sidebar (visible only in Chat view so Settings/Voice/Tools get full width) -->
+      <DockPanel Grid.Column="1"
+                 Width="268"
+                 Margin="0,4,12,12"
+                 Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
+        <DockPanel DockPanel.Dock="Top" Margin="4,4,4,10">
+          <TextBlock Text="Hội thoại"
+                     FontFamily="{StaticResource HeadingFont}"
+                     FontSize="15"
+                     FontWeight="SemiBold"
+                     Foreground="{StaticResource Muted}"
+                     VerticalAlignment="Center" />
+          <ui:Button DockPanel.Dock="Right"
+                     HorizontalAlignment="Right"
+                     Appearance="Primary"
+                     Content="Mới"
+                     Icon="{ui:SymbolIcon Add24}"
+                     Command="{Binding CreateNewConversationCommand}"
+                     Height="30"
+                     Padding="10,0" />
+        </DockPanel>
+
+        <ui:TextBox DockPanel.Dock="Top"
+                    Text="{Binding ConversationSearch, UpdateSourceTrigger=PropertyChanged}"
+                    PlaceholderText="Tìm hội thoại…"
+                    Icon="{ui:SymbolIcon Search24}"
+                    Height="32"
+                    Margin="0,0,0,10" />
+
+        <ui:ListView ItemsSource="{Binding Conversations}"
+                     SelectedItem="{Binding SelectedConversation}"
+                     SelectionMode="Single"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ui:ListView.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="2,6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="30"
+                        Height="30"
+                        CornerRadius="15"
+                        Background="{StaticResource AccentSoft}"
+                        Margin="0,0,10,0">
+                  <ui:SymbolIcon Symbol="Chat24" Foreground="{StaticResource Accent}" FontSize="15" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Title}"
+                             FontSize="13"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource Ink}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock FontSize="11"
+                             Foreground="{StaticResource Muted}"
+                             TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding ModelId, Mode=OneWay}" />
+                  </TextBlock>
+                </StackPanel>
+                <ui:Button Grid.Column="2"
+                           Appearance="Transparent"
+                           Icon="{ui:SymbolIcon Delete16}"
+                           Padding="4"
+                           Width="26"
+                           Height="26"
+                           VerticalAlignment="Center"
+                           ToolTip="Xoá phiên chat này"
+                           AutomationProperties.Name="Xoá phiên chat"
+                           Command="{Binding DataContext.DeleteConversationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                           CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ui:ListView.ItemTemplate>
+        </ui:ListView>
+      </DockPanel>
+
+      <!-- Right Main Content Surface (Section 5.2 rounded inner frame) -->
+      <Border Grid.Column="2"
+              CornerRadius="8,0,0,0"
+              Background="{StaticResource Surface}"
+              BorderBrush="{StaticResource Line}"
+              BorderThickness="1,1,0,0">
+        <Grid>
+          <!-- VIEW 1: CHAT -->
+          <Grid Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Chat Header -->
+            <Border Grid.Row="0"
+                    Padding="24,12"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,0,0,1">
+              <DockPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="Trợ lý AI Lim" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                  <Border Background="{StaticResource AccentSoft}"
+                          CornerRadius="12"
+                          Padding="10,2"
+                          Margin="12,0,0,0"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ActiveModeLabel}"
+                               FontSize="12"
+                               FontWeight="Medium"
+                               Foreground="{StaticResource Accent}" />
+                  </Border>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                  <ui:Button Appearance="Transparent"
+                             Content="Xoá phiên"
+                             Icon="{ui:SymbolIcon Delete24}"
+                             Command="{Binding DeleteConversationCommand}"
+                             Margin="0,0,4,0" />
+                  <ui:Button Appearance="Transparent"
+                             Content="Cấu hình AI"
+                             Icon="{ui:SymbolIcon Settings24}"
+                             Command="{Binding NavigateSectionCommand}"
+                             CommandParameter="connections" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- Chat Messages (Section 5.2: Assistant left Surface+Line, User right AccentSoft, max 780, pad 16,12) -->
+            <ScrollViewer x:Name="ChatScrollViewer"
+                          Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="{StaticResource Canvas}"
+                          Padding="24,16">
+              <ItemsControl ItemsSource="{Binding Messages}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,0,0,12">
+                      <!-- Assistant Bubble (Left) -->
+                      <Border MaxWidth="780"
+                              HorizontalAlignment="Left"
+                              Background="{StaticResource Surface}"
+                              BorderBrush="{StaticResource Line}"
+                              BorderThickness="1"
+                              CornerRadius="12"
+                              Padding="16,12"
+                              Visibility="{Binding IsAssistant, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                          <DockPanel Margin="0,0,0,4">
+                            <StackPanel Orientation="Horizontal">
+                              <ui:SymbolIcon Symbol="Sparkle24" Foreground="{StaticResource Accent}" FontSize="14" Margin="0,0,6,0" />
+                              <TextBlock Text="{Binding SenderLabel}"
+                                         FontSize="12"
+                                         FontWeight="SemiBold"
+                                         Foreground="{StaticResource Accent}" />
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       HorizontalAlignment="Right"
+                                       Text="{Binding TimeText}"
+                                       FontSize="12"
+                                       Foreground="{StaticResource Muted}"
+                                       Margin="12,0,0,0" />
+                          </DockPanel>
+                          <RichTextBox views:MarkdownRichText.Markdown="{Binding Content}"
+                                       IsReadOnly="True"
+                                       IsDocumentEnabled="True"
+                                       BorderThickness="0"
+                                       Background="Transparent"
+                                       Padding="0"
+                                       Margin="0"
+                                       FontSize="14"
+                                       Foreground="{StaticResource Ink}" />
+                        </StackPanel>
+                      </Border>
+
+                      <!-- User Bubble (Right) -->
+                      <Border MaxWidth="780"
+                              HorizontalAlignment="Right"
+                              Background="{StaticResource AccentSoft}"
+                              CornerRadius="12"
+                              Padding="16,12"
+                              Visibility="{Binding IsUser, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                          <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="{Binding SenderLabel}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Accent}" />
+                            <TextBlock DockPanel.Dock="Right"
+                                       HorizontalAlignment="Right"
+                                       Text="{Binding TimeText}"
+                                       FontSize="12"
+                                       Foreground="{StaticResource Muted}"
+                                       Margin="12,0,0,0" />
+                          </DockPanel>
+                          <TextBlock Text="{Binding Content}"
+                                     TextWrapping="Wrap"
+                                     FontSize="14"
+                                     LineHeight="20"
+                                     Foreground="{StaticResource Ink}" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Composer Bar with File Upload & Attachment Chips -->
+            <Border Grid.Row="2"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,1,0,0"
+                    Padding="24,12">
+              <StackPanel>
+                <!-- Pending Attachment Chips (Section 5.2: pill chips with ✕ remove button) -->
+                <ItemsControl ItemsSource="{Binding PendingAttachments}"
+                              Visibility="{Binding HasPendingAttachments, Converter={StaticResource BoolVis}}"
+                              Margin="0,0,0,8">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{StaticResource AccentSoft}"
+                              CornerRadius="12"
+                              Padding="10,4"
+                              Margin="0,0,8,4">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <ui:SymbolIcon Symbol="Document24" Foreground="{StaticResource Accent}" FontSize="14" Margin="0,0,6,0" />
+                          <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding SizeText, StringFormat=' ({0})'}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                          <ui:Button Appearance="Transparent"
+                                     Icon="{ui:SymbolIcon Dismiss16}"
+                                     Padding="2"
+                                     Height="20"
+                                     Width="20"
+                                     ToolTip="Bỏ tệp này"
+                                     AutomationProperties.Name="Bỏ tệp đính kèm"
+                                     Command="{Binding DataContext.RemoveAttachmentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                     CommandParameter="{Binding}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+
+                  <ui:Button Grid.Column="0"
+                             Appearance="Secondary"
+                             Icon="{ui:SymbolIcon Attach24}"
+                             Command="{Binding AttachFilesCommand}"
+                             Height="38"
+                             Width="38"
+                             Padding="0"
+                             ToolTip="Đính kèm tệp hoặc ảnh"
+                             AutomationProperties.Name="Đính kèm tệp hoặc ảnh" />
+
+                  <ui:TextBox Grid.Column="2"
+                              Text="{Binding ComposerText, UpdateSourceTrigger=PropertyChanged}"
+                              PlaceholderText="Nhập tin nhắn hoặc đính kèm tệp cho Lim… (Enter để gửi)"
+                              Height="38"
+                              KeyDown="Composer_KeyDown" />
+
+                  <StackPanel Grid.Column="4" Orientation="Horizontal">
+                    <ui:Button Content="Gửi"
+                               Appearance="Primary"
+                               Icon="{ui:SymbolIcon Send24}"
+                               Command="{Binding SendMessageCommand}"
+                               Height="38"
+                               Padding="16,0" />
+                    <ui:Button Content="Dừng"
+                               Appearance="Secondary"
+                               Icon="{ui:SymbolIcon Stop24}"
+                               Command="{Binding StopStreamingCommand}"
+                               Height="38"
+                               Margin="8,0,0,0"
+                               Padding="12,0"
+                               Visibility="{Binding IsSending, Converter={StaticResource BoolVis}}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- VIEW 3: TOOLS & SHORTCUTS -->
+          <DockPanel Visibility="{Binding ShowTools, Converter={StaticResource BoolVis}}"
+                     Background="{StaticResource Canvas}">
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,16">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Content="Hỗ trợ nhanh" Appearance="Secondary" Command="{Binding OpenQuickAssistCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="Phụ đề họp" Appearance="Secondary" Command="{Binding ToggleSubtitleOverlayCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="Việc &amp; Lịch" Appearance="Secondary" Command="{Binding OpenTasksWindowCommand}" Height="30" Padding="10,0" FontSize="12" Margin="0,0,6,0" />
+                    <ui:Button Content="Tải Video/MP3" Appearance="Secondary" Command="{Binding OpenMediaWindowCommand}" Height="30" Padding="10,0" FontSize="12" />
+                  </StackPanel>
+                  <TextBlock Text="Công cụ &amp; Cài đặt Tool" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <Border Background="{StaticResource Surface2}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,8"
+                        Margin="0,0,0,0">
+                  <DockPanel>
+                    <ui:Button DockPanel.Dock="Right"
+                               Appearance="Secondary"
+                               Content="{Binding AutoComputerUseButtonText}"
+                               Command="{Binding ToggleAutoComputerUseCommand}"
+                               Height="28"
+                               Padding="12,0"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               Margin="12,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="Chế độ thao tác màn hình (Computer Use)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                      <TextBlock Text="Chọn Hỏi từng bước (mặc định), Chạy thử (Dry-run chỉ vẽ khung), Chỉ tay hướng dẫn (Guide), hoặc Tự động (Windows Hello). Nhấn Esc 2 lần để dừng khẩn cấp bất cứ lúc nào."
+                                 FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="10" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding ComputerUseModeOptions}"
+                                  SelectedItem="{Binding SelectedComputerUseModeOption}" />
+                        <ui:TextBox Grid.Column="2"
+                                    Text="{Binding FastDecisionModelIdInput, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)" />
+                      </Grid>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+
+                <Border Background="{StaticResource Surface2}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,10"
+                        Margin="0,10,0,0">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                      <ui:Button DockPanel.Dock="Right"
+                                 Appearance="Transparent"
+                                 Content="Khôi phục mặc định"
+                                 Command="{Binding ResetMascotShortcutsCommand}"
+                                 Height="26"
+                                 Padding="10,0"
+                                 FontSize="11" />
+                      <TextBlock Text="Nút tắt quanh Lim Mascot (bật/tắt tức thì)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <UniformGrid Columns="3">
+                      <CheckBox Content="CC · Phụ đề họp" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="A文 · Hỗ trợ nhanh" IsChecked="{Binding MascotShowQuickAssist}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="✓ · Việc &amp; Lịch" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="● · Quay vùng" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
+                      <CheckBox Content="Micro · Nói lệnh" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
+                      <CheckBox Content="✕ · Ẩn nhanh Lim" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />
+                    </UniformGrid>
+                  </StackPanel>
+                </Border>
+
+                <Border Background="{StaticResource AccentSoft}"
+                        CornerRadius="6"
+                        Padding="12,6"
+                        Margin="0,8,0,0">
+                  <DockPanel>
+                    <ui:Button DockPanel.Dock="Right"
+                               Appearance="Secondary"
+                               Content="Đặt lại kho bí mật hỏng"
+                               Command="{Binding ResetCorruptedSecretsCommand}"
+                               Height="26"
+                               Padding="10,0"
+                               FontSize="11"
+                               Margin="10,0,0,0"
+                               ToolTip="Chỉ kích hoạt khi kho bí mật DPAPI bị hỏng; luôn sao lưu trước khi đặt lại" />
+                    <TextBlock Text="{Binding SecurityNoticeText}"
+                               FontSize="12"
+                               Foreground="{StaticResource Accent}"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Margin="24,16,24,24"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12">
+              <DataGrid ItemsSource="{Binding ToolRows}"
+                        AutoGenerateColumns="False"
+                        IsReadOnly="True"
+                        HeadersVisibility="Column"
+                        GridLinesVisibility="Horizontal"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        RowHeight="38"
+                        FontSize="13">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Nhóm" Binding="{Binding Category}" Width="88" />
+                  <DataGridTextColumn Header="Mã công cụ" Binding="{Binding Id}" Width="170" />
+                  <DataGridTextColumn Header="Tên công cụ" Binding="{Binding DisplayName}" Width="195" />
+                  <DataGridTextColumn Header="Trạng thái / Quyền" Binding="{Binding StatusBadge}" Width="175" />
+                  <DataGridTemplateColumn Header="Thao tác" Width="125">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <ui:Button Content="{Binding ToggleLabel}"
+                                   Appearance="Secondary"
+                                   Height="28"
+                                   Padding="10,0"
+                                   FontSize="12"
+                                   Visibility="{Binding CanToggleRisky, Converter={StaticResource BoolVis}}"
+                                   Command="{Binding DataContext.ToggleRiskyToolCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+          </DockPanel>
+
+          <!-- SETTINGS HEADER TAB BAR (shown when in Settings: AI · Security · Voice · Audit) -->
+          <DockPanel Visibility="{Binding ShowSettings, Converter={StaticResource BoolVis}}"
+                     Background="{StaticResource Canvas}">
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,10">
+              <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Cấu hình AI"
+                           Icon="{ui:SymbolIcon PlugConnected24}"
+                           Command="{Binding SelectSettingsTabCommand}" CommandParameter="ai"
+                           Height="32" Padding="14,0" Margin="0,0,8,0">
+                  <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                      <Setter Property="Appearance" Value="Transparent" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowConnections}" Value="True">
+                          <Setter Property="Appearance" Value="Primary" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ui:Button.Style>
+                </ui:Button>
+                <ui:Button Content="Bảo mật &amp; Sandbox"
+                           Icon="{ui:SymbolIcon ShieldKeyhole24}"
+                           Command="{Binding SelectSettingsTabCommand}" CommandParameter="security"
+                           Height="32" Padding="14,0" Margin="0,0,8,0">
+                  <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                      <Setter Property="Appearance" Value="Transparent" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowSecurity}" Value="True">
+                          <Setter Property="Appearance" Value="Primary" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ui:Button.Style>
+                </ui:Button>
+                <ui:Button Content="Giọng nói"
+                           Icon="{ui:SymbolIcon Mic24}"
+                           Command="{Binding SelectSettingsTabCommand}" CommandParameter="voice"
+                           Height="32" Padding="14,0" Margin="0,0,8,0">
+                  <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                      <Setter Property="Appearance" Value="Transparent" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowVoice}" Value="True">
+                          <Setter Property="Appearance" Value="Primary" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ui:Button.Style>
+                </ui:Button>
+                <ui:Button Content="Nhật ký"
+                           Icon="{ui:SymbolIcon History24}"
+                           Command="{Binding SelectSettingsTabCommand}" CommandParameter="audit"
+                           Height="32" Padding="14,0">
+                  <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                      <Setter Property="Appearance" Value="Transparent" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowAudit}" Value="True">
+                          <Setter Property="Appearance" Value="Primary" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ui:Button.Style>
+                </ui:Button>
+              </StackPanel>
+            </Border>
+
+            <Grid>
+          <!-- VIEW 2: AI CONNECTIONS (under Settings -> Cấu hình AI) -->
+          <ScrollViewer Visibility="{Binding ShowConnections, Converter={StaticResource BoolVis}}"
+                        VerticalScrollBarVisibility="Auto"
+                        Background="{StaticResource Canvas}"
+                        Padding="24">
+            <StackPanel MaxWidth="980">
+              <TextBlock Text="Kết nối AI" Style="{StaticResource ScreenTitle}" Margin="0,0,0,4" />
+              <TextBlock Text="Kết nối tài khoản Luna Copilot của tổ chức hoặc cấu hình trực tiếp tới mô hình AI bạn đang sử dụng (OpenAI, Anthropic, Gemini, Ollama)."
+                         FontSize="13"
+                         Foreground="{StaticResource Muted}"
+                         Margin="0,0,0,16" />
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Luna Copilot Card -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                      <ui:Button DockPanel.Dock="Right"
+                                 Appearance="Secondary"
+                                 Content="Sử dụng nguồn này"
+                                 Command="{Binding UseLunaCopilotCommand}"
+                                 Height="28"
+                                 FontSize="12" />
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Cloud24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
+                        <TextBlock Text="Luna Copilot" Style="{StaticResource CardTitle}" />
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="Đăng nhập bằng mã ghép nối từ web hoặc Email OTP. Phiên đăng nhập được bảo vệ bằng mã hoá Windows DPAPI."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               Margin="0,0,0,16" />
+
+                    <TextBlock Text="Địa chỉ máy chủ Luna" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding LunaBaseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="https://luna.example.com"
+                                Height="32"
+                                Margin="0,0,0,12" />
+
+                    <TextBlock Text="Ghép nối nhanh từ web (POST /pair · mã 8 ký tự)" Style="{StaticResource FieldLabel}" />
+                    <Grid Margin="0,0,0,16">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <ui:TextBox Grid.Column="0"
+                                  Text="{Binding LunaPairCode, UpdateSourceTrigger=PropertyChanged}"
+                                  PlaceholderText="VD: ABCD2345"
+                                  FontFamily="{StaticResource MonoFont}"
+                                  Height="32" />
+                      <ui:Button Grid.Column="2"
+                                 Appearance="Primary"
+                                 Content="Ghép nối"
+                                 Icon="{ui:SymbolIcon Link24}"
+                                 Command="{Binding PairLunaCommand}"
+                                 Height="32" />
+                    </Grid>
+
+                    <TextBlock Text="Hoặc đăng nhập bằng Email OTP" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding LunaTenantSlug, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Tenant slug (vd: fizibox)"
+                                Height="32"
+                                Margin="0,0,0,8" />
+                    <ui:TextBox Text="{Binding LunaEmail, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Email công việc"
+                                Height="32"
+                                Margin="0,0,0,8" />
+                    <Grid Margin="0,0,0,12">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <ui:TextBox Grid.Column="0"
+                                  Text="{Binding LunaOtpCode, UpdateSourceTrigger=PropertyChanged}"
+                                  PlaceholderText="Mã OTP"
+                                  FontFamily="{StaticResource MonoFont}"
+                                  Height="32" />
+                      <ui:Button Grid.Column="2"
+                                 Appearance="Secondary"
+                                 Content="Gửi OTP"
+                                 Command="{Binding RequestLunaOtpCommand}"
+                                 Height="32" />
+                      <ui:Button Grid.Column="4"
+                                 Appearance="Secondary"
+                                 Content="Xác nhận"
+                                 Command="{Binding VerifyLunaOtpCommand}"
+                                 Height="32" />
+                    </Grid>
+
+                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
+                      <TextBlock Text="{Binding LunaAuthStatus}"
+                                 TextWrapping="Wrap"
+                                 FontSize="12"
+                                 Foreground="{StaticResource Accent}" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+
+                <!-- Custom AI Model Card -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                      <ui:Button DockPanel.Dock="Right"
+                                 Appearance="Secondary"
+                                 Content="Sử dụng nguồn này"
+                                 Command="{Binding UseCustomModelCommand}"
+                                 Height="28"
+                                 FontSize="12" />
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Bot24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
+                        <TextBlock Text="Mô hình AI tự chọn" Style="{StaticResource CardTitle}" />
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="Hỗ trợ OpenAI, Ollama / LM Studio, Anthropic Claude, Google Gemini, Azure OpenAI. API key mã hoá cục bộ bằng Windows DPAPI."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               Margin="0,0,0,16" />
+
+                    <TextBlock Text="Profile nhà cung cấp" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding ByomProfiles}"
+                              SelectedItem="{Binding SelectedByomProfile}"
+                              DisplayMemberPath="Name"
+                              Height="32"
+                              Margin="0,0,0,12" />
+
+                    <TextBlock Text="Endpoint URL" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding SelectedByomProfile.Endpoint, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="http://localhost:11434/v1"
+                                FontFamily="{StaticResource MonoFont}"
+                                Height="32"
+                                Margin="0,0,0,12" />
+
+                    <TextBlock Text="Model ID" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding SelectedByomProfile.ModelId, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="gpt-4o-mini / qwen2.5:7b"
+                                FontFamily="{StaticResource MonoFont}"
+                                Height="32"
+                                Margin="0,0,0,12" />
+
+                    <TextBlock Text="API Key (lưu mã hoá DPAPI, không cần cho Ollama local)" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding ByomApiKeyInput, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="sk-..."
+                                FontFamily="{StaticResource MonoFont}"
+                                Height="32"
+                                Margin="0,0,0,16" />
+
+                    <ui:Button Content="Lưu &amp; Kiểm tra kết nối"
+                               Appearance="Primary"
+                               Icon="{ui:SymbolIcon CheckmarkCircle24}"
+                               Command="{Binding SaveAndCheckByomCommand}"
+                               Height="34"
+                               HorizontalAlignment="Left"
+                               Margin="0,0,0,12" />
+
+                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
+                      <TextBlock Text="{Binding ByomHealthText}"
+                                 TextWrapping="Wrap"
+                                 FontSize="12"
+                                 Foreground="{StaticResource Accent}" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- SETTINGS TAB 2: SECURITY & SANDBOX -->
+          <ScrollViewer Visibility="{Binding ShowSecurity, Converter={StaticResource BoolVis}}"
+                        VerticalScrollBarVisibility="Auto"
+                        Background="{StaticResource Canvas}"
+                        Padding="24">
+            <StackPanel MaxWidth="980">
+              <DockPanel Margin="0,0,0,4">
+                <ui:Button DockPanel.Dock="Right"
+                           Content="Chế độ An toàn (Tắt rủi ro)"
+                           Appearance="Primary"
+                           Icon="{ui:SymbolIcon ShieldCheckmark24}"
+                           Command="{Binding DisableAllRiskyToolsCommand}"
+                           Height="32" />
+                <TextBlock Text="Bảo mật &amp; Phạm vi Sandbox" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Text="{Binding SandboxWorkspacePath, StringFormat='Thư mục Sandbox mặc định: {0}  ·  5 công cụ rủi ro tắt mặc định, bật qua Windows Hello hoặc khoá cứng qua Registry/GPO.'}"
+                         FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+              <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="20" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Cấp quyền thư mục Sandbox" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                  <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="8" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0"
+                                Text="{Binding NewSandboxFolderInput, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Thêm thư mục được cấp phép Sandbox (vd: D:\Projects\MyDocs) — chặn ổ gốc, Windows, .ssh, Credentials…"
+                                Height="32" />
+                    <ui:Button Grid.Column="2"
+                               Appearance="Secondary"
+                               Content="Cấp quyền thư mục"
+                               Icon="{ui:SymbolIcon FolderAdd24}"
+                               Command="{Binding AddSandboxFolderCommand}"
+                               Height="32" />
+                  </Grid>
+
+                  <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
+                    <DockPanel>
+                      <ui:Button DockPanel.Dock="Right"
+                                 Appearance="Secondary"
+                                 Content="Đặt lại kho bí mật hỏng"
+                                 Command="{Binding ResetCorruptedSecretsCommand}"
+                                 Height="26" Padding="10,0" FontSize="11" Margin="10,0,0,0"
+                                 ToolTip="Chỉ kích hoạt khi kho bí mật DPAPI bị hỏng; luôn sao lưu trước khi đặt lại" />
+                      <TextBlock Text="{Binding SecurityNoticeText}" FontSize="12" Foreground="{StaticResource Accent}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- VIEW 4: LOCAL AUDIT LOG -->
+          <DockPanel Visibility="{Binding ShowAudit, Converter={StaticResource BoolVis}}"
+                     Background="{StaticResource Canvas}">
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,16">
+              <DockPanel>
+                <ui:Button DockPanel.Dock="Right"
+                           Appearance="Secondary"
+                           Content="Làm mới"
+                           Icon="{ui:SymbolIcon ArrowSync24}"
+                           Command="{Binding RefreshAuditLogCommand}"
+                           Height="32" />
+                <StackPanel>
+                  <TextBlock Text="Nhật ký Cục bộ (Local Audit Log)" Style="{StaticResource ScreenTitle}" />
+                  <TextBlock Text="Ghi nhận mọi lần bật/tắt công cụ rủi ro, xác thực Windows Hello, thao tác Sandbox và thực thi công cụ trong ngày."
+                             FontSize="12"
+                             Foreground="{StaticResource Muted}"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <Border Margin="24,16,24,24"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12">
+              <DataGrid ItemsSource="{Binding AuditRows}"
+                        AutoGenerateColumns="False"
+                        IsReadOnly="True"
+                        HeadersVisibility="Column"
+                        GridLinesVisibility="Horizontal"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        RowHeight="34"
+                        FontSize="13">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Giờ" Binding="{Binding TimeText}" Width="90" />
+                  <DataGridTextColumn Header="Nhóm" Binding="{Binding Category}" Width="100" />
+                  <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="210" />
+                  <DataGridTextColumn Header="Kết quả" Binding="{Binding Outcome}" Width="120" />
+                  <DataGridTextColumn Header="Chi tiết" Binding="{Binding Detail}" Width="*" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+          </DockPanel>
+
+          <!-- VIEW 5: OFFLINE VOICE & OWNER VOICEPRINT -->
+          <ScrollViewer Visibility="{Binding ShowVoice, Converter={StaticResource BoolVis}}"
+                        VerticalScrollBarVisibility="Auto"
+                        Background="{StaticResource Canvas}"
+                        Padding="24">
+            <StackPanel MaxWidth="980">
+              <TextBlock Text="Giọng nói Offline &amp; Dấu vân tay Giọng chủ" Style="{StaticResource ScreenTitle}" Margin="0,0,0,4" />
+              <TextBlock Text="Nhận diện tiếng Việt cục bộ chuẩn Luna Mobile bằng sherpa-onnx (VietASR Zipformer 68M + Silero VAD + 3D-Speaker, Apache-2.0), lưu dấu vân tay mã hoá DPAPI."
+                         FontSize="13"
+                         Foreground="{StaticResource Muted}"
+                         Margin="0,0,0,16" />
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Card 1: Voice Models -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                      <ui:SymbolIcon Symbol="ArrowDownload24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
+                      <TextBlock Text="Mô hình Giọng nói Cục bộ" Style="{StaticResource CardTitle}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding VoiceModelsStatus}"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               Margin="0,0,0,12" />
+
+                    <ProgressBar Value="{Binding VoiceDownloadProgress}"
+                                 Maximum="100"
+                                 Height="6"
+                                 Margin="0,0,0,12"
+                                 Visibility="{Binding IsDownloadingModels, Converter={StaticResource BoolVis}}" />
+
+                    <ui:Button Content="{Binding VoiceDownloadButtonText}"
+                               Appearance="Primary"
+                               Icon="{ui:SymbolIcon ArrowDownload24}"
+                               IsEnabled="{Binding CanDownloadVoiceModels}"
+                               Command="{Binding DownloadVoiceModelsCommand}"
+                               Height="34"
+                               HorizontalAlignment="Left"
+                               Margin="0,0,0,16" />
+
+                    <TextBlock Text="Từ đánh thức (Wake-word)" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding WakePhraseInput, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="lim ơi"
+                                Height="32"
+                                Margin="0,0,0,12" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                      <ui:Button Content="{Binding VoiceListenButtonText}"
+                                 Appearance="Secondary"
+                                 Icon="{ui:SymbolIcon Mic24}"
+                                 Command="{Binding ToggleVoiceListeningCommand}"
+                                 Height="34" />
+                    </StackPanel>
+
+                    <TextBlock Text="Mức âm lượng micro" Style="{StaticResource FieldLabel}" />
+                    <ProgressBar Value="{Binding MicLevelPercent}" Maximum="100" Height="6" Margin="0,0,0,8" />
+
+                    <TextBlock Text="{Binding VoicePartialTranscript, StringFormat='Nghe tạm: {0}'}"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12" />
+
+                    <TextBlock Text="Khoá API giọng đọc ngoài (tuỳ chọn, gắn riêng theo máy chủ TTS)" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <ui:PasswordBox x:Name="TtsApiKeyPasswordBox"
+                                      Grid.Column="0"
+                                      PasswordChanged="TtsApiKeyPasswordBox_PasswordChanged"
+                                      PlaceholderText="Nhập khoá API TTS riêng (để trống nếu xoá)"
+                                      Margin="0,0,8,0" />
+                      <ui:Button Grid.Column="1"
+                                 Appearance="Secondary"
+                                 Content="Lưu khoá TTS"
+                                 Click="SaveTtsApiKey_Click"
+                                 Height="32" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card 2: Owner Voiceprint -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                      <ui:SymbolIcon Symbol="PersonVoice24" Foreground="{StaticResource Accent}" FontSize="18" Margin="0,0,8,0" />
+                      <TextBlock Text="Dấu vân tay Giọng chủ" Style="{StaticResource CardTitle}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding VoiceprintStatus}"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               Margin="0,0,0,12" />
+
+                    <TextBlock Text="Tắt mặc định theo chính sách bảo mật. Khi đăng ký, Lim yêu cầu xác thực Windows Hello và thu 4 giây giọng nói mẫu để lưu vector đặc trưng mã hoá DPAPI."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{StaticResource Muted}"
+                               Margin="0,0,0,16" />
+
+                    <DockPanel Margin="0,0,0,16">
+                      <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding RequireOwnerVoiceprint}" VerticalAlignment="Center" />
+                      <TextBlock Text="Chỉ nhận lệnh khi khớp giọng chủ" FontSize="13" FontWeight="Medium" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                      <ui:Button Content="Đăng ký giọng chủ (4 giây)"
+                                 Appearance="Primary"
+                                 Icon="{ui:SymbolIcon Fingerprint24}"
+                                 Command="{Binding EnrollVoiceprintCommand}"
+                                 Height="34"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Content="Xoá giọng chủ"
+                                 Appearance="Secondary"
+                                 Icon="{ui:SymbolIcon Delete24}"
+                                 Command="{Binding ClearVoiceprintCommand}"
+                                 Height="34" />
+                    </StackPanel>
+
+                    <Border Background="{StaticResource AccentSoft}" CornerRadius="6" Padding="12,8">
+                      <TextBlock Text="{Binding VoiceStatusText}"
+                                 TextWrapping="Wrap"
+                                 FontSize="12"
+                                 Foreground="{StaticResource Accent}" />
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+
+            </Grid>
+          </DockPanel>
+
+          <!-- ==================== SECTION 7: ABOUT, HELP & FEEDBACK ==================== -->
+          <ScrollViewer Visibility="{Binding ShowAbout, Converter={StaticResource BoolVis}}"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24">
+              <TextBlock Text="Giới thiệu · Hướng dẫn · Góp ý" Style="{StaticResource ScreenTitle}" />
+              <TextBlock Text="Thông tin phiên bản Fizibox Lim Desktop, bảng phím tắt nhanh và kênh gửi góp ý / báo lỗi."
+                         FontSize="13"
+                         Foreground="{StaticResource Muted}"
+                         Margin="0,4,0,16" />
+
+              <!-- Card 1: About -->
+              <Border Background="{StaticResource Surface}"
+                      BorderBrush="{StaticResource Line}"
+                      BorderThickness="1"
+                      CornerRadius="12"
+                      Padding="20"
+                      Margin="0,0,0,16">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <ui:Button Appearance="Secondary"
+                                 Content="Kiểm tra cập nhật"
+                                 Command="{Binding CheckForUpdatesCommand}"
+                                 Height="30"
+                                 Padding="12,0"
+                                 FontSize="12"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Primary"
+                                 Content="fizibox.com"
+                                 Command="{Binding OpenExternalUrlCommand}"
+                                 CommandParameter="https://fizibox.com"
+                                 Height="30"
+                                 Padding="12,0"
+                                 FontSize="12" />
+                    </StackPanel>
+                    <StackPanel>
+                      <TextBlock Text="Fizibox Lim Desktop" Style="{StaticResource CardTitle}" />
+                      <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0">
+                        <Run Text="Phiên bản " />
+                        <Run Text="{Binding AppVersionText, Mode=OneWay}" />
+                        <Run Text="  ·  © 2026 Fizibox Corp  ·  Giấy phép mã nguồn mở MPL-2.0" />
+                      </TextBlock>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <TextBlock Text="Fizibox Lim Desktop đưa trợ lý AI Fizibox Luna (hoặc model AI của riêng bạn) xuống ngay màn hình làm việc trên Windows — gọn nhẹ, dữ liệu nằm trên máy bạn, giọng nói tiếng Việt offline và con người luôn kiểm soát mọi thao tác quan trọng."
+                             TextWrapping="Wrap"
+                             FontSize="13"
+                             Foreground="{StaticResource InkSecondary}"
+                             Margin="0,4,0,12" />
+
+                  <StackPanel Orientation="Horizontal">
+                    <ui:Button Appearance="Transparent"
+                               Content="Mã nguồn GitHub"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Transparent"
+                               Content="Chính sách bảo mật (SECURITY.md)"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/SECURITY.md"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Transparent"
+                               Content="Chính sách nhãn hiệu"
+                               Command="{Binding OpenExternalUrlCommand}"
+                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
+                               Height="28"
+                               Padding="10,0"
+                               FontSize="12" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Card 2: Help & Shortcuts -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Hướng dẫn nhanh &amp; Phím tắt" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                    <TextBlock Text="• Ctrl + Alt + Q — Mở Hỗ trợ nhanh (Dịch / Tóm tắt / Viết lại)" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Ctrl + Alt + S — Chụp vùng màn hình gửi AI phân tích" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Ctrl + Alt + M — Bật / tắt Overlay phụ đề họp 2 kênh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Nhấn nhanh Ctrl + C hai lần — Đưa đoạn chữ vào Hỗ trợ nhanh" FontSize="13" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="• Gọi giọng nói: nói 'Lim ơi' hoặc bấm nút Micro quanh Lim" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal">
+                      <ui:Button Appearance="Secondary"
+                                 Content="Mở hướng dẫn sử dụng"
+                                 Command="{Binding OpenUserGuideCommand}"
+                                 Height="32"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Transparent"
+                                 Content="Mở thư mục dữ liệu"
+                                 Command="{Binding OpenLocalDataFolderCommand}"
+                                 Height="32" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card 3: Feedback & Bug Report -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Góp ý &amp; Báo lỗi" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                    <TextBlock Text="Loại phản hồi" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding FeedbackCategories}"
+                              SelectedItem="{Binding SelectedFeedbackCategory}"
+                              Margin="0,0,0,8" />
+
+                    <TextBlock Text="Tiêu đề ngắn" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding FeedbackTitle, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="Ví dụ: Đề xuất thêm phím tắt..."
+                                Margin="0,0,0,8" />
+
+                    <TextBlock Text="Nội dung chi tiết" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding FeedbackBody, UpdateSourceTrigger=PropertyChanged}"
+                                AcceptsReturn="True"
+                                TextWrapping="Wrap"
+                                Height="76"
+                                VerticalScrollBarVisibility="Auto"
+                                PlaceholderText="Mô tả ngắn điều bạn muốn cải thiện hoặc lỗi gặp phải..."
+                                Margin="0,0,0,12" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                      <ui:Button Appearance="Primary"
+                                 Content="Gửi qua GitHub Issue"
+                                 Command="{Binding SubmitFeedbackToGitHubCommand}"
+                                 Height="32"
+                                 Margin="0,0,8,0" />
+                      <ui:Button Appearance="Transparent"
+                                 Content="Báo lỗi bảo mật"
+                                 Command="{Binding OpenExternalUrlCommand}"
+                                 CommandParameter="mailto:security@fizibox.com?subject=Fizibox%20Lim%20Desktop%20Security%20Report"
+                                 Height="32" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding FeedbackStatusText}"
+                               FontSize="12"
+                               Foreground="{StaticResource Accent}"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Status Bar 24px (Section 5.2 mandatory: Left status dot, Center mode, Right version + tools) -->
+    <Border Grid.Row="3"
+            Background="{StaticResource Surface2}"
+            BorderBrush="{StaticResource Line}"
+            BorderThickness="0,1,0,0"
+            Padding="12,0">
+      <Grid VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" Margin="0,0,6,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding StatusSummary}" FontSize="11" Foreground="{StaticResource InkSecondary}" />
+        </StackPanel>
+
+        <TextBlock Grid.Column="1"
+                   Text="{Binding ActiveModeLabel}"
+                   FontSize="11"
+                   FontWeight="Medium"
+                   Foreground="{StaticResource Accent}"
+                   HorizontalAlignment="Center" />
+
+        <TextBlock Grid.Column="2"
+                   FontSize="11"
+                   Foreground="{StaticResource Muted}"
+                   HorizontalAlignment="Right">
+          <Run Text="{Binding EnabledToolsSummary, Mode=OneWay}" />
+          <Run Text="  ·  Lim Desktop " />
+          <Run Text="{Binding AppVersionText, Mode=OneWay}" />
+        </TextBlock>
+      </Grid>
+    </Border>
+  </Grid>
+</ui:FluentWindow>

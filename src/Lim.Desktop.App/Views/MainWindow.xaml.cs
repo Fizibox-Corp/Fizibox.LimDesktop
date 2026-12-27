@@ -47,6 +47,12 @@ public partial class MainWindow : FluentWindow
     private void MenuSubtitleOverlay_Click(object sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.ToggleSubtitleOverlayCommand.Execute(null);
 
+    private void MenuTasksWindow_Click(object sender, RoutedEventArgs e) =>
+        (DataContext as MainViewModel)?.OpenTasksWindowCommand.Execute(null);
+
+    private void MenuMediaWindow_Click(object sender, RoutedEventArgs e) =>
+        (DataContext as MainViewModel)?.OpenMediaWindowCommand.Execute(null);
+
     private void MenuToggleMascot_Click(object sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.ToggleMascotCommand.Execute(null);
 

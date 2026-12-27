@@ -34,6 +34,8 @@ public partial class App : System.Windows.Application
     private QuickAssistWindow? _quickAssistWindow;
     private SubtitleOverlayWindow? _subtitleOverlay;
     private ScreenGuideOverlayWindow? _guideOverlay;
+    private TasksCalendarWindow? _tasksWindow;
+    private MediaDownloaderWindow? _mediaWindow;
     private GlobalHotkeyService? _hotkeys;
     private ClipboardWatchService? _clipboardWatch;
     private TextToSpeechService? _tts;
@@ -167,6 +169,31 @@ public partial class App : System.Windows.Application
                 _quickAssistWindow.OpenWithClipboard(sourceHwnd, explicitText, autoRun);
             });
 
+            void OpenTasksWindow() => Dispatcher.Invoke(() =>
+            {
+                _tasksWindow ??= new TasksCalendarWindow(vm);
+                _tasksWindow.Show();
+                if (_tasksWindow.WindowState == WindowState.Minimized)
+                {
+                    _tasksWindow.WindowState = WindowState.Normal;
+                }
+                _tasksWindow.Activate();
+            });
+
+            void OpenMediaWindow() => Dispatcher.Invoke(() =>
+            {
+                _mediaWindow ??= new MediaDownloaderWindow(vm);
+                _mediaWindow.Show();
+                if (_mediaWindow.WindowState == WindowState.Minimized)
+                {
+                    _mediaWindow.WindowState = WindowState.Normal;
+                }
+                _mediaWindow.Activate();
+            });
+
+            vm.OpenTasksWindowRequested = OpenTasksWindow;
+            vm.OpenMediaWindowRequested = OpenMediaWindow;
+
             void CaptureRegion() => Dispatcher.Invoke(() =>
             {
                 RegionCaptureWindow cap = new();
@@ -246,11 +273,7 @@ public partial class App : System.Windows.Application
             onSubtitleOverlay: ToggleSubtitleOverlay,
             onVoiceCommand: () => vm.ListenForCommandNowCommand.Execute(null),
             onStopSpeech: () => vm.StopStreamingCommand.Execute(null),
-            onOpenTasks: () => Dispatcher.Invoke(() =>
-            {
-                vm.NavigateSectionCommand.Execute("tasks");
-                ShowMainWindow();
-            }));
+            onOpenTasks: OpenTasksWindow);
 
         vm.MascotMoodChanged += mood => _mascotWindow?.SetMood(mood);
         vm.MascotSpeechRequested += (text, mood, sec) => _mascotWindow?.ShowSpeech(text, mood, sec);

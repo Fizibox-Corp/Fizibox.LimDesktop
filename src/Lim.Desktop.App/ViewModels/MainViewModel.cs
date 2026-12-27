@@ -120,6 +120,14 @@ public sealed partial class MainViewModel : ObservableObject
     public Action? RegionCaptureRequested { get; set; }
     public Action? RegionRecordRequested { get; set; }
     public Action? SubtitleOverlayToggleRequested { get; set; }
+    public Action? OpenTasksWindowRequested { get; set; }
+    public Action? OpenMediaWindowRequested { get; set; }
+
+    [RelayCommand]
+    private void OpenTasksWindow() => OpenTasksWindowRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenMediaWindow() => OpenMediaWindowRequested?.Invoke();
 
     public IAiProvider BuildActiveProvider() => CreateActiveProvider();
     public string GetActiveModelId() => IsLunaMode ? "luna-copilot" : _settings.GetActiveByomProfile().ModelId;
@@ -256,20 +264,29 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowChat))]
-    [NotifyPropertyChangedFor(nameof(ShowTasks))]
-    [NotifyPropertyChangedFor(nameof(ShowConnections))]
     [NotifyPropertyChangedFor(nameof(ShowTools))]
-    [NotifyPropertyChangedFor(nameof(ShowAudit))]
+    [NotifyPropertyChangedFor(nameof(ShowSettings))]
+    [NotifyPropertyChangedFor(nameof(ShowConnections))]
+    [NotifyPropertyChangedFor(nameof(ShowSecurity))]
     [NotifyPropertyChangedFor(nameof(ShowVoice))]
+    [NotifyPropertyChangedFor(nameof(ShowAudit))]
     [NotifyPropertyChangedFor(nameof(ShowAbout))]
     private string _activeSection = "chat";
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowConnections))]
+    [NotifyPropertyChangedFor(nameof(ShowSecurity))]
+    [NotifyPropertyChangedFor(nameof(ShowVoice))]
+    [NotifyPropertyChangedFor(nameof(ShowAudit))]
+    private string _settingsSubTab = "ai";
+
     public bool ShowChat => ActiveSection == "chat";
-    public bool ShowTasks => ActiveSection == "tasks";
-    public bool ShowConnections => ActiveSection == "connections";
     public bool ShowTools => ActiveSection == "tools";
-    public bool ShowAudit => ActiveSection == "audit";
-    public bool ShowVoice => ActiveSection == "voice";
+    public bool ShowSettings => ActiveSection == "settings";
+    public bool ShowConnections => ShowSettings && SettingsSubTab == "ai";
+    public bool ShowSecurity => ShowSettings && SettingsSubTab == "security";
+    public bool ShowVoice => ShowSettings && SettingsSubTab == "voice";
+    public bool ShowAudit => ShowSettings && SettingsSubTab == "audit";
     public bool ShowAbout => ActiveSection == "about";
 
     // About / Help / Feedback state
@@ -546,8 +563,50 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void NavigateSection(string section)
     {
-        ActiveSection = section;
-        if (section == "audit")
+        switch (section)
+        {
+            case "connections" or "ai":
+                ActiveSection = "settings";
+                SettingsSubTab = "ai";
+                break;
+            case "security":
+                ActiveSection = "settings";
+                SettingsSubTab = "security";
+                break;
+            case "voice":
+                ActiveSection = "settings";
+                SettingsSubTab = "voice";
+                break;
+            case "audit":
+                ActiveSection = "settings";
+                SettingsSubTab = "audit";
+                RefreshAuditLog();
+                break;
+            case "settings":
+                ActiveSection = "settings";
+                if (SettingsSubTab == "audit")
+                {
+                    RefreshAuditLog();
+                }
+                break;
+            case "tasks":
+                OpenTasksWindowRequested?.Invoke();
+                break;
+            case "media":
+                OpenMediaWindowRequested?.Invoke();
+                break;
+            default:
+                ActiveSection = section;
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void SelectSettingsTab(string tab)
+    {
+        ActiveSection = "settings";
+        SettingsSubTab = tab;
+        if (tab == "audit")
         {
             RefreshAuditLog();
         }
