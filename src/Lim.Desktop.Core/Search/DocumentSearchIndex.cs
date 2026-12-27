@@ -118,6 +118,11 @@ public sealed class DocumentSearchIndex
         await conn.OpenAsync(ct);
         await using SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
 
+        await using SqliteCommand getRowId = conn.CreateCommand();
+        getRowId.Transaction = tx;
+        getRowId.CommandText = "SELECT rowid FROM indexed_files WHERE path = $path;";
+        SqliteParameter gPath = getRowId.Parameters.Add("$path", SqliteType.Text);
+
         await using SqliteCommand upsertMeta = conn.CreateCommand();
         upsertMeta.Transaction = tx;
         upsertMeta.CommandText = """
@@ -140,12 +145,13 @@ public sealed class DocumentSearchIndex
 
         await using SqliteCommand deleteFts = conn.CreateCommand();
         deleteFts.Transaction = tx;
-        deleteFts.CommandText = "DELETE FROM files_fts WHERE path = $path;";
-        SqliteParameter dPath = deleteFts.Parameters.Add("$path", SqliteType.Text);
+        deleteFts.CommandText = "DELETE FROM files_fts WHERE rowid = $rid;";
+        SqliteParameter dRid = deleteFts.Parameters.Add("$rid", SqliteType.Integer);
 
         await using SqliteCommand insertFts = conn.CreateCommand();
         insertFts.Transaction = tx;
-        insertFts.CommandText = "INSERT INTO files_fts (path, file_name, content, folded) VALUES ($path, $name, $content, $folded);";
+        insertFts.CommandText = "INSERT INTO files_fts (rowid, path, file_name, content, folded) VALUES ($rid, $path, $name, $content, $folded);";
+        SqliteParameter fRid = insertFts.Parameters.Add("$rid", SqliteType.Integer);
         SqliteParameter fPath = insertFts.Parameters.Add("$path", SqliteType.Text);
         SqliteParameter fName = insertFts.Parameters.Add("$name", SqliteType.Text);
         SqliteParameter fContent = insertFts.Parameters.Add("$content", SqliteType.Text);
@@ -162,9 +168,13 @@ public sealed class DocumentSearchIndex
             pAt.Value = now;
             await upsertMeta.ExecuteNonQueryAsync(ct);
 
-            dPath.Value = entry.FullPath;
+            gPath.Value = entry.FullPath;
+            long rowId = Convert.ToInt64(await getRowId.ExecuteScalarAsync(ct));
+
+            dRid.Value = rowId;
             await deleteFts.ExecuteNonQueryAsync(ct);
 
+            fRid.Value = rowId;
             fPath.Value = entry.FullPath;
             fName.Value = entry.FileName;
             fContent.Value = entry.Content;
@@ -186,22 +196,87 @@ public sealed class DocumentSearchIndex
         await conn.OpenAsync(ct);
         await using SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
 
+        await using SqliteCommand getRowId = conn.CreateCommand();
+        getRowId.Transaction = tx;
+        getRowId.CommandText = "SELECT rowid FROM indexed_files WHERE path = $path;";
+        SqliteParameter gPath = getRowId.Parameters.Add("$path", SqliteType.Text);
+
         await using SqliteCommand delMeta = conn.CreateCommand();
         delMeta.Transaction = tx;
-        delMeta.CommandText = "DELETE FROM indexed_files WHERE path = $path;";
-        SqliteParameter mPath = delMeta.Parameters.Add("$path", SqliteType.Text);
+        delMeta.CommandText = "DELETE FROM indexed_files WHERE rowid = $rid;";
+        SqliteParameter mRid = delMeta.Parameters.Add("$rid", SqliteType.Integer);
 
         await using SqliteCommand delFts = conn.CreateCommand();
         delFts.Transaction = tx;
-        delFts.CommandText = "DELETE FROM files_fts WHERE path = $path;";
-        SqliteParameter fPath = delFts.Parameters.Add("$path", SqliteType.Text);
+        delFts.CommandText = "DELETE FROM files_fts WHERE rowid = $rid;";
+        SqliteParameter fRid = delFts.Parameters.Add("$rid", SqliteType.Integer);
 
         foreach (string path in paths)
         {
-            mPath.Value = path;
-            await delMeta.ExecuteNonQueryAsync(ct);
-            fPath.Value = path;
+            gPath.Value = path;
+            object? ridObj = await getRowId.ExecuteScalarAsync(ct);
+            if (ridObj is null || ridObj is DBNull)
+            {
+                continue;
+            }
+            long rid = Convert.ToInt64(ridObj);
+            fRid.Value = rid;
             await delFts.ExecuteNonQueryAsync(ct);
+            mRid.Value = rid;
+            await delMeta.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+    }
+
+    public async Task DeleteUnderRootAsync(string rootFolder, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rootFolder))
+        {
+            return;
+        }
+
+        string normalized = rootFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string prefix = normalized + Path.DirectorySeparatorChar;
+
+        await using SqliteConnection conn = new(_connectionString);
+        await conn.OpenAsync(ct);
+        await using SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct);
+
+        await using SqliteCommand selectIds = conn.CreateCommand();
+        selectIds.Transaction = tx;
+        selectIds.CommandText = "SELECT rowid FROM indexed_files WHERE path = $exact OR path LIKE $prefix ESCAPE '\\';";
+        selectIds.Parameters.AddWithValue("$exact", normalized);
+        selectIds.Parameters.AddWithValue("$prefix", EscapeLike(prefix) + "%");
+
+        List<long> rowIds = [];
+        await using (SqliteDataReader reader = await selectIds.ExecuteReaderAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                rowIds.Add(reader.GetInt64(0));
+            }
+        }
+
+        if (rowIds.Count > 0)
+        {
+            await using SqliteCommand delFts = conn.CreateCommand();
+            delFts.Transaction = tx;
+            delFts.CommandText = "DELETE FROM files_fts WHERE rowid = $rid;";
+            SqliteParameter fRid = delFts.Parameters.Add("$rid", SqliteType.Integer);
+
+            await using SqliteCommand delMeta = conn.CreateCommand();
+            delMeta.Transaction = tx;
+            delMeta.CommandText = "DELETE FROM indexed_files WHERE rowid = $rid;";
+            SqliteParameter mRid = delMeta.Parameters.Add("$rid", SqliteType.Integer);
+
+            foreach (long rid in rowIds)
+            {
+                fRid.Value = rid;
+                await delFts.ExecuteNonQueryAsync(ct);
+                mRid.Value = rid;
+                await delMeta.ExecuteNonQueryAsync(ct);
+            }
         }
 
         await tx.CommitAsync(ct);

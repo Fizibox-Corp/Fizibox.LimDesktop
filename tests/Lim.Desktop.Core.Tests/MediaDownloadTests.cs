@@ -33,6 +33,7 @@ public sealed class MediaDownloadTests
         Assert.Equal(normalized, mp3Args[sentinelIdx + 1]);
         Assert.Contains("--audio-format", mp3Args);
         Assert.Contains("mp3", mp3Args);
+        Assert.Contains("--progress", mp3Args);
 
         ToolDescriptor? desc = LimToolCatalog.Find("media.download");
         Assert.NotNull(desc);
@@ -102,6 +103,41 @@ public sealed class MediaDownloadTests
         {
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(tempDb)) File.Delete(tempDb);
+        }
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("10.0.0.5", true)]
+    [InlineData("169.254.169.254", true)]
+    [InlineData("192.168.1.10", true)]
+    [InlineData("::1", true)]
+    [InlineData("8.8.8.8", false)]
+    public void IsBlockedIpAddress_BlocksPrivateLoopbackAndLinkLocal(string ipStr, bool expectedBlocked)
+    {
+        System.Net.IPAddress ip = System.Net.IPAddress.Parse(ipStr);
+        Assert.Equal(expectedBlocked, MediaDownloadService.IsBlockedIpAddress(ip));
+    }
+
+    [Fact]
+    public async Task ValidateRemoteHostAndChooseUniqueFilePath_PreventSsrfAndOverwrite()
+    {
+        var (okLocal, _) = await MediaDownloadService.ValidateRemoteHostAsync(new Uri("https://localhost/file.pdf"));
+        Assert.False(okLocal);
+
+        string tempDir = Path.Combine(Path.GetTempPath(), $"lim-uniq-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string first = MediaDownloadService.ChooseUniqueFilePath(tempDir, "report.pdf");
+            await File.WriteAllTextAsync(first, "A");
+            string second = MediaDownloadService.ChooseUniqueFilePath(tempDir, "report.pdf");
+            Assert.NotEqual(first, second);
+            Assert.EndsWith("report (2).pdf", second);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
     }
 }

@@ -22,8 +22,8 @@ path = '''(?i)secrets\.dpapi$'''
 tags = ["dpapi", "local-secret"]
 
 [allowlist]
-description = "Allow test fixtures and pinned public release verification key"
-paths = [
-  '''^tests/''',
-  '''^src/Lim\.Desktop\.Updater/UpdateCheckerService\.cs$'''
+description = "Allow only pinned public release verification key PEM and synthetic test fixtures"
+regexes = [
+  '''-----BEGIN PUBLIC KEY-----[\s\S]*?-----END PUBLIC KEY-----''',
+  '''\b(sk-test-|fpt-sk-test-|dummy-key-|example-secret-)[A-Za-z0-9_-]+\b'''
 ]

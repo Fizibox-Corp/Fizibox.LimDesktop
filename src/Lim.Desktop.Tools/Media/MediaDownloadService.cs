@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Lim.Desktop.Core.Config;
@@ -199,6 +200,7 @@ public sealed class MediaDownloadService
             "--newline",
             "--restrict-filenames",
             "--print", "after_move:filepath",
+            "--progress",
             "-o", template
         ];
 
@@ -270,6 +272,12 @@ public sealed class MediaDownloadService
         if (!valid || string.IsNullOrEmpty(normalizedUrl))
         {
             return new MediaDownloadResult(false, null, error ?? "URL không hợp lệ.");
+        }
+
+        var (hostAllowed, hostError) = await ValidateRemoteHostAsync(new Uri(normalizedUrl), ct);
+        if (!hostAllowed)
+        {
+            return new MediaDownloadResult(false, null, hostError ?? "Địa chỉ máy chủ không được phép tải.");
         }
 
         await _archive.InitializeAsync(ct);
@@ -393,6 +401,97 @@ public sealed class MediaDownloadService
         }
     }
 
+    public const long MaxDirectDownloadBytes = 2L * 1024 * 1024 * 1024; // 2 GB cap
+
+    public static async Task<(bool Allowed, string? Error)> ValidateRemoteHostAsync(Uri uri, CancellationToken ct = default)
+    {
+        string host = uri.Host;
+        if (string.IsNullOrWhiteSpace(host) ||
+            host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, "Không cho phép tải từ localhost hoặc tên miền nội bộ (.local).");
+        }
+
+        if (IPAddress.TryParse(host, out IPAddress? literalIp))
+        {
+            return IsBlockedIpAddress(literalIp)
+                ? (false, "Không cho phép tải từ địa chỉ IP nội bộ hoặc loopback.")
+                : (true, null);
+        }
+
+        try
+        {
+            IPAddress[] addresses = await Dns.GetHostAddressesAsync(host, ct);
+            if (addresses.Length == 0)
+            {
+                return (false, "Không phân giải được tên miền đích.");
+            }
+
+            foreach (IPAddress ip in addresses)
+            {
+                if (IsBlockedIpAddress(ip))
+                {
+                    return (false, "Tên miền đích phân giải sang địa chỉ IP nội bộ/loopback nên bị chặn.");
+                }
+            }
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Không kiểm tra được tên miền đích: {ex.Message}");
+        }
+    }
+
+    public static bool IsBlockedIpAddress(IPAddress ip)
+    {
+        if (ip.IsIPv4MappedToIPv6)
+        {
+            ip = ip.MapToIPv4();
+        }
+
+        if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any))
+        {
+            return true;
+        }
+
+        byte[] b = ip.GetAddressBytes();
+        if (ip.AddressFamily == AddressFamily.InterNetwork && b.Length == 4)
+        {
+            // 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10 (CGNAT), 127.0.0.0/8, 169.254.0.0/16 (link-local), 172.16.0.0/12, 192.168.0.0/16
+            if (b[0] == 0 || b[0] == 10 || b[0] == 127) return true;
+            if (b[0] == 169 && b[1] == 254) return true;
+            if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true;
+            if (b[0] == 192 && b[1] == 168) return true;
+            if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return true;
+            return false;
+        }
+
+        if (ip.AddressFamily == AddressFamily.InterNetworkV6 && b.Length == 16)
+        {
+            if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6Multicast) return true;
+            if ((b[0] & 0xFE) == 0xFC) return true; // fc00::/7 ULA
+            return false;
+        }
+
+        return false;
+    }
+
+    public static string ChooseUniqueFilePath(string targetDir, string fileName)
+    {
+        string baseName = Path.GetFileNameWithoutExtension(fileName);
+        string ext = Path.GetExtension(fileName);
+        string candidate = Path.Combine(targetDir, fileName);
+        int counter = 2;
+        while (File.Exists(candidate))
+        {
+            candidate = Path.Combine(targetDir, $"{baseName} ({counter}){ext}");
+            counter++;
+        }
+        return candidate;
+    }
+
     private static async Task<MediaDownloadResult> DownloadDirectFileWithResumeAsync(
         string normalizedUrl,
         string targetDir,
@@ -407,52 +506,94 @@ public sealed class MediaDownloadService
             safeName = $"file-{DateTime.UtcNow:yyyyMMdd-HHmmss}.bin";
         }
 
-        string finalPath = Path.Combine(targetDir, safeName);
-        string partPath = finalPath + ".part";
-        long existingBytes = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+        // Isolate .part and .etag files per exact URL hash so concurrent/same-named downloads never collide
+        string urlHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedUrl))).ToLowerInvariant()[..16];
+        string partPath = Path.Combine(targetDir, $".limdl-{urlHash}.part");
+        string etagPath = Path.Combine(targetDir, $".limdl-{urlHash}.etag");
 
-        using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(15) };
+        using HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromMinutes(15) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("FiziboxLimDesktop/1.0");
-        using HttpRequestMessage req = new(HttpMethod.Get, uri);
-        if (existingBytes > 0)
-        {
-            req.Headers.Range = new RangeHeaderValue(existingBytes, null);
-        }
 
-        using HttpResponseMessage resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && File.Exists(partPath))
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            File.Move(partPath, finalPath, overwrite: true);
-            return new MediaDownloadResult(true, finalPath, $"Đã hoàn tất tệp: {safeName}");
-        }
+            long existingBytes = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+            string? savedValidator = File.Exists(etagPath) ? (await File.ReadAllTextAsync(etagPath, ct)).Trim() : null;
 
-        resp.EnsureSuccessStatusCode();
-        bool isResume = resp.StatusCode == HttpStatusCode.PartialContent && existingBytes > 0;
-        long totalBytes = (resp.Content.Headers.ContentLength ?? 0) + (isResume ? existingBytes : 0);
-
-        await using (FileStream fs = new(partPath, isResume ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None))
-        await using (Stream net = await resp.Content.ReadAsStreamAsync(ct))
-        {
-            byte[] buf = new byte[64 * 1024];
-            long written = isResume ? existingBytes : 0;
-            int read;
-            DateTime lastReport = DateTime.MinValue;
-            while ((read = await net.ReadAsync(buf, ct)) > 0)
+            using HttpRequestMessage req = new(HttpMethod.Get, uri);
+            if (existingBytes > 0 && !string.IsNullOrWhiteSpace(savedValidator))
             {
-                await fs.WriteAsync(buf.AsMemory(0, read), ct);
-                written += read;
-                if ((DateTime.UtcNow - lastReport).TotalMilliseconds >= 350)
+                req.Headers.Range = new RangeHeaderValue(existingBytes, null);
+                if (EntityTagHeaderValue.TryParse(savedValidator, out EntityTagHeaderValue? etagVal))
                 {
-                    lastReport = DateTime.UtcNow;
-                    string pct = totalBytes > 0 ? $" ({written * 100.0 / totalBytes:F0}%)" : string.Empty;
-                    onProgress?.Invoke($"Đang tải trực tiếp{pct} · {written / (1024.0 * 1024.0):F1} MB");
+                    req.Headers.IfRange = new RangeConditionHeaderValue(etagVal);
+                }
+                else if (DateTimeOffset.TryParse(savedValidator, out DateTimeOffset lastModVal))
+                {
+                    req.Headers.IfRange = new RangeConditionHeaderValue(lastModVal);
                 }
             }
+
+            using HttpResponseMessage resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+            {
+                // Discard stale partial file and retry cleanly from byte 0
+                if (File.Exists(partPath)) File.Delete(partPath);
+                if (File.Exists(etagPath)) File.Delete(etagPath);
+                continue;
+            }
+
+            resp.EnsureSuccessStatusCode();
+            bool isResume = resp.StatusCode == HttpStatusCode.PartialContent && existingBytes > 0;
+            long contentLength = resp.Content.Headers.ContentLength ?? 0;
+            long totalBytes = contentLength + (isResume ? existingBytes : 0);
+            if (totalBytes > MaxDirectDownloadBytes)
+            {
+                return new MediaDownloadResult(false, null, $"Tệp vượt quá giới hạn dung lượng tối đa ({MaxDirectDownloadBytes / (1024L * 1024 * 1024)} GB).");
+            }
+
+            string? respValidator = resp.Headers.ETag?.ToString() ?? resp.Content.Headers.LastModified?.ToString("R");
+            if (!string.IsNullOrWhiteSpace(respValidator))
+            {
+                await File.WriteAllTextAsync(etagPath, respValidator, ct);
+            }
+
+            await using (FileStream fs = new(partPath, isResume ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None))
+            await using (Stream net = await resp.Content.ReadAsStreamAsync(ct))
+            {
+                byte[] buf = new byte[64 * 1024];
+                long written = isResume ? existingBytes : 0;
+                int read;
+                DateTime lastReport = DateTime.MinValue;
+                while ((read = await net.ReadAsync(buf, ct)) > 0)
+                {
+                    written += read;
+                    if (written > MaxDirectDownloadBytes)
+                    {
+                        fs.Close();
+                        if (File.Exists(partPath)) File.Delete(partPath);
+                        if (File.Exists(etagPath)) File.Delete(etagPath);
+                        return new MediaDownloadResult(false, null, $"Tệp vượt quá giới hạn dung lượng tối đa ({MaxDirectDownloadBytes / (1024L * 1024 * 1024)} GB).");
+                    }
+
+                    await fs.WriteAsync(buf.AsMemory(0, read), ct);
+                    if ((DateTime.UtcNow - lastReport).TotalMilliseconds >= 350)
+                    {
+                        lastReport = DateTime.UtcNow;
+                        string pct = totalBytes > 0 ? $" ({written * 100.0 / totalBytes:F0}%)" : string.Empty;
+                        onProgress?.Invoke($"Đang tải trực tiếp{pct} · {written / (1024.0 * 1024.0):F1} MB");
+                    }
+                }
+            }
+
+            string finalPath = ChooseUniqueFilePath(targetDir, safeName);
+            File.Move(partPath, finalPath, overwrite: false);
+            if (File.Exists(etagPath)) File.Delete(etagPath);
+
+            double finalMb = new FileInfo(finalPath).Length / (1024.0 * 1024.0);
+            return new MediaDownloadResult(true, finalPath, $"Đã tải trực tiếp ({finalMb:F1} MB): {Path.GetFileName(finalPath)}");
         }
 
-        File.Move(partPath, finalPath, overwrite: true);
-        double finalMb = new FileInfo(finalPath).Length / (1024.0 * 1024.0);
-        return new MediaDownloadResult(true, finalPath, $"Đã tải trực tiếp ({finalMb:F1} MB): {safeName}");
+        return new MediaDownloadResult(false, null, "Không thể tải tệp trực tiếp sau khi thử lại.");
     }
 
     private async Task<string> EnsureYtDlpAsync(Action<string>? onProgress, CancellationToken ct)

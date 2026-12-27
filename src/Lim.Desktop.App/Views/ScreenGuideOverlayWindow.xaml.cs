@@ -49,6 +49,11 @@ public partial class ScreenGuideOverlayWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
+            if (!IsVisible)
+            {
+                Show();
+            }
+
             double dpiScaleX = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
             double dpiScaleY = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
 
@@ -67,11 +72,6 @@ public partial class ScreenGuideOverlayWindow : Window
             Canvas.SetLeft(LabelBadge, Math.Max(8, dipX));
             Canvas.SetTop(LabelBadge, Math.Max(8, dipY - 38));
             LabelBadge.Visibility = Visibility.Visible;
-
-            if (!IsVisible)
-            {
-                Show();
-            }
 
             _hideTimer.Stop();
             _hideTimer.Start();

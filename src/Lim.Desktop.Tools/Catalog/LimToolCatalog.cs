@@ -75,7 +75,7 @@ public static class LimToolCatalog
 
         // Media (1)
         new("media.download", "Tiện ích", "Tải Video / Tách MP3", "Tải video (MP4) hoặc tách âm thanh (MP3) sạch không quảng cáo vào thư mục tải về", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
-        new("docs.search", "Tệp tin", "Tìm kiếm tài liệu (FTS5)", "Tìm siêu tốc theo tên tệp và nội dung bên trong (PDF, Word, Excel, PowerPoint, Text) trong các thư mục đã lập chỉ mục", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: true),
+        new("docs.search", "Tệp tin", "Tìm kiếm tài liệu (FTS5)", "Tìm siêu tốc theo tên tệp và nội dung bên trong (PDF, Word, Excel, PowerPoint, Text) trong các thư mục được phép", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: false),
 
         // Hard-Denied (3)
         new("denied.arbitrary_bypass", "Cấm", "Chạy mã bỏ qua kiểm duyệt", "Bị cấm cứng: thực thi lệnh tự do không qua danh mục", ToolPermissionLevel.Denied, ToolRiskTier.HardDenied),

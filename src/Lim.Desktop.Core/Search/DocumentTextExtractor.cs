@@ -12,11 +12,11 @@ public static class DocumentTextExtractor
 
     private static readonly HashSet<string> PlainTextExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".xml", ".yaml", ".yml",
-        ".ini", ".cfg", ".conf", ".log", ".ics", ".srt", ".vtt", ".html", ".htm", ".css",
+        ".txt", ".md", ".markdown", ".csv", ".tsv", ".xml",
+        ".log", ".ics", ".srt", ".vtt", ".html", ".htm", ".css",
         ".cs", ".fs", ".vb", ".js", ".jsx", ".ts", ".tsx", ".py", ".go", ".rs", ".java",
-        ".kt", ".c", ".h", ".cpp", ".hpp", ".sql", ".ps1", ".sh", ".bat", ".cmd",
-        ".csproj", ".sln", ".slnx", ".xaml", ".props", ".targets", ".toml"
+        ".kt", ".c", ".h", ".cpp", ".hpp", ".sql",
+        ".csproj", ".sln", ".slnx", ".xaml", ".props", ".targets"
     };
 
     private static readonly HashSet<string> OpenXmlExtensions = new(StringComparer.OrdinalIgnoreCase)

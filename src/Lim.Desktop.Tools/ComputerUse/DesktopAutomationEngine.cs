@@ -503,6 +503,80 @@ public sealed class DesktopAutomationEngine
         return (true, $"Đã chuyển tiêu điểm sang cửa sổ \"{matchedTitle}\".");
     }
 
+    private static readonly HashSet<string> SensitiveProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cmd", "powershell", "pwsh", "windowsterminal", "wt", "conhost",
+        "consent", "credentialuibroker", "lockapp", "regedit", "mmc",
+        "taskmgr", "msiexec", "wscript", "cscript", "bash", "wsl"
+    };
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    public static bool ContainsWindowsKey(string hotkey)
+    {
+        if (string.IsNullOrWhiteSpace(hotkey))
+        {
+            return false;
+        }
+
+        foreach (string part in hotkey.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (part.Equals("WIN", StringComparison.OrdinalIgnoreCase) ||
+                part.Equals("LWIN", StringComparison.OrdinalIgnoreCase) ||
+                part.Equals("RWIN", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public bool IsSensitiveForegroundWindow(out string reason)
+    {
+        reason = string.Empty;
+        nint hwnd = GetForegroundWindow();
+        if (hwnd == 0)
+        {
+            return false;
+        }
+
+        string title = ReadWindowTitle(hwnd);
+        if (title.Equals("Run", StringComparison.OrdinalIgnoreCase) ||
+            title.Equals("Chạy", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("User Account Control", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("Windows Security", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("Bảo mật Windows", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("Password", StringComparison.OrdinalIgnoreCase) ||
+            title.Contains("Mật khẩu", StringComparison.OrdinalIgnoreCase))
+        {
+            reason = $"cửa sổ nhạy cảm ({title})";
+            return true;
+        }
+
+        try
+        {
+            _ = GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid > 0)
+            {
+                using System.Diagnostics.Process proc = System.Diagnostics.Process.GetProcessById((int)pid);
+                if (SensitiveProcessNames.Contains(proc.ProcessName))
+                {
+                    reason = $"tiến trình nhạy cảm ({proc.ProcessName})";
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            // Fail closed when process identity cannot be read (e.g., elevated/UAC window)
+            reason = "cửa sổ đặc quyền cao hoặc không xác minh được tiến trình";
+            return true;
+        }
+
+        return false;
+    }
+
     public static bool TryParseHotkey(string hotkey, out List<ushort> virtualKeys)
     {
         virtualKeys = [];
@@ -592,7 +666,7 @@ public sealed class DesktopAutomationEngine
         using Bitmap bmp = new(screen.Width, screen.Height);
         using Graphics g = Graphics.FromImage(bmp);
         g.CopyFromScreen(screen.Location, System.Drawing.Point.Empty, screen.Size);
-        ulong frameHash = ComputeFastImageHash(bmp);
+        ulong frameHash = ComputeFastImageHash(bmp) ^ ComputeTargetsHash(targets);
         if (frameHash == _lastScreenHash && !string.IsNullOrEmpty(_lastAnnotatedPath) && File.Exists(_lastAnnotatedPath))
         {
             return _lastAnnotatedPath;
@@ -617,5 +691,30 @@ public sealed class DesktopAutomationEngine
         bmp.Save(path, ImageFormat.Png);
         _lastAnnotatedPath = path;
         return path;
+    }
+
+    private static ulong ComputeTargetsHash(IReadOnlyList<UiElementTarget> targets)
+    {
+        ulong hash = 14695981039346656037UL;
+        foreach (UiElementTarget el in targets)
+        {
+            unchecked
+            {
+                hash = (hash ^ (ulong)el.Id) * 1099511628211UL;
+                hash = (hash ^ (ulong)el.Bounds.X) * 1099511628211UL;
+                hash = (hash ^ (ulong)el.Bounds.Y) * 1099511628211UL;
+                hash = (hash ^ (ulong)el.Bounds.Width) * 1099511628211UL;
+                hash = (hash ^ (ulong)el.Bounds.Height) * 1099511628211UL;
+                foreach (char c in el.Name)
+                {
+                    hash = (hash ^ c) * 1099511628211UL;
+                }
+                foreach (char c in el.ControlType)
+                {
+                    hash = (hash ^ c) * 1099511628211UL;
+                }
+            }
+        }
+        return hash;
     }
 }

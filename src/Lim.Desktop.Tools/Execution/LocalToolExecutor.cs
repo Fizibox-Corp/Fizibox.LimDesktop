@@ -159,13 +159,16 @@ public sealed class LocalToolExecutor
             return simResult;
         }
 
-        // Opt-in Auto Computer Use: when explicitly enabled by user (via Windows Hello) and not locked by GPO,
-        // allow computer.click/type/hotkey to run fluidly without per-step prompts while keeping all pre-flight & lock guards
+        // Opt-in Auto Computer Use: keep computer.hotkey at Ask (prevents Win+R / shell escape),
+        // and fall back to Ask whenever the foreground window is a shell, Run dialog, UAC, or elevated/password prompt.
         bool autoModeRequested = context.AllowAutoComputerUse || context.ComputerUseMode == ComputerUseMode.Auto;
+        bool isAutoEligibleComputerTool = descriptor.Id.Equals("computer.click", StringComparison.OrdinalIgnoreCase)
+            || descriptor.Id.Equals("computer.type", StringComparison.OrdinalIgnoreCase);
         if (effectiveOutcome == ToolDecisionOutcome.RequireConfirmation &&
-            isComputerInputTool &&
+            isAutoEligibleComputerTool &&
             autoModeRequested &&
-            !_policyEngine.IsRiskyLockedByEnterprisePolicy())
+            !_policyEngine.IsRiskyLockedByEnterprisePolicy() &&
+            !_desktop.IsSensitiveForegroundWindow(out _))
         {
             effectiveOutcome = ToolDecisionOutcome.AllowAuto;
         }
@@ -934,16 +937,31 @@ public sealed class LocalToolExecutor
         return new ToolExecutionResult(res.Succeeded, res.Succeeded ? res.Message : string.Empty, res.Succeeded ? null : res.Message);
     }
 
-    private static async Task<ToolExecutionResult> ExecuteDocsSearchAsync(JsonElement args, CancellationToken ct)
+    private async Task<ToolExecutionResult> ExecuteDocsSearchAsync(JsonElement args, CancellationToken ct)
     {
         string query = ReadString(args, "query");
         int limit = Math.Clamp(ReadInt(args, "limit", 10), 1, 25);
         Lim.Desktop.Core.Search.DocumentSearchIndex index = new();
         await index.InitializeAsync(ct);
-        IReadOnlyList<Lim.Desktop.Core.Search.DocumentSearchHit> hits = await index.SearchAsync(query, Lim.Desktop.Core.Search.DocumentFilterCategory.All, limit, ct);
+        IReadOnlyList<Lim.Desktop.Core.Search.DocumentSearchHit> rawHits = await index.SearchAsync(query, Lim.Desktop.Core.Search.DocumentFilterCategory.All, limit * 3, ct);
+
+        // Enforce PathSandbox (including GPO AllowedDirectoriesOverride) on every returned hit
+        List<Lim.Desktop.Core.Search.DocumentSearchHit> hits = [];
+        foreach (Lim.Desktop.Core.Search.DocumentSearchHit h in rawHits)
+        {
+            if (_sandbox.CheckPath(h.FullPath).Allowed)
+            {
+                hits.Add(h);
+                if (hits.Count >= limit)
+                {
+                    break;
+                }
+            }
+        }
+
         if (hits.Count == 0)
         {
-            return new ToolExecutionResult(true, $"Không tìm thấy tài liệu nào khớp \"{query}\" trong chỉ mục hiện tại.", null);
+            return new ToolExecutionResult(true, $"Không tìm thấy tài liệu nào trong phạm vi thư mục được phép khớp \"{query}\".", null);
         }
 
         StringBuilder sb = new();

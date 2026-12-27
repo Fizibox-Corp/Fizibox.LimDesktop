@@ -76,18 +76,19 @@ public sealed class DocumentIndexWorker : IDisposable
 
                 try
                 {
-                    FileSystemWatcher watcher = new(raw)
+                    string watchedRoot = raw;
+                    FileSystemWatcher watcher = new(watchedRoot)
                     {
                         IncludeSubdirectories = true,
                         NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
                     };
-                    watcher.Created += (_, e) => EnqueueSingleFile(e.FullPath, isDelete: false);
-                    watcher.Changed += (_, e) => EnqueueSingleFile(e.FullPath, isDelete: false);
-                    watcher.Deleted += (_, e) => EnqueueSingleFile(e.FullPath, isDelete: true);
+                    watcher.Created += (_, e) => EnqueueSingleFile(watchedRoot, e.FullPath, isDelete: false);
+                    watcher.Changed += (_, e) => EnqueueSingleFile(watchedRoot, e.FullPath, isDelete: false);
+                    watcher.Deleted += (_, e) => EnqueueSingleFile(watchedRoot, e.FullPath, isDelete: true);
                     watcher.Renamed += (_, e) =>
                     {
-                        EnqueueSingleFile(e.OldFullPath, isDelete: true);
-                        EnqueueSingleFile(e.FullPath, isDelete: false);
+                        EnqueueSingleFile(watchedRoot, e.OldFullPath, isDelete: true);
+                        EnqueueSingleFile(watchedRoot, e.FullPath, isDelete: false);
                     };
                     watcher.EnableRaisingEvents = true;
                     _watchers.Add(watcher);
@@ -127,9 +128,9 @@ public sealed class DocumentIndexWorker : IDisposable
         }
     }
 
-    private void EnqueueSingleFile(string path, bool isDelete)
+    private void EnqueueSingleFile(string watchedRoot, string path, bool isDelete)
     {
-        if (string.IsNullOrWhiteSpace(path) || IsPathInExcludedDirectory(path))
+        if (string.IsNullOrWhiteSpace(path) || IsPathInExcludedDirectory(watchedRoot, path))
         {
             return;
         }
@@ -385,12 +386,23 @@ public sealed class DocumentIndexWorker : IDisposable
         }
     }
 
-    private static bool IsPathInExcludedDirectory(string fullPath)
+    public static bool IsPathInExcludedDirectory(string watchedRoot, string fullPath)
     {
-        string[] segments = fullPath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        foreach (string s in segments)
+        string relative;
+        try
         {
-            if (ExcludedDirectoryNames.Contains(s))
+            relative = Path.GetRelativePath(watchedRoot, fullPath);
+        }
+        catch
+        {
+            return false;
+        }
+
+        string[] segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        // Only check intermediate directory segments under the watched root (not ancestor segments like AppData)
+        for (int i = 0; i < segments.Length - 1; i++)
+        {
+            if (ExcludedDirectoryNames.Contains(segments[i]))
             {
                 return true;
             }

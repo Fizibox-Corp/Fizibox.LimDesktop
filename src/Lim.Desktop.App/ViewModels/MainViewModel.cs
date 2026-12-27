@@ -1521,6 +1521,10 @@ public sealed partial class MainViewModel : ObservableObject
                 StopSpeakRequested?.Invoke();
             }
 
+            HashSet<string> offeredToolNames = enabledTools is null
+                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                : enabledTools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             for (int turn = 0; turn < 10; turn++)
             {
                 List<AiToolCall> roundToolCalls = [];
@@ -1610,6 +1614,17 @@ public sealed partial class MainViewModel : ObservableObject
                 foreach (AiToolCall call in roundToolCalls)
                 {
                     _streamCts.Token.ThrowIfCancellationRequested();
+                    if (!offeredToolNames.Contains(call.Name))
+                    {
+                        _auditLogger.Record("tool", call.Name, "denied", "Model gọi công cụ không nằm trong danh sách được mời.");
+                        workingHistory.Add(new AiChatMessage(
+                            AiRole.Tool,
+                            $"[Từ chối] Công cụ '{call.Name}' không được cấp trong phiên này.",
+                            ToolCallId: call.Id,
+                            ToolName: call.Name));
+                        continue;
+                    }
+
                     string toolId = MapFunctionNameToToolId(call.Name);
                     StatusSummary = $"Đang chạy công cụ {toolId}…";
                     if (!hasRealText)
@@ -2979,12 +2994,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (_settings.IndexedFolders.Count == 0)
         {
             _settings.IndexedFolders.Add(_sandbox.WorkspaceRoot);
-            string docsDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-            if (!string.IsNullOrWhiteSpace(docsDir) && Directory.Exists(docsDir) &&
-                !_settings.IndexedFolders.Contains(docsDir, StringComparer.OrdinalIgnoreCase))
-            {
-                _settings.IndexedFolders.Add(docsDir);
-            }
             _settingsStore.Save(_settings);
         }
 
@@ -3104,7 +3113,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveIndexedFolder(string? folderPath)
+    private async Task RemoveIndexedFolderAsync(string? folderPath)
     {
         if (string.IsNullOrWhiteSpace(folderPath))
         {
@@ -3115,6 +3124,11 @@ public sealed partial class MainViewModel : ObservableObject
         _settingsStore.Save(_settings);
         RefreshIndexedFolderChips();
         _docIndexWorker?.ConfigureWatchers(_settings.IndexedFolders);
+        if (_docSearchIndex is not null)
+        {
+            await _docSearchIndex.DeleteUnderRootAsync(folderPath);
+            await RunDocumentSearchAsync();
+        }
     }
 
     [RelayCommand]

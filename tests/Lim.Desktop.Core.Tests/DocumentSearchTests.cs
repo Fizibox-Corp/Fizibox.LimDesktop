@@ -120,4 +120,34 @@ public sealed class DocumentSearchTests
             if (File.Exists(dbPath)) File.Delete(dbPath);
         }
     }
+
+    [Fact]
+    public async Task DeleteUnderRootAndWatcherExclusion_WorkCorrectly()
+    {
+        // Watcher must NOT reject paths simply because the watched root itself sits under AppData
+        string watchedRoot = @"C:\Users\demo\AppData\Local\LimDesktop\workspace";
+        Assert.False(DocumentIndexWorker.IsPathInExcludedDirectory(watchedRoot, Path.Combine(watchedRoot, "notes.md")));
+        Assert.True(DocumentIndexWorker.IsPathInExcludedDirectory(watchedRoot, Path.Combine(watchedRoot, "node_modules", "pkg.js")));
+
+        string dbPath = Path.Combine(Path.GetTempPath(), $"lim-del-root-{Guid.NewGuid():N}.db");
+        try
+        {
+            DocumentSearchIndex index = new(dbPath);
+            await index.InitializeAsync();
+            await index.UpsertBatchAsync(
+            [
+                new DocumentIndexEntry(@"C:\FolderA\secret.txt", "secret.txt", ".txt", 50, DateTime.UtcNow.Ticks, "Nội dung thư mục A"),
+                new DocumentIndexEntry(@"C:\FolderB\keep.txt", "keep.txt", ".txt", 50, DateTime.UtcNow.Ticks, "Nội dung thư mục B")
+            ]);
+
+            await index.DeleteUnderRootAsync(@"C:\FolderA");
+            Assert.Empty(await index.SearchAsync("thư mục A"));
+            Assert.Single(await index.SearchAsync("thư mục B"));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath)) File.Delete(dbPath);
+        }
+    }
 }

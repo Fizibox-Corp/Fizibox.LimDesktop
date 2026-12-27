@@ -8,9 +8,13 @@
 | --- | --- | --- |
 | `WPF-UI` | MIT | Fluent Windows 11 UI controls and theming |
 | `CommunityToolkit.Mvvm` | MIT | MVVM source generators and observable commands |
-| `Microsoft.Data.Sqlite` | MIT | Local SQLite storage for conversations, tasks, and `.ics` cache |
+| `Microsoft.Data.Sqlite` | MIT | Local SQLite storage for conversations, tasks, `.ics` cache, and FTS5 index |
+| `SQLitePCLRaw.bundle_e_sqlite3` | Apache-2.0 (native SQLite: Public Domain) | Bundled native SQLite engine used by `Microsoft.Data.Sqlite` |
+| `System.Security.Cryptography.ProtectedData` | MIT | Windows DPAPI encryption for local secrets and voiceprints |
+| `System.Speech` | MIT | Optional Windows speech synthesis fallback |
 | `NAudio` | MIT | Windows audio capture (WASAPI Loopback & WaveIn) and playback |
 | `org.k2fsa.sherpa.onnx` | Apache-2.0 | Offline speech recognition (STT), VAD, speaker embedding, and TTS |
+| `Microsoft.ML.OnnxRuntime` (bundled with `sherpa-onnx`) | MIT | Local ONNX model inference runtime |
 | `xunit` / `Microsoft.NET.Test.Sdk` | Apache-2.0 / MIT | Automated unit testing (test projects only) |
 
 ## Bundled Fonts
