@@ -545,7 +545,18 @@ public sealed partial class MainViewModel : ObservableObject
     private string _docSearchTimingText = string.Empty;
 
     partial void OnDocSearchQueryChanged(string value) => TriggerDebouncedDocumentSearch();
-    partial void OnSelectedDocSearchCategoryChanged(string value) => TriggerDebouncedDocumentSearch();
+    // Khi đổi ngôn ngữ chỉ thay nhãn danh mục, không được khởi tạo chỉ mục/quét thư mục nếu người dùng chưa mở Tìm tài liệu.
+    private bool _syncingLocalizedLabels;
+
+    partial void OnSelectedDocSearchCategoryChanged(string value)
+    {
+        if (_syncingLocalizedLabels)
+        {
+            return;
+        }
+
+        TriggerDebouncedDocumentSearch();
+    }
 
     // Lim LAN Share (opt-in HTTPS TLS peer-to-peer between Windows Lim machines)
     private LimLanShareService? _lanShare;
@@ -597,22 +608,30 @@ public sealed partial class MainViewModel : ObservableObject
         bool isEn = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
 
         int prevCatIdx = Math.Max(0, DocSearchCategoryOptions.IndexOf(SelectedDocSearchCategory));
-        DocSearchCategoryOptions.Clear();
-        if (isEn)
+        _syncingLocalizedLabels = true;
+        try
         {
-            DocSearchCategoryOptions.Add("All file types");
-            DocSearchCategoryOptions.Add("Documents (PDF, Word, Text)");
-            DocSearchCategoryOptions.Add("Spreadsheets & Slides");
-            DocSearchCategoryOptions.Add("Code & Text");
+            DocSearchCategoryOptions.Clear();
+            if (isEn)
+            {
+                DocSearchCategoryOptions.Add("All file types");
+                DocSearchCategoryOptions.Add("Documents (PDF, Word, Text)");
+                DocSearchCategoryOptions.Add("Spreadsheets & Slides");
+                DocSearchCategoryOptions.Add("Code & Text");
+            }
+            else
+            {
+                DocSearchCategoryOptions.Add("Tất cả loại tệp");
+                DocSearchCategoryOptions.Add("Tài liệu (PDF, Word, Text)");
+                DocSearchCategoryOptions.Add("Bảng tính & Slide");
+                DocSearchCategoryOptions.Add("Mã nguồn & Văn bản");
+            }
+            SelectedDocSearchCategory = DocSearchCategoryOptions[Math.Min(prevCatIdx, DocSearchCategoryOptions.Count - 1)];
         }
-        else
+        finally
         {
-            DocSearchCategoryOptions.Add("Tất cả loại tệp");
-            DocSearchCategoryOptions.Add("Tài liệu (PDF, Word, Text)");
-            DocSearchCategoryOptions.Add("Bảng tính & Slide");
-            DocSearchCategoryOptions.Add("Mã nguồn & Văn bản");
+            _syncingLocalizedLabels = false;
         }
-        SelectedDocSearchCategory = DocSearchCategoryOptions[Math.Min(prevCatIdx, DocSearchCategoryOptions.Count - 1)];
 
         if (StatusSummary is "Sẵn sàng" or "Ready")
         {
