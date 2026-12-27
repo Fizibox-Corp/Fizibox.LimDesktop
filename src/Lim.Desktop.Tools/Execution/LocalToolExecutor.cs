@@ -303,7 +303,8 @@ public sealed class LocalToolExecutor
             Directory.CreateDirectory(dir);
         }
 
-        if (File.Exists(fullPath))
+        bool existedBefore = File.Exists(fullPath);
+        if (existedBefore)
         {
             using FileStream existingCheck = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             SandboxCheckResult existingHandle = _sandbox.ValidateOpenedFileHandle(existingCheck.SafeFileHandle);
@@ -321,16 +322,42 @@ public sealed class LocalToolExecutor
             }
         }
 
-        using FileStream writeStream = new(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        SandboxCheckResult writeHandle = _sandbox.ValidateOpenedFileHandle(writeStream.SafeFileHandle);
-        if (!writeHandle.Allowed)
+        // Open without truncating first so a swapped junction/target outside sandbox is never truncated before handle check
+        bool writeRejected = false;
+        string? writeRejectReason = null;
+        using (FileStream writeStream = new(fullPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
         {
-            return new ToolExecutionResult(false, string.Empty, writeHandle.Reason ?? "Handle tệp ghi nằm ngoài phạm vi cho phép.");
+            SandboxCheckResult writeHandle = _sandbox.ValidateOpenedFileHandle(writeStream.SafeFileHandle);
+            if (!writeHandle.Allowed)
+            {
+                writeRejected = true;
+                writeRejectReason = writeHandle.Reason ?? "Handle tệp ghi nằm ngoài phạm vi cho phép.";
+            }
+            else
+            {
+                writeStream.SetLength(0);
+                byte[] payloadBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content);
+                writeStream.Write(payloadBytes, 0, payloadBytes.Length);
+                writeStream.Flush();
+            }
         }
 
-        byte[] payloadBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content);
-        writeStream.Write(payloadBytes, 0, payloadBytes.Length);
-        writeStream.Flush();
+        if (writeRejected)
+        {
+            if (!existedBefore)
+            {
+                try
+                {
+                    File.Delete(fullPath);
+                }
+                catch
+                {
+                }
+            }
+
+            return new ToolExecutionResult(false, string.Empty, writeRejectReason);
+        }
+
         return new ToolExecutionResult(true, $"Đã ghi tệp: {fullPath}");
     }
 
@@ -984,7 +1011,8 @@ public sealed class LocalToolExecutor
                 || lower.EndsWith("password", StringComparison.Ordinal);
 
             string rawVal = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText();
-            string safeVal = isSecretField ? "***" : RedactInlineSecrets(rawVal);
+            // Redact inline secrets first, then cap audit entry size at 2000 chars so 32KB file.write payloads do not bloat JSONL logs
+            string safeVal = isSecretField ? "***" : TruncateForAudit(RedactInlineSecrets(rawVal), 2000);
             parts.Add($"{prop.Name}={safeVal}");
         }
 

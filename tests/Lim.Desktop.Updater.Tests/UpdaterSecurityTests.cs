@@ -141,6 +141,15 @@ public sealed class UpdaterSecurityTests : IDisposable
         string sig = Convert.ToBase64String(ecdsa.SignData(Encoding.UTF8.GetBytes(payload), System.Security.Cryptography.HashAlgorithmName.SHA256));
         Assert.True(UpdateCheckerService.VerifyCatalogSignature(payload, sig, pubPem));
         Assert.False(UpdateCheckerService.VerifyCatalogSignature(payload + " ", sig, pubPem));
+
+        // Verify real production Key Vault sample signature against pinned release public key
+        byte[] prodSampleBody = Convert.FromBase64String("eyJsYXRlc3QiOiIwLjAuMC10ZXN0IiwiZGVsdGFzIjpbXX0=");
+        const string prodSampleSig = "w0P0PdiZ/8oVjiUYWx9taYZMJcWhzwjZMWW1AZjGchNVLaV/WIA/ELR3WJqTJ2YqziN03J8wq+qm9/3h/DEMgQ==";
+        Assert.True(UpdateCheckerService.VerifyCatalogSignature(prodSampleBody, prodSampleSig, UpdateCheckerService.DefaultPinnedPublicKeyPem));
+
+        byte[] tamperedBody = (byte[])prodSampleBody.Clone();
+        tamperedBody[^1] ^= 0x01;
+        Assert.False(UpdateCheckerService.VerifyCatalogSignature(tamperedBody, prodSampleSig, UpdateCheckerService.DefaultPinnedPublicKeyPem));
     }
 
     private sealed class StubHttpHandler(string json, string? signatureHeader) : HttpMessageHandler

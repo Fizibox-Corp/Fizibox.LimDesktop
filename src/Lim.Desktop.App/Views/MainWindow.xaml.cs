@@ -49,4 +49,22 @@ public partial class MainWindow : FluentWindow
 
     private void MenuToggleMascot_Click(object sender, RoutedEventArgs e) =>
         (DataContext as MainViewModel)?.ToggleMascotCommand.Execute(null);
+
+    private void TtsApiKeyPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.TtsApiKeyInput = TtsApiKeyPasswordBox.Password;
+        }
+    }
+
+    private void SaveTtsApiKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.TtsApiKeyInput = TtsApiKeyPasswordBox.Password;
+            vm.SaveTtsApiKeyCommandActionCommand.Execute(null);
+            TtsApiKeyPasswordBox.Password = string.Empty;
+        }
+    }
 }

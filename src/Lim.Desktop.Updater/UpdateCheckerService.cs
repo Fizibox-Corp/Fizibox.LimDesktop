@@ -7,14 +7,13 @@ public sealed class UpdateCheckerService : IDisposable
 {
     public const string SignatureHeaderName = "X-Lim-Catalog-Signature";
 
-    // PLACEHOLDER fail-closed public key (intentionally invalid P-256 point until replaced with
-    // the real production 'lim-desktop-release' ECDSA P-256 public key from Azure Key Vault).
-    // Server signs raw catalog-v2 UTF-8 bytes using ECDSA P-256 / SHA-256 IEEE P1363 (R||S 64 bytes),
-    // base64-encoded in the X-Lim-Catalog-Signature header — matching .NET ECDsa.VerifyData default format.
+    // Production Fizibox release signing public key ('lim-desktop-release', ECDSA P-256 / SHA-256).
+    // Private key resides in an isolated Azure Key Vault HSM and is non-exportable.
+    // Header X-Lim-Catalog-Signature carries base64 IEEE P1363 (R||S 64 bytes) over raw UTF-8 catalog bytes.
     public const string DefaultPinnedPublicKeyPem = """
         -----BEGIN PUBLIC KEY-----
-        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfX8hX1v0H7fX6hJ2gJ3m4p7r8s9t
-        0u1v2w3x4y5z6A7B8C9D0E1F2G3H4I5J6K7L8M9N0O1P2Q3R4S5T6U7V8W==
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAgHpPCpqnoWC3uJ8frWttKe+baUV
+        CTTvp6YU2WnviWOY039jMJOsje46jLxnVM1oaQ+vePk16MD1MozTSIMYPQ==
         -----END PUBLIC KEY-----
         """;
 

@@ -170,7 +170,7 @@ public partial class SubtitleOverlayWindow : Window
 
     public void PushLine(string speaker, string translatedText, string originalText = "")
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             _rawLines.Add((speaker, translatedText, originalText));
             while (_rawLines.Count > 4)

@@ -973,14 +973,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <ui:TextBox Grid.Column="0"
-                                  Text="{Binding TtsApiKeyInput, UpdateSourceTrigger=PropertyChanged}"
-                                  PlaceholderText="Nhập khoá API TTS riêng (để trống nếu xoá)"
-                                  Margin="0,0,8,0" />
+                      <ui:PasswordBox x:Name="TtsApiKeyPasswordBox"
+                                      Grid.Column="0"
+                                      PasswordChanged="TtsApiKeyPasswordBox_PasswordChanged"
+                                      PlaceholderText="Nhập khoá API TTS riêng (để trống nếu xoá)"
+                                      Margin="0,0,8,0" />
                       <ui:Button Grid.Column="1"
                                  Appearance="Secondary"
                                  Content="Lưu khoá TTS"
-                                 Command="{Binding SaveTtsApiKeyCommandActionCommand}"
+                                 Click="SaveTtsApiKey_Click"
                                  Height="32" />
                     </Grid>
                   </StackPanel>

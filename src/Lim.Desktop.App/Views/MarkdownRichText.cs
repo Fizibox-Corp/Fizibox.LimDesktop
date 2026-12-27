@@ -278,6 +278,7 @@ public static partial class MarkdownRichText
                     {
                         NavigateUri = uri,
                         Foreground = AccentBrush,
+                        ToolTip = uri.AbsoluteUri,
                         Cursor = System.Windows.Input.Cursors.Hand
                     };
                     link.RequestNavigate += (_, args) =>
