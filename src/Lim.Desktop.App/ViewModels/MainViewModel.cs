@@ -404,15 +404,58 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshAuditLog();
     }
 
+    [ObservableProperty]
+    private string _ttsApiKeyInput = string.Empty;
+
     [RelayCommand]
     private void ResetCorruptedSecrets()
     {
-        if (_secretStore is DpapiSecretStore dpapi)
+        if (_secretStore is not DpapiSecretStore dpapi)
         {
-            string? backup = dpapi.ResetCorruptedStore();
-            SecurityNoticeText = backup is not null
-                ? $"Đã sao lưu kho bí mật cũ ({backup}) và tạo kho mới. Bạn có thể đăng nhập lại."
-                : "Đã đặt lại kho bí mật. Bạn có thể đăng nhập lại.";
+            return;
+        }
+
+        if (!dpapi.IsStoreCorrupted())
+        {
+            SecurityNoticeText = "Kho bí mật DPAPI vẫn đang hoạt động bình thường — không cần đặt lại.";
+            return;
+        }
+
+        MessageBoxResult confirm = System.Windows.MessageBox.Show(
+            "Kho bí mật cục bộ (secrets.dpapi) đang bị hỏng không thể giải mã.\n\n" +
+            "Hệ thống sẽ sao lưu tệp cũ trước khi tạo kho mới (nếu sao lưu thất bại thao tác sẽ tự dừng). Bạn có muốn đặt lại kho bí mật để đăng nhập lại không?",
+            "Xác nhận đặt lại kho bí mật — Fizibox Lim Desktop",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            string backup = dpapi.ResetCorruptedStore();
+            SecurityNoticeText = $"Đã sao lưu kho bí mật cũ tại {backup} và đặt lại kho mới. Bạn có thể đăng nhập lại.";
+        }
+        catch (Exception ex)
+        {
+            SecurityNoticeText = $"Không thể đặt lại kho bí mật: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void SaveTtsApiKeyCommandAction()
+    {
+        try
+        {
+            SaveTtsApiKey(TtsApiKeyInput);
+            TtsApiKeyInput = string.Empty;
+            VoiceStatusText = "Đã lưu khoá API cho dịch vụ giọng đọc (TTS) gắn theo đúng máy chủ TTS.";
+        }
+        catch (Exception ex)
+        {
+            VoiceStatusText = $"Không lưu được khoá TTS: {ex.Message}";
         }
     }
 

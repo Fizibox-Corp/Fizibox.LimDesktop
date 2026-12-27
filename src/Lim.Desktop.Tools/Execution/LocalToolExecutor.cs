@@ -305,6 +305,13 @@ public sealed class LocalToolExecutor
 
         if (File.Exists(fullPath))
         {
+            using FileStream existingCheck = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            SandboxCheckResult existingHandle = _sandbox.ValidateOpenedFileHandle(existingCheck.SafeFileHandle);
+            if (!existingHandle.Allowed)
+            {
+                return new ToolExecutionResult(false, string.Empty, existingHandle.Reason ?? "Handle tệp đích nằm ngoài phạm vi cho phép.");
+            }
+
             try
             {
                 File.Copy(fullPath, fullPath + ".lim-bak", overwrite: true);
@@ -314,7 +321,16 @@ public sealed class LocalToolExecutor
             }
         }
 
-        File.WriteAllText(fullPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        using FileStream writeStream = new(fullPath, FileMode.Create, FileAccess.Write, FileShare.None);
+        SandboxCheckResult writeHandle = _sandbox.ValidateOpenedFileHandle(writeStream.SafeFileHandle);
+        if (!writeHandle.Allowed)
+        {
+            return new ToolExecutionResult(false, string.Empty, writeHandle.Reason ?? "Handle tệp ghi nằm ngoài phạm vi cho phép.");
+        }
+
+        byte[] payloadBytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content);
+        writeStream.Write(payloadBytes, 0, payloadBytes.Length);
+        writeStream.Flush();
         return new ToolExecutionResult(true, $"Đã ghi tệp: {fullPath}");
     }
 
@@ -336,6 +352,16 @@ public sealed class LocalToolExecutor
         if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
         {
             return new ToolExecutionResult(false, string.Empty, "Không tìm thấy tệp hoặc thư mục cần xoá.");
+        }
+
+        if (File.Exists(fullPath))
+        {
+            using FileStream delCheck = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            SandboxCheckResult delHandle = _sandbox.ValidateOpenedFileHandle(delCheck.SafeFileHandle);
+            if (!delHandle.Allowed)
+            {
+                return new ToolExecutionResult(false, string.Empty, delHandle.Reason ?? "Handle tệp cần xoá nằm ngoài phạm vi cho phép.");
+            }
         }
 
         ShFileOpStruct op = new()
@@ -370,7 +396,14 @@ public sealed class LocalToolExecutor
             return new ToolExecutionResult(false, string.Empty, "Tệp không tồn tại.");
         }
 
-        long len = new FileInfo(check.NormalizedPath).Length;
+        using FileStream uploadFs = new(check.NormalizedPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        SandboxCheckResult uploadHandle = _sandbox.ValidateOpenedFileHandle(uploadFs.SafeFileHandle);
+        if (!uploadHandle.Allowed)
+        {
+            return new ToolExecutionResult(false, string.Empty, uploadHandle.Reason ?? "Handle tệp tải lên nằm ngoài phạm vi cho phép.");
+        }
+
+        long len = uploadFs.Length;
         if (len > maxMb * 1024L * 1024L)
         {
             return new ToolExecutionResult(false, string.Empty, $"Tệp vượt giới hạn {maxMb} MB.");
@@ -841,6 +874,14 @@ public sealed class LocalToolExecutor
                 return false;
             }
 
+            case "file.write":
+                if (ReadString(args, "content").Length > maxExecutableChars)
+                {
+                    error = $"Nội dung ghi tệp quá dài (> {maxExecutableChars} ký tự) nên bị từ chối để đảm bảo người dùng kiểm tra đầy đủ.";
+                    return true;
+                }
+                return false;
+
             case "shell.exec":
                 if (ReadString(args, "command").Length > maxExecutableChars)
                 {
@@ -931,14 +972,19 @@ public sealed class LocalToolExecutor
         foreach (JsonProperty prop in args.EnumerateObject())
         {
             string lower = prop.Name.ToLowerInvariant();
-            bool isSecretField = lower is "apikey" or "api_key" or "token" or "access_token" or "refresh_token" or "secret" or "password" or "authorization"
-                || lower.EndsWith("_token", StringComparison.Ordinal)
-                || lower.EndsWith("_secret", StringComparison.Ordinal)
+            bool isSecretField = lower is "apikey" or "api_key" or "token" or "accesstoken" or "access_token"
+                or "refreshtoken" or "refresh_token" or "idtoken" or "id_token" or "authtoken" or "auth_token"
+                or "secret" or "clientsecret" or "client_secret" or "privatekey" or "private_key"
+                or "secretkey" or "secret_key" or "password" or "passphrase" or "authorization"
+                || lower.EndsWith("token", StringComparison.Ordinal)
+                || lower.EndsWith("secret", StringComparison.Ordinal)
+                || lower.EndsWith("apikey", StringComparison.Ordinal)
                 || lower.EndsWith("_key", StringComparison.Ordinal)
+                || lower.EndsWith("privatekey", StringComparison.Ordinal)
                 || lower.EndsWith("password", StringComparison.Ordinal);
 
             string rawVal = prop.Value.ValueKind == JsonValueKind.String ? prop.Value.GetString() ?? "" : prop.Value.GetRawText();
-            string safeVal = isSecretField ? "***" : RedactInlineSecrets(TruncateForAudit(rawVal, 1000));
+            string safeVal = isSecretField ? "***" : RedactInlineSecrets(rawVal);
             parts.Add($"{prop.Name}={safeVal}");
         }
 

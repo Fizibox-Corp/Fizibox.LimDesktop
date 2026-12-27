@@ -777,10 +777,22 @@
                         CornerRadius="6"
                         Padding="12,6"
                         Margin="0,8,0,0">
-                  <TextBlock Text="{Binding SecurityNoticeText}"
-                             FontSize="12"
-                             Foreground="{StaticResource Accent}"
-                             TextWrapping="Wrap" />
+                  <DockPanel>
+                    <ui:Button DockPanel.Dock="Right"
+                               Appearance="Secondary"
+                               Content="Đặt lại kho bí mật hỏng"
+                               Command="{Binding ResetCorruptedSecretsCommand}"
+                               Height="26"
+                               Padding="10,0"
+                               FontSize="11"
+                               Margin="10,0,0,0"
+                               ToolTip="Chỉ kích hoạt khi kho bí mật DPAPI bị hỏng; luôn sao lưu trước khi đặt lại" />
+                    <TextBlock Text="{Binding SecurityNoticeText}"
+                               FontSize="12"
+                               Foreground="{StaticResource Accent}"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                  </DockPanel>
                 </Border>
               </StackPanel>
             </Border>
@@ -947,7 +959,25 @@
                     <TextBlock Text="{Binding VoicePartialTranscript, StringFormat='Nghe tạm: {0}'}"
                                FontSize="12"
                                Foreground="{StaticResource Muted}"
-                               TextWrapping="Wrap" />
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12" />
+
+                    <TextBlock Text="Khoá API giọng đọc ngoài (tuỳ chọn, gắn riêng theo máy chủ TTS)" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <ui:TextBox Grid.Column="0"
+                                  Text="{Binding TtsApiKeyInput, UpdateSourceTrigger=PropertyChanged}"
+                                  PlaceholderText="Nhập khoá API TTS riêng (để trống nếu xoá)"
+                                  Margin="0,0,8,0" />
+                      <ui:Button Grid.Column="1"
+                                 Appearance="Secondary"
+                                 Content="Lưu khoá TTS"
+                                 Command="{Binding SaveTtsApiKeyCommandActionCommand}"
+                                 Height="32" />
+                    </Grid>
                   </StackPanel>
                 </Border>
 

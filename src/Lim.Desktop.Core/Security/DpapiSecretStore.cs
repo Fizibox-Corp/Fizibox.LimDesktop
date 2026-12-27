@@ -165,16 +165,40 @@ public sealed class DpapiSecretStore : ISecretStore
         }
     }
 
-    public string? ResetCorruptedStore()
+    public bool IsStoreCorrupted()
     {
         lock (_gate)
         {
-            string? backupPath = BackupCorruptedFileUnsafe();
-            if (File.Exists(_filePath))
+            if (!File.Exists(_filePath))
             {
-                File.Delete(_filePath);
+                return false;
             }
 
+            return !TryReadMapUnsafe(out _, out _);
+        }
+    }
+
+    public string ResetCorruptedStore()
+    {
+        lock (_gate)
+        {
+            if (!File.Exists(_filePath))
+            {
+                throw new InvalidOperationException("Không tìm thấy tệp kho bí mật để đặt lại.");
+            }
+
+            if (TryReadMapUnsafe(out _, out _))
+            {
+                throw new InvalidOperationException("Kho bí mật vẫn đang hoạt động bình thường — chỉ cho phép đặt lại khi tệp thật sự bị hỏng.");
+            }
+
+            string? backupPath = BackupCorruptedFileUnsafe();
+            if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
+            {
+                throw new IOException("Không thể sao lưu tệp kho bí mật bị hỏng — đã dừng thao tác để tránh mất dữ liệu.");
+            }
+
+            File.Delete(_filePath);
             return backupPath;
         }
     }

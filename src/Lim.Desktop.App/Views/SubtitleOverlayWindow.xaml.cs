@@ -74,10 +74,16 @@ public partial class SubtitleOverlayWindow : Window
             _captionService.Stop();
         }
 
-        ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
-        ListenBtn.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x7E, 0x53, 0x94));
-        OverlayStatusText.Text = "Đã dừng nghe họp.";
+        ResetStoppedVisuals();
         Hide();
+    }
+
+    private void ResetStoppedVisuals()
+    {
+        ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
+        ListenBtn.Background = new SolidColorBrush(MediaColor.FromArgb(0xAA, 0x16, 0xA3, 0x4A));
+        LiveDot.Fill = new SolidColorBrush(MediaColor.FromRgb(0x94, 0xA3, 0xB8));
+        OverlayStatusText.Text = "Đã dừng nghe họp.";
     }
 
     private async Task HandleLiveTranscriptAsync(string speaker, string originalText)
@@ -231,8 +237,6 @@ public partial class SubtitleOverlayWindow : Window
 
     private void CloseOverlay_Click(object sender, RoutedEventArgs e)
     {
-        _captionService.Stop();
-        ListenBtn.Content = "▶ Nghe họp (Máy + Mic)";
-        Hide();
+        StopCaptureAndHide();
     }
 }

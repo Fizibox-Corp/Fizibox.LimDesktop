@@ -11,6 +11,7 @@ public sealed class LiveMeetingCaptionService : IDisposable
 
     private readonly VoiceModelManager _models;
     private readonly object _gate = new();
+    private readonly object _recognizerGate = new();
     private readonly Channel<(long Gen, string Speaker, float[] Samples)> _decodeChannel =
         Channel.CreateBounded<(long, string, float[])>(new BoundedChannelOptions(32)
         {
@@ -236,23 +237,25 @@ public sealed class LiveMeetingCaptionService : IDisposable
                     continue;
                 }
 
-                OfflineRecognizer? rec = _recognizer;
-                if (rec is null)
-                {
-                    continue;
-                }
-
                 string text;
-                try
+                lock (_recognizerGate)
                 {
-                    using OfflineStream stream = rec.CreateStream();
-                    stream.AcceptWaveform(TargetSampleRate, samples);
-                    rec.Decode(stream);
-                    text = stream.Result.Text?.Trim() ?? string.Empty;
-                }
-                catch
-                {
-                    continue;
+                    if (_disposed || _recognizer is null || gen != Interlocked.Read(ref _generation) || !IsCapturing)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        using OfflineStream stream = _recognizer.CreateStream();
+                        stream.AcceptWaveform(TargetSampleRate, samples);
+                        _recognizer.Decode(stream);
+                        text = stream.Result.Text?.Trim() ?? string.Empty;
+                    }
+                    catch
+                    {
+                        continue;
+                    }
                 }
 
                 // Re-check generation after decode so captions arriving after Stop() are never emitted
@@ -358,7 +361,8 @@ public sealed class LiveMeetingCaptionService : IDisposable
         _workerCts.Cancel();
         try
         {
-            _decodeWorker.Wait(TimeSpan.FromSeconds(2));
+            // Wait until the decode worker finishes completely before disposing native sherpa-onnx handles
+            _decodeWorker.Wait();
         }
         catch
         {
@@ -368,9 +372,12 @@ public sealed class LiveMeetingCaptionService : IDisposable
         {
             _loopbackVad?.Dispose();
             _micVad?.Dispose();
-            _recognizer?.Dispose();
             _loopbackVad = null;
             _micVad = null;
+        }
+        lock (_recognizerGate)
+        {
+            _recognizer?.Dispose();
             _recognizer = null;
         }
     }

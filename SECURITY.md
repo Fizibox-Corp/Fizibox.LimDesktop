@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **Lim Desktop**, please do **not** open a public issue.
+If you discover a security vulnerability in **Fizibox Lim Desktop**, please do **not** open a public issue.
 Report it responsibly by emailing **security@fizibox.com** with:
 
 - Affected version and Windows build
@@ -11,7 +11,7 @@ Report it responsibly by emailing **security@fizibox.com** with:
 
 We aim to acknowledge reports within 48 hours and coordinate a fix before public disclosure.
 
-## Security Principles in Lim Desktop
+## Security Principles in Fizibox Lim Desktop
 
 1. **Least Privilege by Default**: The main desktop app runs under the current Windows user context. Elevated privileges are never required for chat, BYOM, quick translate, or meeting overlays.
 2. **Permission & Sandbox First**: Local AI tools are gated by a 4-tier permission engine (`Auto`, `Ask`, `Passkey`, `Denied`) and a path sandbox that blocks system directories, root drives, user home roots, and credential stores (`.ssh`, `.aws`, `.gnupg`, Windows `Credentials`/`Protect`/`Crypto`).

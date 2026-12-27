@@ -7,8 +7,10 @@ public sealed class UpdateCheckerService : IDisposable
 {
     public const string SignatureHeaderName = "X-Lim-Catalog-Signature";
 
-    // Pinned Fizibox Release Signing Public Key (ECDSA P-256 / SHA-256).
-    // Replace with production release signing public key before cutting official signed releases.
+    // PLACEHOLDER fail-closed public key (intentionally invalid P-256 point until replaced with
+    // the real production 'lim-desktop-release' ECDSA P-256 public key from Azure Key Vault).
+    // Server signs raw catalog-v2 UTF-8 bytes using ECDSA P-256 / SHA-256 IEEE P1363 (R||S 64 bytes),
+    // base64-encoded in the X-Lim-Catalog-Signature header — matching .NET ECDsa.VerifyData default format.
     public const string DefaultPinnedPublicKeyPem = """
         -----BEGIN PUBLIC KEY-----
         MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfX8hX1v0H7fX6hJ2gJ3m4p7r8s9t

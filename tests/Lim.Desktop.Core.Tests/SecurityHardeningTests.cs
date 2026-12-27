@@ -187,6 +187,36 @@ public sealed class SecurityHardeningTests : IDisposable
         SecretStoreCorruptedException ex = Assert.Throws<SecretStoreCorruptedException>(() => store.Set("k2", "v2"));
         Assert.False(string.IsNullOrWhiteSpace(ex.BackupPath));
         Assert.True(File.Exists(ex.BackupPath!));
+        Assert.True(store.IsStoreCorrupted());
+
+        string resetBackup = store.ResetCorruptedStore();
+        Assert.True(File.Exists(resetBackup));
+        Assert.False(store.IsStoreCorrupted());
+
+        // Healthy store must refuse ResetCorruptedStore()
+        store.Set("k3", "v3");
+        Assert.Throws<InvalidOperationException>(() => store.ResetCorruptedStore());
+    }
+
+    [Fact]
+    public async Task LocalToolExecutor_RejectsOversizedFileWritePayload()
+    {
+        string ws = Path.Combine(_tempRoot, "ws_write_limit");
+        PathSandbox sandbox = new(ws);
+        ToolPolicyEngine policy = new(new StaticPolicyReader(new EnterpriseToolPolicy()));
+        ActiveToolRegistry active = new();
+        LocalToolExecutor executor = new(sandbox, policy, active, new AlwaysVerifyConsent(), new NoopAuditLogger());
+
+        string bigContent = new('A', 40_000);
+        string json = JsonSerializer.Serialize(new { path = "big.txt", content = bigContent });
+        using JsonDocument doc = JsonDocument.Parse(json);
+        ToolExecutionResult res = await executor.ExecuteAsync(
+            "file.write",
+            doc.RootElement,
+            new ToolExecutionContext(new Dictionary<string, bool>(), ConfirmAsync: (_, _) => Task.FromResult(true)));
+
+        Assert.False(res.Succeeded);
+        Assert.Contains("32768", res.Error ?? "");
     }
 
     [Theory]

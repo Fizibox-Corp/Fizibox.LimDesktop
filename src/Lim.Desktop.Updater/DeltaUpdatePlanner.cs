@@ -24,7 +24,8 @@ public sealed record UpdatePlan(
     UpdatePlanKind Kind,
     string? TargetVersion,
     IReadOnlyList<UpdatePackageArtifact> Steps,
-    string? Reason = null);
+    string? Reason = null,
+    string? BaseUrl = null);
 
 public static partial class DeltaUpdatePlanner
 {
@@ -54,9 +55,22 @@ public static partial class DeltaUpdatePlanner
                 return new UpdatePlan(UpdatePlanKind.InvalidCatalog, null, [], "Thiếu trường 'latest'.");
             }
 
+            string? baseUrl = ReadString(root, "baseUrl");
+            if (!string.IsNullOrWhiteSpace(baseUrl))
+            {
+                if (!Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out Uri? baseUri) ||
+                    !(baseUri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) ||
+                      (baseUri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) && baseUri.IsLoopback)))
+                {
+                    return new UpdatePlan(UpdatePlanKind.InvalidCatalog, null, [], "Trường 'baseUrl' trong catalog bắt buộc dùng HTTPS.");
+                }
+
+                baseUrl = baseUri.AbsoluteUri.TrimEnd('/');
+            }
+
             if (CompareVersions(latest, currentVersion) <= 0)
             {
-                return new UpdatePlan(UpdatePlanKind.UpToDate, latest, []);
+                return new UpdatePlan(UpdatePlanKind.UpToDate, latest, [], BaseUrl: baseUrl);
             }
 
             List<UpdatePackageArtifact> deltas = [];
@@ -76,7 +90,7 @@ public static partial class DeltaUpdatePlanner
             IReadOnlyList<UpdatePackageArtifact>? chain = FindShortestDeltaChain(deltas, currentVersion, latest);
             if (chain is { Count: > 0 })
             {
-                return new UpdatePlan(UpdatePlanKind.DeltaChain, latest, chain);
+                return new UpdatePlan(UpdatePlanKind.DeltaChain, latest, chain, BaseUrl: baseUrl);
             }
 
             if (root.TryGetProperty("full", out JsonElement fullEl))
@@ -86,7 +100,7 @@ public static partial class DeltaUpdatePlanner
                     CompareVersions(fullArt.Version, latest) == 0 &&
                     CompareVersions(fullArt.Version, currentVersion) > 0)
                 {
-                    return new UpdatePlan(UpdatePlanKind.FullPackage, latest, [fullArt]);
+                    return new UpdatePlan(UpdatePlanKind.FullPackage, latest, [fullArt], BaseUrl: baseUrl);
                 }
             }
 
