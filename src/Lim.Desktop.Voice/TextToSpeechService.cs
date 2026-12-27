@@ -416,12 +416,22 @@ public sealed partial class TextToSpeechService : IDisposable
             s = Regex.Replace(s, pattern, replacement, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
+        // Expand common Vietnamese shorthand ("12h" -> "12 giờ", "15p" -> "15 phút", "vd" -> "ví dụ")
+        s = ViHourShorthandRegex().Replace(s, "$1 giờ");
+        s = ViMinuteShorthandRegex().Replace(s, "$1 phút");
+        s = ViExampleShorthandRegex().Replace(s, "ví dụ");
+
+        // Turn em-dash, en-dash, arrows, pipes, slashes into soft natural comma pauses before stripping symbols
+        s = PauseSymbolsRegex().Replace(s, ", ");
+
         // Turn line breaks between headings / list items into soft comma pauses so speech flows naturally
         string[] lines = s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         List<string> cleanedLines = [];
         foreach (string rawLine in lines)
         {
-            string line = NonSpeechCharsRegex().Replace(rawLine, " ");
+            // Prevent numbered list markers ("1. ", "2. ") from causing a hard sentence stop
+            string noListDot = NumberedListPrefixRegex().Replace(rawLine, "$1, ");
+            string line = NonVietnameseSpeechCharsRegex().Replace(noListDot, " ");
             line = MultiWhitespaceRegex().Replace(line, " ").Trim(' ', '-', ',', ';', ':');
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -502,8 +512,25 @@ public sealed partial class TextToSpeechService : IDisposable
     [GeneratedRegex(@"(\d+(?:[.,]\d+)?)\s*(KB|MB|GB|TB)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SizeUnitRegex();
 
-    [GeneratedRegex(@"[^\p{L}\p{N}\s,\.!?;:]", RegexOptions.CultureInvariant)]
-    private static partial Regex NonSpeechCharsRegex();
+    // Keep only Basic Latin, Latin-1/Extended-A/B/Additional (Vietnamese diacritics), ASCII digits, whitespace, and natural speech punctuation.
+    // Strips CJK/Chinese characters, emojis, arrows, and decorative symbols that make Vietnamese TTS stutter.
+    [GeneratedRegex(@"[^A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF\s,\.!?;:]", RegexOptions.CultureInvariant)]
+    private static partial Regex NonVietnameseSpeechCharsRegex();
+
+    [GeneratedRegex(@"^\s*(\d{1,2})\.\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberedListPrefixRegex();
+
+    [GeneratedRegex(@"\s*[—–→|]\s*|\s+/\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex PauseSymbolsRegex();
+
+    [GeneratedRegex(@"\b(\d{1,2})h\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ViHourShorthandRegex();
+
+    [GeneratedRegex(@"\b(\d{1,3})p\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ViMinuteShorthandRegex();
+
+    [GeneratedRegex(@"\bvd\b\.?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ViExampleShorthandRegex();
 
     [GeneratedRegex(@"\s+([,\.!?;:])", RegexOptions.CultureInvariant)]
     private static partial Regex SpaceBeforePunctuationRegex();

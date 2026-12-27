@@ -1376,10 +1376,17 @@ public sealed partial class MainViewModel : ObservableObject
                     continue;
                 }
 
-                // Avoid splitting decimals or file extensions like "1.5" or "screen.png"
-                if (ch == '.' && i + 1 < current.Length && char.IsLetterOrDigit(current[i + 1]))
+                // Avoid splitting decimals, file extensions ("1.5", "screen.png"), or numbered list prefixes ("1. ", "2. ")
+                if (ch == '.')
                 {
-                    continue;
+                    if (i + 1 < current.Length && char.IsLetterOrDigit(current[i + 1]))
+                    {
+                        continue;
+                    }
+                    if (i > 0 && char.IsDigit(current[i - 1]) && (i == 1 || current[i - 2] is '\n' or ' '))
+                    {
+                        continue;
+                    }
                 }
 
                 string candidate = current[..(i + 1)];

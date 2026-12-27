@@ -128,6 +128,27 @@ public sealed class VoiceAndProductivityTests : IDisposable
         Assert.Throws<InvalidDataException>(() => VoiceModelManager.ExtractZipSafely(evilZip, dest));
     }
 
+    [Fact]
+    public void TextToSpeechService_StripsCjkEmojisListDotsAndExpandsVietnameseShorthand()
+    {
+        string sample = """
+            Ok tao tạo danh sách việc hôm nay cho mày 📝Xong rồi mày ✅ Đây là danh sách hôm nay:
+            📋 VIỆC HÔM NAY:
+            1. 💼 Đi làm / kiếm tiền — ưu tiên số 1, tập trung 💪
+            💡 Logic: kiếm tiền trước → lo肚子 sau → tình cảm cuối ngày处理 luôn 😏
+            Hay set remind cho việc nào không (vd "nhắc tao ăn cơm lúc 12h")? 🚀
+            """;
+
+        string clean = TextToSpeechService.StripMarkdownForSpeech(sample);
+        Assert.DoesNotContain("肚子", clean);
+        Assert.DoesNotContain("处理", clean);
+        Assert.DoesNotContain("📝", clean);
+        Assert.DoesNotContain("→", clean);
+        Assert.DoesNotContain("1.", clean);
+        Assert.Contains("12 giờ", clean);
+        Assert.Contains("ví dụ", clean);
+    }
+
     public void Dispose()
     {
         try
