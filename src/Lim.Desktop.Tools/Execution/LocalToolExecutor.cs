@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Tools.Catalog;
 using Lim.Desktop.Tools.ComputerUse;
@@ -86,6 +87,7 @@ public sealed class LocalToolExecutor
     private readonly IUserConsentVerifier _consentVerifier;
     private readonly ILocalAuditLogger _audit;
     private readonly Func<bool>? _isSessionLockedProvider;
+    private readonly SqliteProductivityStore? _productivityStore;
     private readonly DesktopAutomationEngine _desktop = new();
 
     public LocalToolExecutor(
@@ -94,7 +96,8 @@ public sealed class LocalToolExecutor
         ActiveToolRegistry activeTools,
         IUserConsentVerifier consentVerifier,
         ILocalAuditLogger audit,
-        Func<bool>? isSessionLockedProvider = null)
+        Func<bool>? isSessionLockedProvider = null,
+        SqliteProductivityStore? productivityStore = null)
     {
         _sandbox = sandbox;
         _policyEngine = policyEngine;
@@ -102,6 +105,7 @@ public sealed class LocalToolExecutor
         _consentVerifier = consentVerifier;
         _audit = audit;
         _isSessionLockedProvider = isSessionLockedProvider;
+        _productivityStore = productivityStore;
     }
 
     public async Task<ToolExecutionResult> ExecuteAsync(
@@ -211,6 +215,10 @@ public sealed class LocalToolExecutor
                 "computer.type" => await Task.Run(() => ExecuteComputerType(arguments, linkedCts.Token), linkedCts.Token),
                 "computer.hotkey" => await Task.Run(() => ExecuteComputerHotkey(arguments, linkedCts.Token), linkedCts.Token),
                 "computer.scroll" => await Task.Run(() => ExecuteComputerScroll(arguments, linkedCts.Token), linkedCts.Token),
+                "todo.list" => await ExecuteTodoListAsync(arguments, linkedCts.Token),
+                "todo.add" => await ExecuteTodoAddAsync(arguments, linkedCts.Token),
+                "todo.complete" => await ExecuteTodoCompleteAsync(arguments, linkedCts.Token),
+                "calendar.today" => await ExecuteCalendarUpcomingAsync(arguments, linkedCts.Token),
                 _ => new ToolExecutionResult(false, string.Empty, $"Công cụ '{descriptor.Id}' được xử lý ở lớp giao diện/đa phương tiện.")
             };
 
@@ -741,6 +749,116 @@ public sealed class LocalToolExecutor
         int delayMs = ReadInt(args, "delayMs", 300);
         var (ok, msg) = _desktop.PressHotkey(ReadString(args, "keys"), repeat, delayMs, ct);
         return new ToolExecutionResult(ok, ok ? msg : string.Empty, ok ? null : msg);
+    }
+
+    private async Task<ToolExecutionResult> ExecuteTodoListAsync(JsonElement args, CancellationToken ct)
+    {
+        if (_productivityStore is null)
+        {
+            return new ToolExecutionResult(false, string.Empty, "Kho việc cần làm chưa được khởi tạo.");
+        }
+
+        bool includeCompleted = ReadBool(args, "includeCompleted", false);
+        IReadOnlyList<TodoTaskItem> tasks = await _productivityStore.ListTasksAsync(includeCompleted, ct);
+        if (tasks.Count == 0)
+        {
+            return new ToolExecutionResult(true, "Hiện chưa có việc cần làm hay nhắc hẹn nào.");
+        }
+
+        StringBuilder sb = new();
+        foreach (TodoTaskItem t in tasks)
+        {
+            string status = t.IsCompleted ? "[x]" : "[ ]";
+            string remind = t.RemindAtUtc.HasValue ? $" (Nhắc: {t.RemindAtUtc.Value.ToLocalTime():dd/MM HH:mm})" : "";
+            sb.AppendLine($"{status} #{t.Id} — {t.Title}{remind}");
+        }
+
+        return new ToolExecutionResult(true, sb.ToString().TrimEnd());
+    }
+
+    private async Task<ToolExecutionResult> ExecuteTodoAddAsync(JsonElement args, CancellationToken ct)
+    {
+        if (_productivityStore is null)
+        {
+            return new ToolExecutionResult(false, string.Empty, "Kho việc cần làm chưa được khởi tạo.");
+        }
+
+        string title = ReadString(args, "title").Trim();
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return new ToolExecutionResult(false, string.Empty, "Thiếu tiêu đề việc cần làm (title).");
+        }
+
+        string notes = ReadString(args, "notes");
+        string remindRaw = ReadString(args, "remindAt");
+        int inMinutes = ReadInt(args, "inMinutes", 0);
+        DateTimeOffset? remindAt = null;
+        if (inMinutes > 0)
+        {
+            remindAt = DateTimeOffset.Now.AddMinutes(inMinutes);
+        }
+        else if (!string.IsNullOrWhiteSpace(remindRaw) && DateTimeOffset.TryParse(remindRaw, out DateTimeOffset parsed))
+        {
+            remindAt = parsed;
+        }
+
+        TodoTaskItem created = await _productivityStore.AddTaskAsync(title, notes, remindAt, remindAt, ct);
+        string when = created.RemindAtUtc.HasValue
+            ? $" · Nhắc lúc {created.RemindAtUtc.Value.ToLocalTime():dd/MM/yyyy HH:mm}"
+            : string.Empty;
+        return new ToolExecutionResult(true, $"Đã thêm việc #{created.Id}: {created.Title}{when}");
+    }
+
+    private async Task<ToolExecutionResult> ExecuteTodoCompleteAsync(JsonElement args, CancellationToken ct)
+    {
+        if (_productivityStore is null)
+        {
+            return new ToolExecutionResult(false, string.Empty, "Kho việc cần làm chưa được khởi tạo.");
+        }
+
+        string target = ReadString(args, "id");
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            target = ReadString(args, "keyword");
+        }
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return new ToolExecutionResult(false, string.Empty, "Thiếu mã (id) hoặc từ khoá (keyword) của việc cần hoàn thành.");
+        }
+
+        bool ok = await _productivityStore.SetTaskCompletedAsync(target, completed: true, ct);
+        return ok
+            ? new ToolExecutionResult(true, $"Đã đánh dấu hoàn thành việc khớp '{target}'.")
+            : new ToolExecutionResult(false, string.Empty, $"Không tìm thấy việc nào khớp '{target}'.");
+    }
+
+    private async Task<ToolExecutionResult> ExecuteCalendarUpcomingAsync(JsonElement args, CancellationToken ct)
+    {
+        if (_productivityStore is null)
+        {
+            return new ToolExecutionResult(false, string.Empty, "Kho lịch chưa được khởi tạo.");
+        }
+
+        int days = Math.Clamp(ReadInt(args, "days", 3), 1, 30);
+        DateTimeOffset fromUtc = DateTimeOffset.UtcNow.AddHours(-1);
+        DateTimeOffset toUtc = DateTimeOffset.UtcNow.AddDays(days);
+        IReadOnlyList<CalendarEventItem> events = await _productivityStore.ListUpcomingEventsAsync(fromUtc, toUtc, ct);
+        if (events.Count == 0)
+        {
+            return new ToolExecutionResult(true, $"Không có sự kiện/cuộc họp nào trong {days} ngày tới (hãy thêm link hoặc tệp .ics trong mục Việc & Lịch).");
+        }
+
+        StringBuilder sb = new();
+        foreach (CalendarEventItem ev in events)
+        {
+            string timeText = ev.IsAllDay
+                ? $"{ev.StartUtc.ToLocalTime():dd/MM} (Cả ngày)"
+                : $"{ev.StartUtc.ToLocalTime():dd/MM HH:mm}–{ev.EndUtc.ToLocalTime():HH:mm}";
+            string loc = string.IsNullOrWhiteSpace(ev.Location) ? "" : $" · {ev.Location}";
+            sb.AppendLine($"• {timeText}: {ev.Summary}{loc}");
+        }
+
+        return new ToolExecutionResult(true, sb.ToString().TrimEnd());
     }
 
     private ToolExecutionResult ExecuteComputerScroll(JsonElement args, CancellationToken ct)

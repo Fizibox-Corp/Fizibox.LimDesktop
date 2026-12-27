@@ -78,6 +78,8 @@ public sealed class AppSettings
     public string TtsApiEndpoint { get; set; } = string.Empty;
     public string TtsModel { get; set; } = string.Empty;
     public string TtsVoice { get; set; } = string.Empty;
+    public List<string> CalendarIcsUrls { get; set; } = [];
+    public int MeetingReminderMinutesBefore { get; set; } = 5;
 
     public ByomProfile GetActiveByomProfile()
     {

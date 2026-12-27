@@ -67,6 +67,12 @@ public static class LimToolCatalog
         new("computer.hotkey", "Điều khiển", "Nhấn tổ hợp phím", "Gửi tổ hợp phím tắt (Ctrl+C, Ctrl+V, Enter, Alt+F4…)", ToolPermissionLevel.Ask, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
         new("computer.scroll", "Điều khiển", "Cuộn chuột", "Cuộn lên hoặc xuống tại vị trí màn hình chỉ định", ToolPermissionLevel.Auto, ToolRiskTier.Standard, RequiresVisibleIndicator: true),
 
+        // Tasks, Reminders & Calendar (4)
+        new("todo.list", "Công việc", "Xem việc & nhắc hẹn", "Liệt kê danh sách việc cần làm và nhắc hẹn đang chờ", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: true),
+        new("todo.add", "Công việc", "Thêm việc / đặt nhắc hẹn", "Tạo việc cần làm mới hoặc đặt nhắc hẹn theo ngày giờ cục bộ", ToolPermissionLevel.Auto, ToolRiskTier.Standard),
+        new("todo.complete", "Công việc", "Hoàn thành việc cần làm", "Đánh dấu hoàn thành một việc cần làm theo mã hoặc từ khoá", ToolPermissionLevel.Auto, ToolRiskTier.Standard),
+        new("calendar.today", "Công việc", "Xem lịch họp (.ics)", "Xem các cuộc họp hôm nay và sắp tới từ lịch .ics đã đồng bộ", ToolPermissionLevel.Auto, ToolRiskTier.Standard, AllowWhileLocked: true),
+
         // Hard-Denied (3)
         new("denied.arbitrary_bypass", "Cấm", "Chạy mã bỏ qua kiểm duyệt", "Bị cấm cứng: thực thi lệnh tự do không qua danh mục", ToolPermissionLevel.Denied, ToolRiskTier.HardDenied),
         new("denied.disable_av", "Cấm", "Tắt diệt virus", "Bị cấm cứng: tắt phần mềm bảo vệ hoặc Windows Defender", ToolPermissionLevel.Denied, ToolRiskTier.HardDenied),

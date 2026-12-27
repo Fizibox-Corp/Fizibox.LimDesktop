@@ -5,6 +5,7 @@ using Lim.Desktop.App.Services;
 using Lim.Desktop.App.ViewModels;
 using Lim.Desktop.App.Views;
 using Lim.Desktop.Core.Config;
+using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Security;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Tools.Execution;
@@ -72,6 +73,7 @@ public partial class App : System.Windows.Application
             AppSettingsStore settingsStore = new();
             DpapiSecretStore secretStore = new();
             SqliteConversationStore conversationStore = new();
+            SqliteProductivityStore productivityStore = new();
             JsonlAuditLogger auditLogger = new();
             DispatcherUnhandledException += (_, args) =>
             {
@@ -97,7 +99,8 @@ public partial class App : System.Windows.Application
                 _activeTools,
                 helloVerifier,
                 auditLogger,
-                isSessionLockedProvider: () => _sessionMonitor?.IsSessionLocked ?? false);
+                isSessionLockedProvider: () => _sessionMonitor?.IsSessionLocked ?? false,
+                productivityStore: productivityStore);
 
             MainViewModel vm = new(
                 settingsStore,
@@ -109,7 +112,8 @@ public partial class App : System.Windows.Application
                 sandbox,
                 _activeTools,
                 helloVerifier,
-                toolExecutor);
+                toolExecutor,
+                productivityStore);
             _mainViewModel = vm;
             await vm.InitializeAsync();
 

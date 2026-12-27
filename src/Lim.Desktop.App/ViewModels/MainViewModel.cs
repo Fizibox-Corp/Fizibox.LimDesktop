@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lim.Desktop.Core.Ai;
 using Lim.Desktop.Core.Config;
+using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Security;
 using Lim.Desktop.Core.Storage;
 using Lim.Desktop.Providers.Byom;
@@ -85,11 +86,16 @@ public sealed record AuditRowItem(string TimeText, string Category, string Actio
 
 public sealed record ChatAttachmentItem(string FilePath, string FileName, string SizeText);
 
+public sealed record TodoRowItem(string Id, string Title, string RemindText, bool IsCompleted, bool HasReminder);
+
+public sealed record CalendarEventRowItem(string Id, string TimeText, string Summary, string Location, string SourceName);
+
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly AppSettingsStore _settingsStore;
     private readonly ISecretStore _secretStore;
     private readonly IConversationStore _conversationStore;
+    private readonly SqliteProductivityStore _productivityStore;
     private readonly ILocalAuditLogger _auditLogger;
     private readonly IEnterprisePolicyReader _policyReader;
     private readonly ToolPolicyEngine _policyEngine;
@@ -103,6 +109,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly List<ConversationRecord> _allConversations = [];
     private readonly Dictionary<string, string> _lunaConversationIds = new(StringComparer.OrdinalIgnoreCase);
+    private System.Windows.Threading.DispatcherTimer? _reminderTimer;
+    private DateTimeOffset _lastCalendarSyncUtc = DateTimeOffset.MinValue;
     private CancellationTokenSource? _streamCts;
 
     public Func<nint>? OwnerHwndProvider { get; set; }
@@ -196,6 +204,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowChat))]
+    [NotifyPropertyChangedFor(nameof(ShowTasks))]
     [NotifyPropertyChangedFor(nameof(ShowConnections))]
     [NotifyPropertyChangedFor(nameof(ShowTools))]
     [NotifyPropertyChangedFor(nameof(ShowAudit))]
@@ -203,10 +212,28 @@ public sealed partial class MainViewModel : ObservableObject
     private string _activeSection = "chat";
 
     public bool ShowChat => ActiveSection == "chat";
+    public bool ShowTasks => ActiveSection == "tasks";
     public bool ShowConnections => ActiveSection == "connections";
     public bool ShowTools => ActiveSection == "tools";
     public bool ShowAudit => ActiveSection == "audit";
     public bool ShowVoice => ActiveSection == "voice";
+
+    // Tasks, Reminders & Calendar (.ics) state
+    public ObservableCollection<TodoRowItem> TodoItems { get; } = [];
+    public ObservableCollection<CalendarEventRowItem> CalendarEvents { get; } = [];
+    public ObservableCollection<string> CalendarIcsUrls { get; } = [];
+
+    [ObservableProperty]
+    private string _newTodoTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _newTodoRemindInput = string.Empty;
+
+    [ObservableProperty]
+    private string _newCalendarIcsUrl = string.Empty;
+
+    [ObservableProperty]
+    private string _productivityStatusText = "Sẵn sàng quản lý việc cần làm, nhắc hẹn & lịch .ics.";
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -670,11 +697,13 @@ public sealed partial class MainViewModel : ObservableObject
         PathSandbox sandbox,
         ActiveToolRegistry activeTools,
         IUserConsentVerifier consentVerifier,
-        LocalToolExecutor toolExecutor)
+        LocalToolExecutor toolExecutor,
+        SqliteProductivityStore? productivityStore = null)
     {
         _settingsStore = settingsStore;
         _secretStore = secretStore;
         _conversationStore = conversationStore;
+        _productivityStore = productivityStore ?? new SqliteProductivityStore();
         _auditLogger = auditLogger;
         _policyReader = policyReader;
         _policyEngine = policyEngine;
@@ -788,7 +817,10 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task InitializeAsync()
     {
         await _conversationStore.InitializeAsync();
+        await _productivityStore.InitializeAsync();
         await ReloadConversationsAsync();
+        await ReloadProductivityAsync();
+        StartReminderTimer();
         if (Conversations.Count == 0)
         {
             await CreateNewConversationAsync();
@@ -1123,6 +1155,7 @@ public sealed partial class MainViewModel : ObservableObject
                 }
 
                 RefreshAuditLog();
+                _ = ReloadProductivityAsync();
             }
 
             if (!hasRealText)
@@ -1422,6 +1455,11 @@ public sealed partial class MainViewModel : ObservableObject
         AddIfAllowed("computer.hotkey", "Nhấn tổ hợp phím tắt trên Windows (vd: Down, Ctrl+C, Ctrl+V, Enter, Alt+F4). Hỗ trợ repeat (1-10) và delayMs.", """{"type":"object","properties":{"keys":{"type":"string"},"repeat":{"type":"integer"},"delayMs":{"type":"integer"}},"required":["keys"]}""");
         AddIfAllowed("computer.scroll", "Cuộn chuột lên (delta dương) hoặc xuống (delta âm, vd -600 để lướt trang/TikTok). Hỗ trợ repeat (1-10) và delayMs.", """{"type":"object","properties":{"delta":{"type":"integer"},"x":{"type":"integer"},"y":{"type":"integer"},"repeat":{"type":"integer"},"delayMs":{"type":"integer"}},"required":["delta"]}""");
 
+        AddIfAllowed("todo.list", "Xem danh sách việc cần làm và nhắc hẹn hiện tại của người dùng.", """{"type":"object","properties":{"includeCompleted":{"type":"boolean"}}}""");
+        AddIfAllowed("todo.add", "Thêm một việc cần làm mới hoặc đặt nhắc hẹn (dùng inMinutes cho số phút nữa, hoặc remindAt ISO-8601).", """{"type":"object","properties":{"title":{"type":"string"},"notes":{"type":"string"},"inMinutes":{"type":"integer"},"remindAt":{"type":"string"}},"required":["title"]}""");
+        AddIfAllowed("todo.complete", "Đánh dấu hoàn thành một việc cần làm theo id hoặc từ khoá tiêu đề.", """{"type":"object","properties":{"id":{"type":"string"},"keyword":{"type":"string"}}}""");
+        AddIfAllowed("calendar.today", "Xem lịch họp hôm nay và các sự kiện sắp tới từ lịch .ics đã đồng bộ.", """{"type":"object","properties":{"days":{"type":"integer"}}}""");
+
         return list;
     }
 
@@ -1635,7 +1673,342 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public void ShutdownVoice() => _speechEngine.Dispose();
+    private async Task ReloadProductivityAsync()
+    {
+        IReadOnlyList<TodoTaskItem> tasks = await _productivityStore.ListTasksAsync(includeCompleted: true);
+        IReadOnlyList<CalendarEventItem> events = await _productivityStore.ListUpcomingEventsAsync(
+            DateTimeOffset.UtcNow.AddHours(-1),
+            DateTimeOffset.UtcNow.AddDays(7));
+
+        await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            TodoItems.Clear();
+            foreach (TodoTaskItem t in tasks)
+            {
+                string rem = t.RemindAtUtc.HasValue
+                    ? $"Nhắc: {t.RemindAtUtc.Value.ToLocalTime():dd/MM HH:mm}"
+                    : "Không hẹn giờ";
+                TodoItems.Add(new TodoRowItem(t.Id, t.Title, rem, t.IsCompleted, t.RemindAtUtc.HasValue));
+            }
+
+            CalendarEvents.Clear();
+            foreach (CalendarEventItem ev in events)
+            {
+                string timeText = ev.IsAllDay
+                    ? $"{ev.StartUtc.ToLocalTime():dd/MM} · Cả ngày"
+                    : $"{ev.StartUtc.ToLocalTime():dd/MM HH:mm} – {ev.EndUtc.ToLocalTime():HH:mm}";
+                CalendarEvents.Add(new CalendarEventRowItem(ev.Id, timeText, ev.Summary, ev.Location, ev.SourceName));
+            }
+
+            CalendarIcsUrls.Clear();
+            foreach (string u in _settings.CalendarIcsUrls)
+            {
+                CalendarIcsUrls.Add(u);
+            }
+        });
+    }
+
+    private void StartReminderTimer()
+    {
+        _reminderTimer?.Stop();
+        _reminderTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(30)
+        };
+        _reminderTimer.Tick += async (_, _) => await CheckRemindersAndSyncCalendarsAsync();
+        _reminderTimer.Start();
+        _ = CheckRemindersAndSyncCalendarsAsync();
+    }
+
+    private async Task CheckRemindersAndSyncCalendarsAsync()
+    {
+        try
+        {
+            DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+
+            if (_settings.CalendarIcsUrls.Count > 0 && nowUtc - _lastCalendarSyncUtc > TimeSpan.FromMinutes(15))
+            {
+                _lastCalendarSyncUtc = nowUtc;
+                await SyncAllCalendarUrlsAsync(silent: true);
+            }
+
+            IReadOnlyList<TodoTaskItem> dueTasks = await _productivityStore.ClaimDueTaskRemindersAsync(nowUtc);
+            foreach (TodoTaskItem t in dueTasks)
+            {
+                string msg = $"Nhắc việc: {t.Title}";
+                System.Media.SystemSounds.Asterisk.Play();
+                MascotSpeechRequested?.Invoke(msg, MascotMood.Happy, 15);
+                ProductivityStatusText = $"Đến giờ nhắc: {t.Title}";
+                if (IsVoiceListening)
+                {
+                    EnqueueSpeakSentenceRequested?.Invoke($"Đến giờ nhắc việc rồi nè, {t.Title}");
+                }
+            }
+
+            IReadOnlyList<CalendarEventItem> dueMeetings = await _productivityStore.ClaimUpcomingEventRemindersAsync(
+                nowUtc,
+                _settings.MeetingReminderMinutesBefore);
+            foreach (CalendarEventItem ev in dueMeetings)
+            {
+                int minsLeft = Math.Max(0, (int)Math.Round((ev.StartUtc - nowUtc).TotalMinutes));
+                string msg = minsLeft <= 1
+                    ? $"Sắp vào họp ngay: {ev.Summary}"
+                    : $"Còn {minsLeft} phút nữa họp: {ev.Summary}";
+                System.Media.SystemSounds.Asterisk.Play();
+                MascotSpeechRequested?.Invoke(msg, MascotMood.Alert, 18);
+                ProductivityStatusText = msg;
+                if (IsVoiceListening)
+                {
+                    EnqueueSpeakSentenceRequested?.Invoke(msg);
+                }
+            }
+
+            if (dueTasks.Count > 0 || dueMeetings.Count > 0)
+            {
+                await ReloadProductivityAsync();
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddTodoAsync()
+    {
+        string title = NewTodoTitle.Trim();
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            ProductivityStatusText = "Hãy nhập nội dung việc cần làm.";
+            return;
+        }
+
+        DateTimeOffset? remindAt = ParseQuickRemindTime(NewTodoRemindInput);
+        if (!string.IsNullOrWhiteSpace(NewTodoRemindInput) && remindAt is null)
+        {
+            ProductivityStatusText = "Giờ nhắc chưa đúng định dạng — thử '15:30', '+15p', hoặc '27/12 14:00'.";
+            return;
+        }
+
+        await _productivityStore.AddTaskAsync(title, string.Empty, remindAt, remindAt);
+        NewTodoTitle = string.Empty;
+        NewTodoRemindInput = string.Empty;
+        ProductivityStatusText = remindAt.HasValue
+            ? $"Đã thêm việc & hẹn nhắc lúc {remindAt.Value.ToLocalTime():dd/MM HH:mm}."
+            : "Đã thêm việc cần làm.";
+        await ReloadProductivityAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleTodoCompletedAsync(TodoRowItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        await _productivityStore.SetTaskCompletedAsync(item.Id, !item.IsCompleted);
+        await ReloadProductivityAsync();
+    }
+
+    [RelayCommand]
+    private async Task SnoozeTodoAsync(TodoRowItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        await _productivityStore.SnoozeTaskAsync(item.Id, TimeSpan.FromMinutes(10));
+        ProductivityStatusText = $"Đã hoãn nhắc '{item.Title}' thêm 10 phút.";
+        await ReloadProductivityAsync();
+    }
+
+    [RelayCommand]
+    private async Task DeleteTodoAsync(TodoRowItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        await _productivityStore.DeleteTaskAsync(item.Id);
+        await ReloadProductivityAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddCalendarIcsUrlAsync()
+    {
+        string url = NewCalendarIcsUrl.Trim();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            ProductivityStatusText = "Hãy dán liên kết lịch .ics (HTTPS) từ Google Calendar hoặc Outlook.";
+            return;
+        }
+
+        try
+        {
+            DateTimeOffset from = DateTimeOffset.UtcNow.AddDays(-1);
+            DateTimeOffset to = DateTimeOffset.UtcNow.AddDays(30);
+            IReadOnlyList<CalendarEventItem> events = await IcsCalendarParser.FetchFromUrlAsync(url, from, to);
+            await _productivityStore.ReplaceCalendarSourceEventsAsync(url, events);
+
+            if (!_settings.CalendarIcsUrls.Contains(url, StringComparer.OrdinalIgnoreCase))
+            {
+                _settings.CalendarIcsUrls.Add(url);
+                _settingsStore.Save(_settings);
+            }
+
+            NewCalendarIcsUrl = string.Empty;
+            ProductivityStatusText = $"Đã đồng bộ {events.Count} sự kiện từ lịch .ics.";
+            await ReloadProductivityAsync();
+        }
+        catch (Exception ex)
+        {
+            ProductivityStatusText = $"Không đồng bộ được lịch .ics: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task RemoveCalendarIcsUrlAsync(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        _settings.CalendarIcsUrls.RemoveAll(u => string.Equals(u, url, StringComparison.OrdinalIgnoreCase));
+        _settingsStore.Save(_settings);
+        await _productivityStore.ReplaceCalendarSourceEventsAsync(url, []);
+        ProductivityStatusText = "Đã gỡ nguồn lịch .ics.";
+        await ReloadProductivityAsync();
+    }
+
+    [RelayCommand]
+    private async Task ImportIcsFileAsync()
+    {
+        Microsoft.Win32.OpenFileDialog dlg = new()
+        {
+            Title = "Chọn tệp lịch .ics",
+            Filter = "Tệp lịch iCalendar (*.ics)|*.ics|Tất cả tệp|*.*"
+        };
+
+        if (dlg.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            string text = await File.ReadAllTextAsync(dlg.FileName);
+            string sourceName = "file:" + Path.GetFileName(dlg.FileName);
+            IReadOnlyList<CalendarEventItem> events = IcsCalendarParser.Parse(
+                text,
+                sourceName,
+                DateTimeOffset.UtcNow.AddDays(-1),
+                DateTimeOffset.UtcNow.AddDays(30));
+            await _productivityStore.ReplaceCalendarSourceEventsAsync(sourceName, events);
+            ProductivityStatusText = $"Đã nhập {events.Count} sự kiện từ {Path.GetFileName(dlg.FileName)}.";
+            await ReloadProductivityAsync();
+        }
+        catch (Exception ex)
+        {
+            ProductivityStatusText = $"Không đọc được tệp .ics: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private Task RefreshCalendarsAsync() => SyncAllCalendarUrlsAsync(silent: false);
+
+    private async Task SyncAllCalendarUrlsAsync(bool silent)
+    {
+        if (_settings.CalendarIcsUrls.Count == 0)
+        {
+            if (!silent)
+            {
+                ProductivityStatusText = "Chưa có liên kết lịch .ics nào. Hãy dán link .ics HTTPS hoặc nhập tệp .ics.";
+            }
+            return;
+        }
+
+        int total = 0;
+        DateTimeOffset from = DateTimeOffset.UtcNow.AddDays(-1);
+        DateTimeOffset to = DateTimeOffset.UtcNow.AddDays(30);
+        foreach (string url in _settings.CalendarIcsUrls.ToList())
+        {
+            try
+            {
+                IReadOnlyList<CalendarEventItem> events = await IcsCalendarParser.FetchFromUrlAsync(url, from, to);
+                await _productivityStore.ReplaceCalendarSourceEventsAsync(url, events);
+                total += events.Count;
+            }
+            catch
+            {
+            }
+        }
+
+        if (!silent)
+        {
+            ProductivityStatusText = $"Đã làm mới {total} sự kiện từ {_settings.CalendarIcsUrls.Count} nguồn lịch .ics.";
+        }
+        await ReloadProductivityAsync();
+    }
+
+    public static DateTimeOffset? ParseQuickRemindTime(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        string s = raw.Trim().ToLowerInvariant();
+        if (s.StartsWith('+'))
+        {
+            s = s[1..];
+        }
+
+        // Relative minutes/hours like "15p", "30m", "2h"
+        if ((s.EndsWith('p') || s.EndsWith('m')) && int.TryParse(s[..^1], out int mins) && mins > 0)
+        {
+            return DateTimeOffset.Now.AddMinutes(mins);
+        }
+        if (s.EndsWith('h') && int.TryParse(s[..^1], out int hrs) && hrs > 0)
+        {
+            return DateTimeOffset.Now.AddHours(hrs);
+        }
+
+        // Time today/tomorrow like "15:30"
+        if (TimeSpan.TryParseExact(s, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out TimeSpan tod) ||
+            TimeSpan.TryParseExact(s, @"h\:mm", System.Globalization.CultureInfo.InvariantCulture, out tod))
+        {
+            DateTime local = DateTime.Today.Add(tod);
+            if (local <= DateTime.Now)
+            {
+                local = local.AddDays(1);
+            }
+            return new DateTimeOffset(local);
+        }
+
+        // Full date/time like "27/12 14:00" or ISO-8601
+        string[] formats = ["dd/MM HH:mm", "d/M HH:mm", "dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm"];
+        if (DateTime.TryParseExact(raw.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out DateTime parsedDt))
+        {
+            return new DateTimeOffset(parsedDt);
+        }
+
+        if (DateTimeOffset.TryParse(raw.Trim(), out DateTimeOffset dto))
+        {
+            return dto;
+        }
+
+        return null;
+    }
+
+    public void ShutdownVoice()
+    {
+        _reminderTimer?.Stop();
+        _speechEngine.Dispose();
+    }
 
     private void RefreshVoiceStatus()
     {

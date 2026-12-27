@@ -80,6 +80,14 @@ Bạn có thể kéo thả Lim đến bất kỳ vị trí nào trên màn hình
 
 ---
 
+## 7b. Việc cần làm, Nhắc hẹn & Lịch họp (`.ics`)
+
+Vào mục **Việc & Lịch** ở cột điều hướng bên trái (hoặc ra lệnh trực tiếp cho Lim bằng chat/giọng nói):
+- **Thêm việc & đặt nhắc hẹn**: nhập tiêu đề cùng giờ nhắc linh hoạt (`15:30`, `+15p`, `27/12 14:00`), hoặc nói *"Lim ơi nhắc anh 30 phút nữa gửi báo cáo"*. Đến giờ, **Lim** sẽ tự hiện bong bóng nhắc kèm nút **Hoãn +10p** / đánh dấu hoàn thành.
+- **Đồng bộ lịch `.ics` (chỉ đọc)**: dán liên kết `.ics` (`https://…`) từ **Google Calendar**, **Outlook / Microsoft 365** hoặc bấm **Nhập tệp `.ics`** để xem lịch 7 ngày tới, tự động nhắc trước giờ họp **5 phút** và có nút **Phụ đề họp** ngay trên từng cuộc họp.
+
+---
+
 ## 8. Tự động hoá màn hình bằng AI (Computer Use)
 
 **Fizibox Lim Desktop** có thể quan sát giao diện các cửa sổ đang mở trên Windows và thực hiện chuỗi thao tác giúp bạn (như mở ứng dụng, chuyển cửa sổ, bấm nút, gõ văn bản tiếng Việt/Anh, nhấn tổ hợp phím hoặc cuộn trang) chỉ bằng câu lệnh tự nhiên hoặc giọng nói.
