@@ -611,7 +611,7 @@
                       <CheckBox Content="CC · Phụ đề họp" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="A文 · Hỗ trợ nhanh" IsChecked="{Binding MascotShowQuickAssist}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="✓ · Việc &amp; Lịch" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="↓ · Tải Video/MP3" IsChecked="{Binding MascotShowMedia}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="▶ · Media / Video / MP3" IsChecked="{Binding MascotShowMedia}" Margin="0,2,8,4" FontSize="12" />
                       <CheckBox Content="● · Quay vùng" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
                       <CheckBox Content="Micro · Nói lệnh" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
                       <CheckBox Content="✕ · Ẩn nhanh Lim" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />

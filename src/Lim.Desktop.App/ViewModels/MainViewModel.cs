@@ -2283,11 +2283,35 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        string url = MediaDownloadUrl.Trim();
-        var (valid, _, err) = MediaDownloadService.ValidateMediaUrl(url);
-        if (!valid)
+        List<string> urls = (MediaDownloadUrl ?? string.Empty)
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (urls.Count == 0)
         {
-            MediaDownloadStatusText = err ?? "Liên kết không hợp lệ.";
+            MediaDownloadStatusText = "Hãy dán ít nhất 1 liên kết (mỗi dòng 1 link).";
+            return;
+        }
+
+        List<string> validUrls = [];
+        List<string> failedLines = [];
+        foreach (string u in urls)
+        {
+            var (valid, normalized, _) = MediaDownloadService.ValidateMediaUrl(u);
+            if (valid && !string.IsNullOrEmpty(normalized))
+            {
+                validUrls.Add(normalized);
+            }
+            else
+            {
+                failedLines.Add(u);
+            }
+        }
+
+        if (validUrls.Count == 0)
+        {
+            MediaDownloadStatusText = "Không có liên kết http/https hợp lệ nào để tải.";
             return;
         }
 
@@ -2300,20 +2324,42 @@ public sealed partial class MainViewModel : ObservableObject
         };
 
         IsDownloadingMedia = true;
-        MediaDownloadStatusText = "Đang chuẩn bị tải media…";
+        int succeeded = 0;
+        string lastError = string.Empty;
         try
         {
             MediaDownloadService svc = new(_sandbox.WorkspaceRoot);
-            MediaDownloadResult res = await svc.DownloadAsync(
-                url,
-                preset,
-                onProgress: msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MediaDownloadStatusText = msg));
-
-            MediaDownloadStatusText = res.Message;
-            if (res.Succeeded)
+            for (int i = 0; i < validUrls.Count; i++)
             {
-                MediaDownloadUrl = string.Empty;
-                MascotSpeechRequested?.Invoke("Đã tải media xong rồi nè!", MascotMood.Happy, 6);
+                string currentUrl = validUrls[i];
+                string prefix = validUrls.Count > 1 ? $"[{i + 1}/{validUrls.Count}] " : string.Empty;
+                MediaDownloadStatusText = $"{prefix}Đang tải…";
+
+                MediaDownloadResult res = await svc.DownloadAsync(
+                    currentUrl,
+                    preset,
+                    onProgress: msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => MediaDownloadStatusText = $"{prefix}{msg}"));
+
+                if (res.Succeeded)
+                {
+                    succeeded++;
+                }
+                else
+                {
+                    failedLines.Add(currentUrl);
+                    lastError = res.Message;
+                }
+            }
+
+            MediaDownloadUrl = string.Join(Environment.NewLine, failedLines);
+            if (failedLines.Count == 0)
+            {
+                MediaDownloadStatusText = $"Đã tải thành công {succeeded}/{validUrls.Count} liên kết vào thư mục downloads.";
+                MascotSpeechRequested?.Invoke($"Đã tải xong {succeeded} tệp media rồi nè!", MascotMood.Happy, 6);
+            }
+            else
+            {
+                MediaDownloadStatusText = $"Hoàn tất {succeeded}/{urls.Count} liên kết. Còn {failedLines.Count} link lỗi (đã giữ lại trong ô nhập): {lastError}";
             }
         }
         catch (Exception ex)
