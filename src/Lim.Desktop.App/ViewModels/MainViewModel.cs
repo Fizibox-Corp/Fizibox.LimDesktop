@@ -1331,18 +1331,40 @@ public sealed partial class MainViewModel : ObservableObject
         {
             string current = buffer.ToString();
             int cut = -1;
+
+            // Require at least ~90 clean spoken characters before splitting so short bullets/headings stay fluid
             for (int i = 0; i < current.Length; i++)
             {
                 char ch = current[i];
-                if ((ch is '.' or '!' or '?' or '\n') && i >= 35)
+                bool isParagraphBreak = ch == '\n' && i + 1 < current.Length && current[i + 1] == '\n';
+                bool isSentenceEnd = ch is '.' or '!' or '?';
+                if (!isSentenceEnd && !isParagraphBreak)
                 {
-                    // Avoid splitting decimals or file extensions like "1.5" or "screen.png"
-                    if (ch == '.' && i + 1 < current.Length && char.IsLetterOrDigit(current[i + 1]))
-                    {
-                        continue;
-                    }
-                    cut = i + 1;
+                    continue;
+                }
+
+                // Avoid splitting decimals or file extensions like "1.5" or "screen.png"
+                if (ch == '.' && i + 1 < current.Length && char.IsLetterOrDigit(current[i + 1]))
+                {
+                    continue;
+                }
+
+                string candidate = current[..(i + 1)];
+                string cleanCandidate = TextToSpeechService.StripMarkdownForSpeech(candidate);
+                if (cleanCandidate.Length >= 90)
+                {
+                    cut = isParagraphBreak ? i + 2 : i + 1;
                     break;
+                }
+            }
+
+            // Fallback soft cut if buffer grows very long without sentence punctuation
+            if (cut < 0 && TextToSpeechService.StripMarkdownForSpeech(current).Length >= 260)
+            {
+                int softCut = current.LastIndexOfAny([',', ';', '\n', ' '], Math.Min(current.Length - 1, 320));
+                if (softCut > 80)
+                {
+                    cut = softCut + 1;
                 }
             }
 

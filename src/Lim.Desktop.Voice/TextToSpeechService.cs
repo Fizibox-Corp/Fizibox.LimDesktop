@@ -416,12 +416,56 @@ public sealed partial class TextToSpeechService : IDisposable
             s = Regex.Replace(s, pattern, replacement, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
-        // Remove all emojis (surrogate pairs & pictographs), arrows, bullets, and Markdown syntax;
-        // keep only letters, digits, whitespace, and natural speech punctuation.
-        s = NonSpeechCharsRegex().Replace(s, " ");
+        // Turn line breaks between headings / list items into soft comma pauses so speech flows naturally
+        string[] lines = s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        List<string> cleanedLines = [];
+        foreach (string rawLine in lines)
+        {
+            string line = NonSpeechCharsRegex().Replace(rawLine, " ");
+            line = MultiWhitespaceRegex().Replace(line, " ").Trim(' ', '-', ',', ';', ':');
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
+            // Replace trailing colon on headings ("Nhận xét:") with a soft comma pause
+            line = line.Replace(':', ',');
+            cleanedLines.Add(line);
+        }
+
+        System.Text.StringBuilder joined = new();
+        for (int i = 0; i < cleanedLines.Count; i++)
+        {
+            string seg = cleanedLines[i];
+            if (joined.Length > 0)
+            {
+                char prevLast = joined[^1];
+                if (prevLast is not ('.' or '!' or '?' or ',' or ';'))
+                {
+                    joined.Append(", ");
+                }
+                else
+                {
+                    joined.Append(' ');
+                }
+            }
+            joined.Append(seg);
+        }
+
+        s = joined.ToString();
+        s = SpaceBeforePunctuationRegex().Replace(s, "$1");
         s = MultiPunctuationRegex().Replace(s, "$1 ");
         s = MultiWhitespaceRegex().Replace(s, " ").Trim(' ', ',', ';', ':');
-        return s.Length > 550 ? s[..550] : s;
+
+        // Never cut mid-word if the utterance exceeds the max length
+        const int maxSpeechChars = 900;
+        if (s.Length > maxSpeechChars)
+        {
+            int cut = s.LastIndexOfAny(['.', '!', '?', ',', ' '], maxSpeechChars);
+            s = (cut > 200 ? s[..cut] : s[..maxSpeechChars]).TrimEnd(' ', ',', ';', ':');
+        }
+
+        return s;
     }
 
     private static readonly (string Pattern, string Replacement)[] TechTermsVi =
@@ -460,6 +504,9 @@ public sealed partial class TextToSpeechService : IDisposable
 
     [GeneratedRegex(@"[^\p{L}\p{N}\s,\.!?;:]", RegexOptions.CultureInvariant)]
     private static partial Regex NonSpeechCharsRegex();
+
+    [GeneratedRegex(@"\s+([,\.!?;:])", RegexOptions.CultureInvariant)]
+    private static partial Regex SpaceBeforePunctuationRegex();
 
     [GeneratedRegex(@"([,\.!?;:])+", RegexOptions.CultureInvariant)]
     private static partial Regex MultiPunctuationRegex();
