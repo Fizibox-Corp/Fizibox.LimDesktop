@@ -68,13 +68,76 @@
   <sys:String x:Key="Str_LanPeersHeader">Fizibox Lim devices on LAN</sys:String>
   <sys:String x:Key="Str_LanRescan">Scan</sys:String>
   <sys:String x:Key="Str_LanReceivedFolder">Received folder</sys:String>
-  <sys:String x:Key="Str_LanSendHeader">Send files (drag &amp; drop onto this window or click Select files)</sys:String>
+  <sys:String x:Key="Str_LanSendHeader">Send files (drag &amp; drop)</sys:String>
+  <sys:String x:Key="Str_LanManualIpPlaceholder">Manual IP (e.g. 192.168.1.25)</sys:String>
+  <sys:String x:Key="Str_LanReceiverPinPlaceholder">Receiver PIN (optional)</sys:String>
   <sys:String x:Key="Str_LanReceivedHeader">Received files (saved outside workspace in Downloads\Lim LAN · Mark-of-the-Web enabled)</sys:String>
   <sys:String x:Key="Str_LanPickFiles">Select files…</sys:String>
   <sys:String x:Key="Str_LanSendToSelected">Send to selected</sys:String>
   <sys:String x:Key="Str_LanConnectIp">Connect IP</sys:String>
 
+  <!-- Tasks & Calendar Window -->
   <sys:String x:Key="Str_TasksTitle">Tasks, Reminders &amp; Calendar (.ics)</sys:String>
+  <sys:String x:Key="Str_Tasks_Pending">Pending: </sys:String>
+  <sys:String x:Key="Str_Tasks_Overdue">Overdue: </sys:String>
+  <sys:String x:Key="Str_Tasks_Done">Done: </sys:String>
+  <sys:String x:Key="Str_Tasks_TodayMeetings">Meetings today: </sys:String>
+  <sys:String x:Key="Str_Tasks_MonthCal">Monthly Calendar</sys:String>
+  <sys:String x:Key="Str_Tasks_QuickFilter">Quick Filter</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterAll">All</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterToday">Today</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterOverdue">Overdue</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterDone">Completed</sys:String>
+  <sys:String x:Key="Str_Tasks_IcsSources">Calendar Sources (.ics)</sys:String>
+  <sys:String x:Key="Str_Tasks_IcsPlaceholder">Paste .ics URL (https://...)</sys:String>
+  <sys:String x:Key="Str_Tasks_SyncUrl">Sync URL</sys:String>
+  <sys:String x:Key="Str_Tasks_ImportIcs">Import .ics</sys:String>
+  <sys:String x:Key="Str_Tasks_TodoHeader">Tasks &amp; Reminders</sys:String>
+  <sys:String x:Key="Str_Tasks_TodoPlaceholder">Add a new task…</sys:String>
+  <sys:String x:Key="Str_Tasks_RemindPlaceholder">Remind at (15:30, +15m, 27/12 14:00)</sys:String>
+  <sys:String x:Key="Str_Tasks_AddTodo">Add task</sys:String>
+  <sys:String x:Key="Str_Tasks_QuickRemind">Quick remind:</sys:String>
+  <sys:String x:Key="Str_Tasks_Plus15m">+15 min</sys:String>
+  <sys:String x:Key="Str_Tasks_Plus1h">+1 hour</sys:String>
+  <sys:String x:Key="Str_Tasks_Today17">Today 17:00</sys:String>
+  <sys:String x:Key="Str_Tasks_Tomorrow9">Tomorrow 9:00</sys:String>
+  <sys:String x:Key="Str_Tasks_ScheduleHeader">Schedule &amp; Upcoming Meetings</sys:String>
+  <sys:String x:Key="Str_Tasks_RemindNote">Auto-reminds 5 minutes before via Lim.</sys:String>
+  <sys:String x:Key="Str_Tasks_EnableSubtitles">Live Subtitles</sys:String>
+
+  <!-- Quick Assist Window -->
+  <sys:String x:Key="Str_QA_Title">Fizibox Lim · Quick Translate &amp; Summarize (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_QA_Translate">Translate</sys:String>
+  <sys:String x:Key="Str_QA_Summarize">Summarize</sys:String>
+  <sys:String x:Key="Str_QA_Analyze">Analyze</sys:String>
+  <sys:String x:Key="Str_QA_CaptureRegion">Capture region</sys:String>
+  <sys:String x:Key="Str_QA_Run">Run</sys:String>
+  <sys:String x:Key="Str_QA_SourceLabel">Source content (auto-loaded from Clipboard or screenshot)</sys:String>
+  <sys:String x:Key="Str_QA_InputPlaceholder">Paste text to translate, summarize, or analyze (or click Capture region for screen OCR)…</sys:String>
+  <sys:String x:Key="Str_QA_OutputLabel">Result from Lim</sys:String>
+  <sys:String x:Key="Str_QA_Copy">Copy</sys:String>
+  <sys:String x:Key="Str_QA_Replace">Replace in source window</sys:String>
+  <sys:String x:Key="Str_QA_Speak">Read aloud</sys:String>
+  <sys:String x:Key="Str_QA_StopSpeak">Stop reading</sys:String>
+  <sys:String x:Key="Str_QA_Close">Close</sys:String>
+
+  <!-- Tools Table & Shortcuts Checkboxes -->
+  <sys:String x:Key="Str_FastModelPlaceholder">Optional fast model for Quick Assist &amp; Subtitles (blank = main model)</sys:String>
+  <sys:String x:Key="Str_Sc_Subtitle">CC · Live Subtitles</sys:String>
+  <sys:String x:Key="Str_Sc_QuickAssist">A文 · Quick Assist</sys:String>
+  <sys:String x:Key="Str_Sc_Tasks">✓ · Tasks &amp; Calendar</sys:String>
+  <sys:String x:Key="Str_Sc_Media">▶ · Media / Video / MP3</sys:String>
+  <sys:String x:Key="Str_Sc_DocSearch">🔍 · Doc Search</sys:String>
+  <sys:String x:Key="Str_Sc_LanShare">⇄ · LAN Share</sys:String>
+  <sys:String x:Key="Str_Sc_Record">● · Record Region</sys:String>
+  <sys:String x:Key="Str_Sc_Mic">Mic · Voice Command</sys:String>
+  <sys:String x:Key="Str_Sc_Hide">✕ · Hide Lim</sys:String>
+  <sys:String x:Key="Str_Col_Category">Category</sys:String>
+  <sys:String x:Key="Str_Col_Id">Tool ID</sys:String>
+  <sys:String x:Key="Str_Col_Name">Tool Name</sys:String>
+  <sys:String x:Key="Str_Col_Permission">Status / Permission</sys:String>
+  <sys:String x:Key="Str_Col_Action">Action</sys:String>
+  <sys:String x:Key="Str_Col_Desc">Description</sys:String>
 
   <!-- Floating Fizibox Lim Context Menu, ToolTips & Hover Badges -->
   <sys:String x:Key="Str_Lim_OpenMain">Open Fizibox Lim Desktop</sys:String>
@@ -95,4 +158,17 @@
   <sys:String x:Key="Str_Lim_BtnRecord">Record screen region</sys:String>
   <sys:String x:Key="Str_Lim_BtnMic">Push-to-Talk / Interrupt Lim</sys:String>
   <sys:String x:Key="Str_Lim_BtnHide">Hide Lim</sys:String>
+  <!-- Subtitle Overlay & Quick Menu -->
+  <sys:String x:Key="Str_Sub_Status">Lim · Bilingual Live Subtitles (drag to move · no focus steal)</sys:String>
+  <sys:String x:Key="Str_Sub_Listen">▶ Listen (System + Mic)</sys:String>
+  <sys:String x:Key="Str_Sub_TargetLang">Target: EN</sys:String>
+  <sys:String x:Key="Str_Sub_Bg">Bg</sys:String>
+  <sys:String x:Key="Str_Sub_OrigOn">Original: On</sys:String>
+  <sys:String x:Key="Str_Menu_QuickAssist">Quick Translate &amp; Summarize (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Menu_CaptureRegion">Capture screen region (Ctrl+Alt+S)</sys:String>
+  <sys:String x:Key="Str_Menu_RecordRegion">Record screen region (for AI analysis)</sys:String>
+  <sys:String x:Key="Str_Menu_Subtitles">Live Meeting Subtitles (Ctrl+Alt+M)</sys:String>
+  <sys:String x:Key="Str_Menu_Tasks">Tasks &amp; Calendar (.ics)</sys:String>
+  <sys:String x:Key="Str_Menu_Media">Offline Video / MP3</sys:String>
+  <sys:String x:Key="Str_Menu_ToggleLim">Show / Hide floating Fizibox Lim</sys:String>
 </ResourceDictionary>

@@ -622,11 +622,34 @@ public sealed partial class MainViewModel : ObservableObject
         {
             LanShareToggleButtonText = isEn ? "Enable LAN Receive" : "Bật nhận tệp LAN";
             LanShareAddressText = isEn ? "Off (port closed)" : "Đang tắt (không mở cổng)";
+            LanShareStatusText = isEn
+                ? "LAN file sharing is off by default. Click 'Enable LAN Receive' to discover Lim devices or receive files."
+                : "Chia sẻ tệp LAN đang tắt mặc định. Bấm 'Bật nhận tệp LAN' khi bạn muốn tìm máy Lim khác hoặc nhận tệp.";
         }
         else
         {
             LanShareToggleButtonText = isEn ? "Disable LAN Receive" : "Tắt nhận tệp LAN";
         }
+
+        if (_lanPendingFiles.Count == 0)
+        {
+            LanPendingFilesSummary = isEn ? "No files selected." : "Chưa chọn tệp nào.";
+        }
+
+        if (!IsDownloadingMedia)
+        {
+            MediaDownloadStatusText = isEn
+                ? "Paste one or more links to download video/audio for offline viewing, extract MP3, or generate .srt subtitles."
+                : "Dán 1 hoặc nhiều liên kết để tải video/âm thanh xem offline, tách MP3 hoặc tạo phụ đề .srt.";
+        }
+
+        ProductivityStatusText = isEn
+            ? "Ready to manage tasks, reminders & .ics calendars."
+            : "Sẵn sàng quản lý việc cần làm, nhắc hẹn & lịch .ics.";
+        MascotShortcutsCountText = isEn
+            ? $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} shortcuts"
+            : $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
+        OnPropertyChanged(nameof(AutoComputerUseButtonText));
     }
 
     [ObservableProperty] private bool _hasActiveFiziboxAd;

@@ -21,7 +21,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Việc cần làm, Nhắc hẹn &amp; Lịch trình (.ics)" ShowMaximize="True" ShowMinimize="True" />
+    <ui:TitleBar Grid.Row="0" Title="{DynamicResource Str_TasksTitle}" ShowMaximize="True" ShowMinimize="True" />
 
     <!-- Top Summary KPI Strip -->
     <Border Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
@@ -29,25 +29,25 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Đang chờ: " FontSize="12" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{DynamicResource Str_Tasks_Pending}" FontSize="12" Foreground="{StaticResource Muted}" />
               <TextBlock Text="{Binding PendingTasksCount}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Accent}" />
             </StackPanel>
           </Border>
           <Border Background="#FEF2F2" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Quá hạn: " FontSize="12" Foreground="#B91C1C" />
+              <TextBlock Text="{DynamicResource Str_Tasks_Overdue}" FontSize="12" Foreground="#B91C1C" />
               <TextBlock Text="{Binding OverdueTasksCount}" FontSize="13" FontWeight="Bold" Foreground="#DC2626" />
             </StackPanel>
           </Border>
           <Border Background="#F0FDF4" CornerRadius="8" Padding="12,6" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Đã xong: " FontSize="12" Foreground="#15803D" />
+              <TextBlock Text="{DynamicResource Str_Tasks_Done}" FontSize="12" Foreground="#15803D" />
               <TextBlock Text="{Binding CompletedTasksCount}" FontSize="13" FontWeight="Bold" Foreground="#16A34A" />
             </StackPanel>
           </Border>
           <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,6">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Họp hôm nay: " FontSize="12" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{DynamicResource Str_Tasks_TodayMeetings}" FontSize="12" Foreground="{StaticResource Muted}" />
               <TextBlock Text="{Binding TodayEventsCount}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Ink}" />
             </StackPanel>
           </Border>
@@ -74,29 +74,29 @@
       <Border Grid.Column="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="14">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock Text="Lịch tháng" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
+            <TextBlock Text="{DynamicResource Str_Tasks_MonthCal}" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
             <Calendar SelectedDate="{Binding SelectedCalendarDate, Mode=TwoWay}"
                       Width="304"
                       HorizontalAlignment="Center"
                       Margin="0,0,0,10" />
 
-            <TextBlock Text="Lọc nhanh công việc" Style="{StaticResource FieldLabel}" Margin="0,2,0,6" />
+            <TextBlock Text="{DynamicResource Str_Tasks_QuickFilter}" Style="{StaticResource FieldLabel}" Margin="0,2,0,6" />
             <UniformGrid Columns="2" Margin="0,0,0,14">
-              <ui:Button Content="Tất cả" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="all" Height="30" Margin="0,0,4,4" FontSize="12" />
-              <ui:Button Content="Hôm nay" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="today" Height="30" Margin="4,0,0,4" FontSize="12" />
-              <ui:Button Content="Quá hạn" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="overdue" Height="30" Margin="0,4,4,0" FontSize="12" />
-              <ui:Button Content="Đã xong" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="done" Height="30" Margin="4,4,0,0" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_FilterAll}" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="all" Height="30" Margin="0,0,4,4" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_FilterToday}" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="today" Height="30" Margin="4,0,0,4" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_FilterOverdue}" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="overdue" Height="30" Margin="0,4,4,0" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_FilterDone}" Appearance="Secondary" Command="{Binding SetTaskFilterCommand}" CommandParameter="done" Height="30" Margin="4,4,0,0" FontSize="12" />
             </UniformGrid>
 
             <Separator Background="{StaticResource Line}" Margin="0,0,0,12" />
             <DockPanel Margin="0,0,0,6">
               <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCalendarsCommand}" Width="26" Height="26" Padding="0" ToolTip="Làm mới lịch .ics" />
-              <TextBlock Text="Nguồn lịch (.ics)" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+              <TextBlock Text="{DynamicResource Str_Tasks_IcsSources}" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
             </DockPanel>
-            <ui:TextBox Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Dán link .ics (https://...)" Margin="0,0,0,6" />
+            <ui:TextBox Text="{Binding NewCalendarIcsUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{DynamicResource Str_Tasks_IcsPlaceholder}" Margin="0,0,0,6" />
             <UniformGrid Columns="2" Margin="0,0,0,8">
-              <ui:Button Content="Đồng bộ URL" Appearance="Primary" Command="{Binding AddCalendarIcsUrlCommand}" Height="30" Margin="0,0,4,0" FontSize="12" />
-              <ui:Button Content="Nhập tệp .ics" Appearance="Secondary" Command="{Binding ImportIcsFileCommand}" Height="30" Margin="4,0,0,0" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_SyncUrl}" Appearance="Primary" Command="{Binding AddCalendarIcsUrlCommand}" Height="30" Margin="0,0,4,0" FontSize="12" />
+              <ui:Button Content="{DynamicResource Str_Tasks_ImportIcs}" Appearance="Secondary" Command="{Binding ImportIcsFileCommand}" Height="30" Margin="4,0,0,0" FontSize="12" />
             </UniformGrid>
 
             <ItemsControl ItemsSource="{Binding CalendarIcsUrls}">
@@ -120,22 +120,22 @@
       <Border Grid.Column="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <TextBlock Text="Việc cần làm &amp; Nhắc hẹn" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-            <ui:TextBox Text="{Binding NewTodoTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nhập nội dung công việc mới…" Margin="0,0,0,8" />
+            <TextBlock Text="{DynamicResource Str_Tasks_TodoHeader}" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+            <ui:TextBox Text="{Binding NewTodoTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{DynamicResource Str_Tasks_TodoPlaceholder}" Margin="0,0,0,8" />
             <Grid Margin="0,0,0,8">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <ui:TextBox Grid.Column="0" Text="{Binding NewTodoRemindInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Giờ nhắc (15:30, +15p, 27/12 14:00)" Margin="0,0,8,0" />
-              <ui:Button Grid.Column="1" Appearance="Primary" Content="Thêm việc" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddTodoCommand}" Height="34" Padding="14,0" />
+              <ui:TextBox Grid.Column="0" Text="{Binding NewTodoRemindInput, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="{DynamicResource Str_Tasks_RemindPlaceholder}" Margin="0,0,8,0" />
+              <ui:Button Grid.Column="1" Appearance="Primary" Content="{DynamicResource Str_Tasks_AddTodo}" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddTodoCommand}" Height="34" Padding="14,0" />
             </Grid>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Hẹn nhanh:" FontSize="11.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <ui:Button Content="+15 phút" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="15m" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
-              <ui:Button Content="+1 giờ" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="1h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
-              <ui:Button Content="17:00 hôm nay" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="17h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
-              <ui:Button Content="9:00 ngày mai" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="tomorrow9" Height="24" Padding="8,0" FontSize="11" />
+              <TextBlock Text="{DynamicResource Str_Tasks_QuickRemind}" FontSize="11.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <ui:Button Content="{DynamicResource Str_Tasks_Plus15m}" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="15m" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="{DynamicResource Str_Tasks_Plus1h}" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="1h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="{DynamicResource Str_Tasks_Today17}" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="17h" Height="24" Padding="8,0" FontSize="11" Margin="0,0,4,0" />
+              <ui:Button Content="{DynamicResource Str_Tasks_Tomorrow9}" Appearance="Secondary" Command="{Binding SetQuickRemindPresetCommand}" CommandParameter="tomorrow9" Height="24" Padding="8,0" FontSize="11" />
             </StackPanel>
           </StackPanel>
 
@@ -176,8 +176,8 @@
       <Border Grid.Column="4" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="16">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <TextBlock Text="Lịch trình &amp; Cuộc họp sắp tới" Style="{StaticResource CardTitle}" />
-            <TextBlock Text="Tự động nhắc trước 5 phút qua Lim." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+            <TextBlock Text="{DynamicResource Str_Tasks_ScheduleHeader}" Style="{StaticResource CardTitle}" />
+            <TextBlock Text="{DynamicResource Str_Tasks_RemindNote}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
           </StackPanel>
 
           <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -194,7 +194,7 @@
                       </DockPanel>
                       <TextBlock Text="{Binding Summary}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Location}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,8" />
-                      <ui:Button Appearance="Secondary" Content="Bật phụ đề họp" Icon="{ui:SymbolIcon Subtitles24}"
+                      <ui:Button Appearance="Secondary" Content="{DynamicResource Str_Tasks_EnableSubtitles}" Icon="{ui:SymbolIcon Subtitles24}"
                                  Command="{Binding DataContext.ToggleSubtitleOverlayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                  Height="28" Padding="10,0" FontSize="11.5" HorizontalAlignment="Left" />
                     </StackPanel>

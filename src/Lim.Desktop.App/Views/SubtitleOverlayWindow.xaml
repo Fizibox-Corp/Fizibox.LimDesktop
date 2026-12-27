@@ -30,17 +30,17 @@
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
           <Ellipse x:Name="LiveDot" Width="7" Height="7" Fill="#94A3B8" Margin="0,0,6,0" />
           <TextBlock x:Name="OverlayStatusText"
-                     Text="Lim · Phụ đề họp song ngữ (kéo để di chuyển · không cướp focus)"
+                     Text="{DynamicResource Str_Sub_Status}"
                      FontSize="11"
                      Foreground="#CBD5E1" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button x:Name="ListenBtn" Content="▶ Nghe họp (Máy + Mic)" Click="ToggleLoopback_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#AA16A34A" Foreground="White" BorderThickness="0" />
-          <Button x:Name="TargetLangBtn" Content="Dịch: Anh" Click="CycleTargetLang_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
+          <Button x:Name="ListenBtn" Content="{DynamicResource Str_Sub_Listen}" Click="ToggleLoopback_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#AA16A34A" Foreground="White" BorderThickness="0" />
+          <Button x:Name="TargetLangBtn" Content="{DynamicResource Str_Sub_TargetLang}" Click="CycleTargetLang_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
           <Button Content="A−" Click="FontSmaller_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
           <Button Content="A+" Click="FontLarger_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
-          <Button Content="Nền" Click="CycleOpacity_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
-          <Button x:Name="OrigBtn" Content="Lời gốc: Bật" Click="ToggleOriginal_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#557E5394" Foreground="White" BorderThickness="0" />
+          <Button Content="{DynamicResource Str_Sub_Bg}" Click="CycleOpacity_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#33FFFFFF" Foreground="White" BorderThickness="0" />
+          <Button x:Name="OrigBtn" Content="{DynamicResource Str_Sub_OrigOn}" Click="ToggleOriginal_Click" Padding="8,2" Margin="0,0,4,0" FontSize="11" Background="#557E5394" Foreground="White" BorderThickness="0" />
           <Button Content="✕" Click="CloseOverlay_Click" Padding="8,2" FontSize="11" Background="#55DC2626" Foreground="White" BorderThickness="0" />
         </StackPanel>
       </DockPanel>

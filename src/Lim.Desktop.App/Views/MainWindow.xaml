@@ -207,14 +207,14 @@
                      AutomationProperties.Name="Mở nhanh cửa sổ công cụ">
             <ui:Button.ContextMenu>
               <ContextMenu>
-                <MenuItem Header="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)" Click="MenuQuickAssist_Click" />
-                <MenuItem Header="Chụp vùng màn hình (Ctrl+Alt+S)" Click="MenuCaptureRegion_Click" />
-                <MenuItem Header="Quay vùng màn hình (gửi AI phân tích)" Click="MenuRecordRegion_Click" />
-                <MenuItem Header="Phụ đề họp song ngữ (Ctrl+Alt+M)" Click="MenuSubtitleOverlay_Click" />
-                <MenuItem Header="Việc cần làm &amp; Lịch họp (.ics)" Click="MenuTasksWindow_Click" />
-                <MenuItem Header="Tải Video / Tách MP3" Click="MenuMediaWindow_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_QuickAssist}" Click="MenuQuickAssist_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_CaptureRegion}" Click="MenuCaptureRegion_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_RecordRegion}" Click="MenuRecordRegion_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_Subtitles}" Click="MenuSubtitleOverlay_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_Tasks}" Click="MenuTasksWindow_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_Media}" Click="MenuMediaWindow_Click" />
                 <Separator />
-                <MenuItem Header="Ẩn / Hiện trợ lý nổi Lim" Click="MenuToggleMascot_Click" />
+                <MenuItem Header="{DynamicResource Str_Menu_ToggleLim}" Click="MenuToggleMascot_Click" />
               </ContextMenu>
             </ui:Button.ContextMenu>
           </ui:Button>
@@ -651,7 +651,7 @@
                                   SelectedItem="{Binding SelectedComputerUseModeOption}" />
                         <ui:TextBox Grid.Column="2"
                                     Text="{Binding FastDecisionModelIdInput, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)" />
+                                    PlaceholderText="{DynamicResource Str_FastModelPlaceholder}" />
                       </Grid>
                     </StackPanel>
                   </DockPanel>
@@ -678,15 +678,15 @@
                       </StackPanel>
                     </DockPanel>
                     <UniformGrid Columns="4">
-                      <CheckBox Content="CC · Phụ đề họp" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="A文 · Hỗ trợ nhanh" IsChecked="{Binding MascotShowQuickAssist}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="✓ · Việc &amp; Lịch" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="▶ · Media / Video / MP3" IsChecked="{Binding MascotShowMedia}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="🔍 · Tìm tài liệu" IsChecked="{Binding MascotShowDocSearch}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="⇄ · Chia sẻ LAN" IsChecked="{Binding MascotShowLanShare}" Margin="0,2,8,4" FontSize="12" />
-                      <CheckBox Content="● · Quay vùng" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
-                      <CheckBox Content="Micro · Nói lệnh" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
-                      <CheckBox Content="✕ · Ẩn nhanh Lim" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Subtitle}" IsChecked="{Binding MascotShowSubtitle}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_QuickAssist}" IsChecked="{Binding MascotShowQuickAssist}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Tasks}" IsChecked="{Binding MascotShowTasks}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Media}" IsChecked="{Binding MascotShowMedia}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_DocSearch}" IsChecked="{Binding MascotShowDocSearch}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_LanShare}" IsChecked="{Binding MascotShowLanShare}" Margin="0,2,8,4" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Record}" IsChecked="{Binding MascotShowRecord}" Margin="0,2,8,2" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Mic}" IsChecked="{Binding MascotShowMic}" Margin="0,2,8,2" FontSize="12" />
+                      <CheckBox Content="{DynamicResource Str_Sc_Hide}" IsChecked="{Binding MascotShowHide}" Margin="0,2,8,2" FontSize="12" />
                     </UniformGrid>
                   </StackPanel>
                 </Border>
@@ -709,11 +709,30 @@
                         RowHeight="38"
                         FontSize="13">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Nhóm" Binding="{Binding Category}" Width="88" />
-                  <DataGridTextColumn Header="Mã công cụ" Binding="{Binding Id}" Width="170" />
-                  <DataGridTextColumn Header="Tên công cụ" Binding="{Binding DisplayName}" Width="195" />
-                  <DataGridTextColumn Header="Trạng thái / Quyền" Binding="{Binding StatusBadge}" Width="175" />
-                  <DataGridTemplateColumn Header="Thao tác" Width="125">
+                  <DataGridTextColumn Binding="{Binding Category}" Width="88">
+                    <DataGridTextColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Category}" /></DataTemplate>
+                    </DataGridTextColumn.HeaderTemplate>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Binding="{Binding Id}" Width="170">
+                    <DataGridTextColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Id}" /></DataTemplate>
+                    </DataGridTextColumn.HeaderTemplate>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Binding="{Binding DisplayName}" Width="195">
+                    <DataGridTextColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Name}" /></DataTemplate>
+                    </DataGridTextColumn.HeaderTemplate>
+                  </DataGridTextColumn>
+                  <DataGridTextColumn Binding="{Binding StatusBadge}" Width="175">
+                    <DataGridTextColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Permission}" /></DataTemplate>
+                    </DataGridTextColumn.HeaderTemplate>
+                  </DataGridTextColumn>
+                  <DataGridTemplateColumn Width="125">
+                    <DataGridTemplateColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Action}" /></DataTemplate>
+                    </DataGridTemplateColumn.HeaderTemplate>
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <ui:Button Content="{Binding ToggleLabel}"
@@ -727,7 +746,11 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Header="Mô tả" Binding="{Binding Description}" Width="*" />
+                  <DataGridTextColumn Binding="{Binding Description}" Width="*">
+                    <DataGridTextColumn.HeaderTemplate>
+                      <DataTemplate><TextBlock Text="{DynamicResource Str_Col_Desc}" /></DataTemplate>
+                    </DataGridTextColumn.HeaderTemplate>
+                  </DataGridTextColumn>
                 </DataGrid.Columns>
               </DataGrid>
             </Border>

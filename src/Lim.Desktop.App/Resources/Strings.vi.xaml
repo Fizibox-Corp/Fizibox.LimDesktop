@@ -68,13 +68,76 @@
   <sys:String x:Key="Str_LanPeersHeader">Máy Lim trong mạng LAN</sys:String>
   <sys:String x:Key="Str_LanRescan">Quét lại</sys:String>
   <sys:String x:Key="Str_LanReceivedFolder">Thư mục nhận</sys:String>
-  <sys:String x:Key="Str_LanSendHeader">Gửi tệp (kéo thả tệp vào cửa sổ này hoặc bấm Chọn tệp)</sys:String>
+  <sys:String x:Key="Str_LanSendHeader">Gửi tệp (kéo thả)</sys:String>
+  <sys:String x:Key="Str_LanManualIpPlaceholder">IP thủ công (vd: 192.168.1.25)</sys:String>
+  <sys:String x:Key="Str_LanReceiverPinPlaceholder">PIN máy nhận (nếu có)</sys:String>
   <sys:String x:Key="Str_LanReceivedHeader">Tệp vừa nhận (lưu ngoài workspace tại Downloads\Lim LAN · tự gắn Mark-of-the-Web)</sys:String>
   <sys:String x:Key="Str_LanPickFiles">Chọn tệp…</sys:String>
   <sys:String x:Key="Str_LanSendToSelected">Gửi tới máy đã chọn</sys:String>
   <sys:String x:Key="Str_LanConnectIp">Kết nối IP</sys:String>
 
-  <sys:String x:Key="Str_TasksTitle">Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)</sys:String>
+  <!-- Tasks & Calendar Window -->
+  <sys:String x:Key="Str_TasksTitle">Việc cần làm, Nhắc hẹn &amp; Lịch trình (.ics)</sys:String>
+  <sys:String x:Key="Str_Tasks_Pending">Đang chờ: </sys:String>
+  <sys:String x:Key="Str_Tasks_Overdue">Quá hạn: </sys:String>
+  <sys:String x:Key="Str_Tasks_Done">Đã xong: </sys:String>
+  <sys:String x:Key="Str_Tasks_TodayMeetings">Họp hôm nay: </sys:String>
+  <sys:String x:Key="Str_Tasks_MonthCal">Lịch tháng</sys:String>
+  <sys:String x:Key="Str_Tasks_QuickFilter">Lọc nhanh công việc</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterAll">Tất cả</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterToday">Hôm nay</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterOverdue">Quá hạn</sys:String>
+  <sys:String x:Key="Str_Tasks_FilterDone">Đã xong</sys:String>
+  <sys:String x:Key="Str_Tasks_IcsSources">Nguồn lịch (.ics)</sys:String>
+  <sys:String x:Key="Str_Tasks_IcsPlaceholder">Dán link .ics (https://...)</sys:String>
+  <sys:String x:Key="Str_Tasks_SyncUrl">Đồng bộ URL</sys:String>
+  <sys:String x:Key="Str_Tasks_ImportIcs">Nhập tệp .ics</sys:String>
+  <sys:String x:Key="Str_Tasks_TodoHeader">Việc cần làm &amp; Nhắc hẹn</sys:String>
+  <sys:String x:Key="Str_Tasks_TodoPlaceholder">Nhập nội dung công việc mới…</sys:String>
+  <sys:String x:Key="Str_Tasks_RemindPlaceholder">Giờ nhắc (15:30, +15p, 27/12 14:00)</sys:String>
+  <sys:String x:Key="Str_Tasks_AddTodo">Thêm việc</sys:String>
+  <sys:String x:Key="Str_Tasks_QuickRemind">Hẹn nhanh:</sys:String>
+  <sys:String x:Key="Str_Tasks_Plus15m">+15 phút</sys:String>
+  <sys:String x:Key="Str_Tasks_Plus1h">+1 giờ</sys:String>
+  <sys:String x:Key="Str_Tasks_Today17">17:00 hôm nay</sys:String>
+  <sys:String x:Key="Str_Tasks_Tomorrow9">9:00 ngày mai</sys:String>
+  <sys:String x:Key="Str_Tasks_ScheduleHeader">Lịch trình &amp; Cuộc họp sắp tới</sys:String>
+  <sys:String x:Key="Str_Tasks_RemindNote">Tự động nhắc trước 5 phút qua Lim.</sys:String>
+  <sys:String x:Key="Str_Tasks_EnableSubtitles">Bật phụ đề họp</sys:String>
+
+  <!-- Quick Assist Window -->
+  <sys:String x:Key="Str_QA_Title">Fizibox Lim · Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_QA_Translate">Dịch</sys:String>
+  <sys:String x:Key="Str_QA_Summarize">Tóm tắt</sys:String>
+  <sys:String x:Key="Str_QA_Analyze">Phân tích</sys:String>
+  <sys:String x:Key="Str_QA_CaptureRegion">Chụp vùng</sys:String>
+  <sys:String x:Key="Str_QA_Run">Thực hiện</sys:String>
+  <sys:String x:Key="Str_QA_SourceLabel">Nội dung gốc (tự nạp từ Clipboard hoặc ảnh chụp màn hình)</sys:String>
+  <sys:String x:Key="Str_QA_InputPlaceholder">Dán đoạn văn bản cần dịch, tóm tắt hoặc phân tích (hoặc bấm Chụp vùng để dịch trực tiếp ảnh màn hình)…</sys:String>
+  <sys:String x:Key="Str_QA_OutputLabel">Kết quả từ Lim</sys:String>
+  <sys:String x:Key="Str_QA_Copy">Sao chép</sys:String>
+  <sys:String x:Key="Str_QA_Replace">Thay thế vào cửa sổ gốc</sys:String>
+  <sys:String x:Key="Str_QA_Speak">Đọc to</sys:String>
+  <sys:String x:Key="Str_QA_StopSpeak">Dừng đọc</sys:String>
+  <sys:String x:Key="Str_QA_Close">Đóng</sys:String>
+
+  <!-- Tools Table & Shortcuts Checkboxes -->
+  <sys:String x:Key="Str_FastModelPlaceholder">Model nhanh tuỳ chọn cho Hỗ trợ nhanh &amp; Phụ đề (để trống = dùng model chính)</sys:String>
+  <sys:String x:Key="Str_Sc_Subtitle">CC · Phụ đề họp</sys:String>
+  <sys:String x:Key="Str_Sc_QuickAssist">A文 · Hỗ trợ nhanh</sys:String>
+  <sys:String x:Key="Str_Sc_Tasks">✓ · Việc &amp; Lịch</sys:String>
+  <sys:String x:Key="Str_Sc_Media">▶ · Media / Video / MP3</sys:String>
+  <sys:String x:Key="Str_Sc_DocSearch">🔍 · Tìm tài liệu</sys:String>
+  <sys:String x:Key="Str_Sc_LanShare">⇄ · Chia sẻ LAN</sys:String>
+  <sys:String x:Key="Str_Sc_Record">● · Quay vùng</sys:String>
+  <sys:String x:Key="Str_Sc_Mic">Micro · Nói lệnh</sys:String>
+  <sys:String x:Key="Str_Sc_Hide">✕ · Ẩn nhanh Lim</sys:String>
+  <sys:String x:Key="Str_Col_Category">Nhóm</sys:String>
+  <sys:String x:Key="Str_Col_Id">Mã công cụ</sys:String>
+  <sys:String x:Key="Str_Col_Name">Tên công cụ</sys:String>
+  <sys:String x:Key="Str_Col_Permission">Trạng thái / Quyền</sys:String>
+  <sys:String x:Key="Str_Col_Action">Thao tác</sys:String>
+  <sys:String x:Key="Str_Col_Desc">Mô tả</sys:String>
 
   <!-- Floating Fizibox Lim Context Menu, ToolTips & Hover Badges -->
   <sys:String x:Key="Str_Lim_OpenMain">Mở Fizibox Lim Desktop</sys:String>
@@ -95,4 +158,17 @@
   <sys:String x:Key="Str_Lim_BtnRecord">Quay vùng màn hình</sys:String>
   <sys:String x:Key="Str_Lim_BtnMic">Nói chuyện / Ngắt lời Lim</sys:String>
   <sys:String x:Key="Str_Lim_BtnHide">Ẩn nhanh Lim</sys:String>
+  <!-- Subtitle Overlay & Quick Menu -->
+  <sys:String x:Key="Str_Sub_Status">Lim · Phụ đề họp song ngữ (kéo để di chuyển · không cướp focus)</sys:String>
+  <sys:String x:Key="Str_Sub_Listen">▶ Nghe họp (Máy + Mic)</sys:String>
+  <sys:String x:Key="Str_Sub_TargetLang">Dịch: Anh</sys:String>
+  <sys:String x:Key="Str_Sub_Bg">Nền</sys:String>
+  <sys:String x:Key="Str_Sub_OrigOn">Lời gốc: Bật</sys:String>
+  <sys:String x:Key="Str_Menu_QuickAssist">Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Menu_CaptureRegion">Chụp vùng màn hình (Ctrl+Alt+S)</sys:String>
+  <sys:String x:Key="Str_Menu_RecordRegion">Quay vùng màn hình (gửi AI phân tích)</sys:String>
+  <sys:String x:Key="Str_Menu_Subtitles">Phụ đề họp song ngữ (Ctrl+Alt+M)</sys:String>
+  <sys:String x:Key="Str_Menu_Tasks">Việc cần làm &amp; Lịch họp (.ics)</sys:String>
+  <sys:String x:Key="Str_Menu_Media">Tải Video / Tách MP3</sys:String>
+  <sys:String x:Key="Str_Menu_ToggleLim">Ẩn / Hiện trợ lý nổi Fizibox Lim</sys:String>
 </ResourceDictionary>

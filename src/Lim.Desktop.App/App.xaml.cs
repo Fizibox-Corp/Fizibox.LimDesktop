@@ -268,7 +268,9 @@ public partial class App : System.Windows.Application
                 auditLogger.Record("productivity", "region.record", "succeeded", $"{recorder.CapturedFrames.Count} frames");
                 vm.AddCapturedAttachments(
                     recorder.CapturedFrames,
-                    "Hãy xem chuỗi khung hình quay màn hình này và phân tích các bước / vấn đề đang diễn ra.");
+                    Lim.Desktop.App.Localization.AppLocalization.CurrentLanguage == "en"
+                        ? "Please examine this sequence of screen-recording frames and analyze what is happening."
+                        : "Hãy xem chuỗi khung hình quay màn hình này và phân tích các bước / vấn đề đang diễn ra.");
                 ShowMainWindow();
             }
         });

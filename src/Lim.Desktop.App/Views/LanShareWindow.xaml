@@ -101,7 +101,7 @@
                            Margin="6,0,0,0" />
                 <ui:TextBox Text="{Binding LanManualPeerIp, UpdateSourceTrigger=PropertyChanged}"
                             Height="32"
-                            PlaceholderText="IP thủ công (vd: 192.168.1.25)" />
+                            PlaceholderText="{DynamicResource Str_LanManualIpPlaceholder}" />
               </DockPanel>
 
               <ListBox ItemsSource="{Binding LanPeers}"
@@ -161,9 +161,9 @@
                 <DockPanel Margin="0,0,0,6">
                   <ui:TextBox DockPanel.Dock="Right"
                               Text="{Binding LanSendPinInput, UpdateSourceTrigger=PropertyChanged}"
-                              Width="150"
+                              Width="175"
                               Height="30"
-                              PlaceholderText="PIN máy nhận (nếu có)" />
+                              PlaceholderText="{DynamicResource Str_LanReceiverPinPlaceholder}" />
                   <TextBlock Text="{Binding LanPendingFilesSummary}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
                 </DockPanel>
               </StackPanel>

@@ -20,7 +20,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Grid.Row="0" Title="Luna · Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)">
+    <ui:TitleBar Grid.Row="0" Title="{DynamicResource Str_QA_Title}">
       <ui:TitleBar.Icon>
         <ui:SymbolIcon Symbol="Translate24" Foreground="{StaticResource Accent}" FontSize="16" />
       </ui:TitleBar.Icon>
@@ -43,9 +43,9 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
             <ComboBox x:Name="TaskCombo" Width="140" Height="32" SelectedIndex="0" Margin="0,0,8,0">
-              <ComboBoxItem Content="Dịch" Tag="translate" />
-              <ComboBoxItem Content="Tóm tắt" Tag="summarize" />
-              <ComboBoxItem Content="Phân tích" Tag="analyze" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_Translate}" Tag="translate" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_Summarize}" Tag="summarize" />
+              <ComboBoxItem Content="{DynamicResource Str_QA_Analyze}" Tag="analyze" />
             </ComboBox>
             <ComboBox x:Name="LangCombo" Width="135" Height="32" SelectedIndex="0" Margin="0,0,8,0">
               <ComboBoxItem Content="Tiếng Việt" Tag="Tiếng Việt" />
@@ -57,14 +57,14 @@
           </StackPanel>
 
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <ui:Button Content="Chụp vùng"
+            <ui:Button Content="{DynamicResource Str_QA_CaptureRegion}"
                        Appearance="Secondary"
                        Icon="{ui:SymbolIcon Screenshot24}"
                        Click="CaptureRegion_Click"
                        Height="32"
                        Margin="0,0,8,0" />
             <ui:Button x:Name="RunButton"
-                       Content="Thực hiện"
+                       Content="{DynamicResource Str_QA_Run}"
                        Appearance="Primary"
                        Icon="{ui:SymbolIcon Sparkle24}"
                        Click="Run_Click"
@@ -74,7 +74,7 @@
 
         <!-- Input Box + Optional Captured Image Preview -->
         <DockPanel Grid.Row="1">
-          <TextBlock DockPanel.Dock="Top" Text="Nội dung gốc (tự nạp từ Clipboard hoặc ảnh chụp màn hình)" Style="{StaticResource FieldLabel}" />
+          <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Str_QA_SourceLabel}" Style="{StaticResource FieldLabel}" />
           <Border x:Name="CapturedImageBar"
                   DockPanel.Dock="Top"
                   Visibility="Collapsed"
@@ -106,12 +106,12 @@
                       AcceptsReturn="True"
                       TextWrapping="Wrap"
                       VerticalScrollBarVisibility="Auto"
-                      PlaceholderText="Dán đoạn văn bản cần dịch, tóm tắt hoặc phân tích (hoặc bấm Chụp vùng để dịch trực tiếp ảnh màn hình)…" />
+                      PlaceholderText="{DynamicResource Str_QA_InputPlaceholder}" />
         </DockPanel>
 
         <!-- Output Box (Markdown RichText) -->
         <DockPanel Grid.Row="3">
-          <TextBlock DockPanel.Dock="Top" x:Name="StatusLabel" Text="Kết quả từ Lim" Style="{StaticResource FieldLabel}" />
+          <TextBlock DockPanel.Dock="Top" x:Name="StatusLabel" Text="{DynamicResource Str_QA_OutputLabel}" Style="{StaticResource FieldLabel}" />
           <Border Background="{StaticResource Canvas}"
                   BorderBrush="{StaticResource Line}"
                   BorderThickness="1"
@@ -133,26 +133,25 @@
 
     <DockPanel Grid.Row="2" Margin="16,8">
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-        <ui:Button Content="Sao chép"
+        <ui:Button Content="{DynamicResource Str_QA_Copy}"
                    Appearance="Secondary"
                    Icon="{ui:SymbolIcon Copy24}"
                    Click="Copy_Click"
                    Height="32"
                    Margin="0,0,8,0" />
-        <ui:Button Content="Thay thế vào cửa sổ gốc"
+        <ui:Button Content="{DynamicResource Str_QA_Replace}"
                    Appearance="Primary"
                    Icon="{ui:SymbolIcon ArrowSwap24}"
                    Click="ReplaceSource_Click"
                    Height="32"
-                   Margin="0,0,8,0"
-                   ToolTip="Dán kết quả trực tiếp thay cho đoạn chữ vừa chọn ở cửa sổ trước đó" />
-        <ui:Button Content="Đọc to"
+                   Margin="0,0,8,0" />
+        <ui:Button Content="{DynamicResource Str_QA_Speak}"
                    Appearance="Secondary"
                    Icon="{ui:SymbolIcon Speaker224}"
                    Click="Speak_Click"
                    Height="32"
                    Margin="0,0,8,0" />
-        <ui:Button Content="Dừng đọc"
+        <ui:Button Content="{DynamicResource Str_QA_StopSpeak}"
                    Appearance="Transparent"
                    Icon="{ui:SymbolIcon SpeakerMute24}"
                    Click="StopSpeak_Click"
@@ -160,7 +159,7 @@
       </StackPanel>
       <ui:Button DockPanel.Dock="Right"
                  HorizontalAlignment="Right"
-                 Content="Đóng"
+                 Content="{DynamicResource Str_QA_Close}"
                  Appearance="Transparent"
                  Click="Close_Click"
                  Height="32" />
