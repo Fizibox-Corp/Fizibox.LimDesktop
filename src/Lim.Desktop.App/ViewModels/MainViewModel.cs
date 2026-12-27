@@ -587,6 +587,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settingsStore.Save(_settings);
         LanguageToggleLabel = next.ToUpperInvariant();
         Lim.Desktop.App.Localization.AppLocalization.ApplyLanguage(next);
+        MascotSpeechRequested?.Invoke(next == "en" ? "Switched UI to English!" : "Đã chuyển giao diện sang Tiếng Việt!", MascotMood.Happy, 4);
         _ = RefreshHouseAdsAsync();
     }
 

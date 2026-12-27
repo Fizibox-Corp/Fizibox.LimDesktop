@@ -68,4 +68,23 @@
   <sys:String x:Key="Str_LanConnectIp">Connect IP</sys:String>
 
   <sys:String x:Key="Str_TasksTitle">Tasks, Reminders &amp; Calendar (.ics)</sys:String>
+
+  <!-- Floating Fizibox Lim Context Menu, ToolTips & Hover Badges -->
+  <sys:String x:Key="Str_Lim_OpenMain">Open Fizibox Lim Desktop</sys:String>
+  <sys:String x:Key="Str_Lim_StopSpeech">Stop speaking</sys:String>
+  <sys:String x:Key="Str_Lim_QuickAssistMenu">Quick Translate / Summarize (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Lim_CaptureRegionMenu">Capture screen region (Ctrl+Alt+S)</sys:String>
+  <sys:String x:Key="Str_Lim_MoodHappy">Mood: Happy</sys:String>
+  <sys:String x:Key="Str_Lim_MoodThinking">Mood: Thinking</sys:String>
+  <sys:String x:Key="Str_Lim_Hide">Hide floating Lim</sys:String>
+  <sys:String x:Key="Str_Lim_RootTooltip">Fizibox Lim · AI Assistant (Click to open main window, drag to move)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnSubtitle">Live Subtitles (Ctrl+Alt+M)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnQuickAssist">Quick Assist (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnTasks">Tasks &amp; Calendar (.ics)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnMedia">Media · Video / MP3</sys:String>
+  <sys:String x:Key="Str_Lim_BtnDocSearch">Instant Document Search</sys:String>
+  <sys:String x:Key="Str_Lim_BtnLanShare">LAN File Share</sys:String>
+  <sys:String x:Key="Str_Lim_BtnRecord">Record screen region</sys:String>
+  <sys:String x:Key="Str_Lim_BtnMic">Push-to-Talk / Interrupt Lim</sys:String>
+  <sys:String x:Key="Str_Lim_BtnHide">Hide Lim</sys:String>
 </ResourceDictionary>

@@ -68,4 +68,23 @@
   <sys:String x:Key="Str_LanConnectIp">Kết nối IP</sys:String>
 
   <sys:String x:Key="Str_TasksTitle">Việc cần làm, Nhắc hẹn &amp; Lịch họp (.ics)</sys:String>
+
+  <!-- Floating Fizibox Lim Context Menu, ToolTips & Hover Badges -->
+  <sys:String x:Key="Str_Lim_OpenMain">Mở Fizibox Lim Desktop</sys:String>
+  <sys:String x:Key="Str_Lim_StopSpeech">Dừng nói / Ngắt lời</sys:String>
+  <sys:String x:Key="Str_Lim_QuickAssistMenu">Dịch / Tóm tắt nhanh (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Lim_CaptureRegionMenu">Chụp vùng màn hình (Ctrl+Alt+S)</sys:String>
+  <sys:String x:Key="Str_Lim_MoodHappy">Biểu cảm: Vui vẻ</sys:String>
+  <sys:String x:Key="Str_Lim_MoodThinking">Biểu cảm: Đang suy nghĩ</sys:String>
+  <sys:String x:Key="Str_Lim_Hide">Ẩn trợ lý nổi Lim</sys:String>
+  <sys:String x:Key="Str_Lim_RootTooltip">Fizibox Lim · Trợ lý AI (Nhấn vào Lim để mở cửa sổ chính, kéo để di chuyển)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnSubtitle">Phụ đề họp (Ctrl+Alt+M)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnQuickAssist">Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnTasks">Việc cần làm &amp; Lịch (.ics)</sys:String>
+  <sys:String x:Key="Str_Lim_BtnMedia">Media · Tải Video / MP3</sys:String>
+  <sys:String x:Key="Str_Lim_BtnDocSearch">Tìm tài liệu siêu tốc</sys:String>
+  <sys:String x:Key="Str_Lim_BtnLanShare">Chia sẻ tệp LAN</sys:String>
+  <sys:String x:Key="Str_Lim_BtnRecord">Quay vùng màn hình</sys:String>
+  <sys:String x:Key="Str_Lim_BtnMic">Nói chuyện / Ngắt lời Lim</sys:String>
+  <sys:String x:Key="Str_Lim_BtnHide">Ẩn nhanh Lim</sys:String>
 </ResourceDictionary>

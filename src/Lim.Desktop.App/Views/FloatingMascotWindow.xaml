@@ -16,19 +16,19 @@
         MouseLeftButtonUp="Root_MouseLeftButtonUp">
   <Window.ContextMenu>
     <ContextMenu>
-      <MenuItem Header="Mở Lim Desktop" Click="OpenMain_Click" />
-      <MenuItem Header="Dừng nói / Ngắt lời" Click="StopSpeech_Click" />
-      <MenuItem Header="Dịch / Tóm tắt nhanh (Ctrl+Alt+Q)" Click="QuickAssist_Click" />
-      <MenuItem Header="Chụp vùng màn hình (Ctrl+Alt+S)" Click="CaptureRegion_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_OpenMain}" Click="OpenMain_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_StopSpeech}" Click="StopSpeech_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_QuickAssistMenu}" Click="QuickAssist_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_CaptureRegionMenu}" Click="CaptureRegion_Click" />
       <Separator />
-      <MenuItem Header="Biểu cảm: Vui vẻ" Click="MoodHappy_Click" />
-      <MenuItem Header="Biểu cảm: Đang suy nghĩ" Click="MoodThinking_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_MoodHappy}" Click="MoodHappy_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_MoodThinking}" Click="MoodThinking_Click" />
       <Separator />
-      <MenuItem Header="Ẩn trợ lý nổi Lim" Click="HideMascot_Click" />
+      <MenuItem Header="{DynamicResource Str_Lim_Hide}" Click="HideMascot_Click" />
     </ContextMenu>
   </Window.ContextMenu>
 
-  <Grid x:Name="MascotRoot" ToolTip="Lim · Trợ lý AI (Nhấn vào Lim để mở cửa sổ chính, kéo để di chuyển)">
+  <Grid x:Name="MascotRoot" ToolTip="{DynamicResource Str_Lim_RootTooltip}">
     <Grid.RowDefinitions>
       <RowDefinition Height="144" />
       <RowDefinition Height="132" />
@@ -82,8 +82,8 @@
                 Canvas.Left="30" Canvas.Top="6" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Phụ đề họp (Ctrl+Alt+M)"
-                ToolTip="Phụ đề họp song ngữ (Ctrl+Alt+M)"
+                Tag="{DynamicResource Str_Lim_BtnSubtitle}"
+                ToolTip="{DynamicResource Str_Lim_BtnSubtitle}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="SubtitleBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -97,8 +97,8 @@
                 Canvas.Left="10" Canvas.Top="36" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)"
-                ToolTip="Dịch &amp; Tóm tắt nhanh (Ctrl+Alt+Q)"
+                Tag="{DynamicResource Str_Lim_BtnQuickAssist}"
+                ToolTip="{DynamicResource Str_Lim_BtnQuickAssist}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="QuickAssistBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -112,8 +112,8 @@
                 Canvas.Left="8" Canvas.Top="70" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Việc cần làm &amp; Lịch (.ics)"
-                ToolTip="Mở Việc cần làm, Nhắc hẹn &amp; Lịch (.ics)"
+                Tag="{DynamicResource Str_Lim_BtnTasks}"
+                ToolTip="{DynamicResource Str_Lim_BtnTasks}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="TasksBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -127,8 +127,8 @@
                 Canvas.Left="14" Canvas.Top="86" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#7E5394" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Media · Tải Video / MP3"
-                ToolTip="Mở cửa sổ Media · Tải Video / Tách MP3"
+                Tag="{DynamicResource Str_Lim_BtnMedia}"
+                ToolTip="{DynamicResource Str_Lim_BtnMedia}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="MediaBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -144,8 +144,8 @@
                 Canvas.Left="18" Canvas.Top="92" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#0D9488" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Tìm tài liệu siêu tốc"
-                ToolTip="Mở cửa sổ Tìm tài liệu (PDF, Word, Excel, PowerPoint, Text)"
+                Tag="{DynamicResource Str_Lim_BtnDocSearch}"
+                ToolTip="{DynamicResource Str_Lim_BtnDocSearch}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="DocSearchBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -162,8 +162,8 @@
                 Canvas.Left="22" Canvas.Top="96" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#2563EB" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Chia sẻ tệp LAN"
-                ToolTip="Mở cửa sổ Chia sẻ tệp LAN giữa các máy Fizibox Lim"
+                Tag="{DynamicResource Str_Lim_BtnLanShare}"
+                ToolTip="{DynamicResource Str_Lim_BtnLanShare}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="LanShareBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -177,8 +177,8 @@
                 Canvas.Left="28" Canvas.Top="98" Width="28" Height="28" CornerRadius="14"
                 Background="#F5FFFFFF" BorderBrush="#DC2626" BorderThickness="1.3" Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Quay vùng màn hình"
-                ToolTip="Quay vùng màn hình gửi AI phân tích"
+                Tag="{DynamicResource Str_Lim_BtnRecord}"
+                ToolTip="{DynamicResource Str_Lim_BtnRecord}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="RecordBtn_MouseLeftButtonDown">
           <Border.RenderTransform>
@@ -199,8 +199,8 @@
                 BorderThickness="1.6"
                 Cursor="Hand"
                 RenderTransformOrigin="0.5,0.5"
-                Tag="Nói chuyện / Ngắt lời Lim"
-                ToolTip="Bấm để nói lệnh trực tiếp hoặc ngắt lời Lim"
+                Tag="{DynamicResource Str_Lim_BtnMic}"
+                ToolTip="{DynamicResource Str_Lim_BtnMic}"
                 MouseEnter="RadialBtn_MouseEnter" MouseLeave="RadialBtn_MouseLeave"
                 MouseLeftButtonDown="MicButton_MouseLeftButtonDown">
           <Border.RenderTransform>
