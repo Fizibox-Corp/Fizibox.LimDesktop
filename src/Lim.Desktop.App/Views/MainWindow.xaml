@@ -263,6 +263,57 @@
                     Icon="{ui:SymbolIcon Search24}"
                     Height="32"
                     Margin="0,0,0,10" />
+
+        <!-- Sponsored "Tin Fizibox" Card (hidden automatically when empty or disabled) -->
+        <Border DockPanel.Dock="Bottom"
+                Visibility="{Binding HasActiveFiziboxAd, Converter={StaticResource BoolVis}}"
+                Background="{StaticResource Surface}"
+                BorderBrush="{StaticResource Line}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="10"
+                Margin="0,10,0,0">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,4">
+              <Button DockPanel.Dock="Right"
+                      Content="✕"
+                      Command="{Binding DismissFiziboxAdForSessionCommand}"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      Foreground="{StaticResource Muted}"
+                      FontSize="11"
+                      Padding="4,0"
+                      Cursor="Hand"
+                      ToolTip="Ẩn Tin Fizibox đến phiên sau" />
+              <TextBlock Text="Tài trợ · Fizibox" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" VerticalAlignment="Center" />
+            </DockPanel>
+            <Button Command="{Binding OpenActiveFiziboxAdCommand}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Padding="0"
+                    HorizontalContentAlignment="Stretch"
+                    Cursor="Hand">
+              <StackPanel>
+                <Image Source="{Binding ActiveFiziboxAdImage}"
+                       Visibility="{Binding HasActiveFiziboxAdImage, Converter={StaticResource BoolVis}}"
+                       MaxHeight="96"
+                       Stretch="UniformToFill"
+                       Margin="0,2,0,6" />
+                <TextBlock Text="{Binding ActiveFiziboxAdTitle}"
+                           FontFamily="{StaticResource HeadingFont}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource Ink}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding ActiveFiziboxAdText}"
+                           FontSize="12"
+                           Foreground="{StaticResource Muted}"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,2,0,0" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
 
         <ui:ListView ItemsSource="{Binding Conversations}"
                      SelectedItem="{Binding SelectedConversation}"
@@ -321,6 +372,53 @@
               Background="{StaticResource Surface}"
               BorderBrush="{StaticResource Line}"
               BorderThickness="1,1,0,0">
+        <DockPanel>
+          <!-- Service Notice Banner (kind=notice) -->
+          <Border DockPanel.Dock="Top"
+                  Visibility="{Binding HasActiveServiceNotice, Converter={StaticResource BoolVis}}"
+                  Background="{Binding ActiveServiceNoticeBgColor}"
+                  BorderBrush="{Binding ActiveServiceNoticeBorderColor}"
+                  BorderThickness="0,0,0,2"
+                  Padding="16,9">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                <ItemsControl ItemsSource="{Binding ActiveServiceNoticeActions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <ui:Button Content="{Binding Label}"
+                                 Command="{Binding DataContext.InvokeServiceNoticeActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                 CommandParameter="{Binding}"
+                                 Appearance="Secondary"
+                                 Height="26"
+                                 Padding="10,0"
+                                 FontSize="12"
+                                 Margin="0,0,6,0" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="✕"
+                        Visibility="{Binding ActiveServiceNoticeDismissible, Converter={StaticResource BoolVis}}"
+                        Command="{Binding DismissActiveServiceNoticeCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="{StaticResource Muted}"
+                        FontSize="12"
+                        Padding="6,2"
+                        Cursor="Hand"
+                        ToolTip="Đóng thông báo này" />
+              </StackPanel>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding ActiveServiceNoticeTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ActiveServiceNoticeText}" FontSize="12" Foreground="{StaticResource InkSecondary}" TextWrapping="Wrap" Margin="0,1,0,0" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
         <Grid>
           <!-- VIEW 1: CHAT -->
           <Grid Visibility="{Binding ShowChat, Converter={StaticResource BoolVis}}">
@@ -694,7 +792,12 @@
                     BorderBrush="{StaticResource Line}"
                     BorderThickness="0,0,0,1"
                     Padding="24,10">
-              <StackPanel Orientation="Horizontal">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <CheckBox Content="Hiện Tin Fizibox" IsChecked="{Binding ShowFiziboxNews}" FontSize="12" Margin="0,0,14,0" ToolTip="Tắt để không tải thẻ Tin Fizibox (tài trợ)" />
+                  <CheckBox Content="Thông báo dịch vụ" IsChecked="{Binding ShowServiceNotices}" FontSize="12" ToolTip="Nhận thông báo sự cố/bảo trì dịch vụ Fizibox" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
                 <ui:Button Content="Cấu hình AI"
                            Icon="{ui:SymbolIcon PlugConnected24}"
                            Command="{Binding SelectSettingsTabCommand}" CommandParameter="ai"
@@ -755,7 +858,8 @@
                     </Style>
                   </ui:Button.Style>
                 </ui:Button>
-              </StackPanel>
+                </StackPanel>
+              </DockPanel>
             </Border>
 
             <Grid>
@@ -1278,8 +1382,22 @@
                                CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
                                Height="28"
                                Padding="10,0"
+                               FontSize="12"
+                               Margin="0,0,8,0" />
+                    <ui:Button Appearance="Transparent"
+                               Content="Tắt/bật Tin Fizibox"
+                               Command="{Binding NavigateSectionCommand}"
+                               CommandParameter="settings"
+                               Height="28"
+                               Padding="10,0"
                                FontSize="12" />
                   </StackPanel>
+
+                  <TextBlock Text="Tin Fizibox &amp; Thông báo dịch vụ: ứng dụng chỉ gửi yêu cầu công khai (placement, tier, ngôn ngữ; không gửi token/email/mã máy) tới máy chủ Fizibox để hiển thị tin mới hoặc cảnh báo dịch vụ. Bạn có thể tắt bất kỳ lúc nào trong mục Cài đặt."
+                             TextWrapping="Wrap"
+                             FontSize="11.5"
+                             Foreground="{StaticResource Muted}"
+                             Margin="0,10,0,0" />
                 </StackPanel>
               </Border>
 
@@ -1370,6 +1488,7 @@
             </StackPanel>
           </ScrollViewer>
         </Grid>
+        </DockPanel>
       </Border>
     </Grid>
 

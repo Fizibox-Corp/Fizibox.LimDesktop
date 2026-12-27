@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lim.Desktop.Core.Ai;
 using Lim.Desktop.Core.Config;
+using Lim.Desktop.Core.Notices;
 using Lim.Desktop.Core.Productivity;
 using Lim.Desktop.Core.Search;
 using Lim.Desktop.Core.Security;
@@ -557,6 +558,66 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _lanSendPinInput = string.Empty;
     [ObservableProperty] private string _lanPendingFilesSummary = "Chưa chọn tệp nào.";
     [ObservableProperty] private LanPeerRowItem? _selectedLanPeer;
+
+    // House Ads ("Tin Fizibox") & Service Notices (#3301)
+    private readonly HouseAdsService _houseAdsService = new();
+    private List<HouseAdItem> _loadedAds = [];
+    private List<HouseAdItem> _loadedNotices = [];
+    private int _activeAdIndex;
+    private bool _adsHiddenForSession;
+    private HouseAdItem? _currentAd;
+    private HouseAdItem? _currentNotice;
+    private System.Windows.Threading.DispatcherTimer? _adRotateTimer;
+    private System.Windows.Threading.DispatcherTimer? _houseAdsRefreshTimer;
+
+    [ObservableProperty] private bool _showFiziboxNews = true;
+    [ObservableProperty] private bool _showServiceNotices = true;
+
+    [ObservableProperty] private bool _hasActiveFiziboxAd;
+    [ObservableProperty] private string _activeFiziboxAdTitle = string.Empty;
+    [ObservableProperty] private string _activeFiziboxAdText = string.Empty;
+    [ObservableProperty] private System.Windows.Media.Imaging.BitmapImage? _activeFiziboxAdImage;
+    [ObservableProperty] private bool _hasActiveFiziboxAdImage;
+
+    [ObservableProperty] private bool _hasActiveServiceNotice;
+    [ObservableProperty] private string _activeServiceNoticeTitle = string.Empty;
+    [ObservableProperty] private string _activeServiceNoticeText = string.Empty;
+    [ObservableProperty] private string _activeServiceNoticeBorderColor = "#7E5394";
+    [ObservableProperty] private string _activeServiceNoticeBgColor = "#F3ECF8";
+    [ObservableProperty] private bool _activeServiceNoticeDismissible = true;
+    public ObservableCollection<ServiceNoticeActionItem> ActiveServiceNoticeActions { get; } = [];
+
+    partial void OnShowFiziboxNewsChanged(bool value)
+    {
+        if (_settings is null) return;
+        _settings.ShowFiziboxNews = value;
+        _settingsStore.Save(_settings);
+        if (!value)
+        {
+            HasActiveFiziboxAd = false;
+            _adRotateTimer?.Stop();
+        }
+        else
+        {
+            _adsHiddenForSession = false;
+            _ = RefreshHouseAdsAsync();
+        }
+    }
+
+    partial void OnShowServiceNoticesChanged(bool value)
+    {
+        if (_settings is null) return;
+        _settings.ShowServiceNotices = value;
+        _settingsStore.Save(_settings);
+        if (!value)
+        {
+            HasActiveServiceNotice = false;
+        }
+        else
+        {
+            _ = RefreshHouseAdsAsync();
+        }
+    }
 
     [ObservableProperty]
     private string _conversationSearch = string.Empty;
@@ -1246,6 +1307,8 @@ public sealed partial class MainViewModel : ObservableObject
         _mascotShowRecord = _settings.MascotShortcuts.ShowRecordButton;
         _mascotShowMic = _settings.MascotShortcuts.ShowMicButton;
         _mascotShowHide = _settings.MascotShortcuts.ShowHideButton;
+        _showFiziboxNews = _settings.ShowFiziboxNews;
+        _showServiceNotices = _settings.ShowServiceNotices;
         _mascotShortcutsCountText = $"{_settings.MascotShortcuts.CountEnabled()}/{MascotShortcutSettings.MaxShortcuts} nút";
         ComputerUseMode effectiveMode = _autoComputerUseEnabled ? ComputerUseMode.Auto : _settings.ComputerUseMode;
         _selectedComputerUseModeOption = effectiveMode switch
@@ -1337,6 +1400,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _ = CheckForUpdatesAsync();
+        StartHouseAdsPolling();
     }
 
     partial void OnIsLunaModeChanged(bool value)
@@ -3002,9 +3066,226 @@ public sealed partial class MainViewModel : ObservableObject
     public void ShutdownVoice()
     {
         _reminderTimer?.Stop();
+        _adRotateTimer?.Stop();
+        _houseAdsRefreshTimer?.Stop();
         _speechEngine.Dispose();
         _docIndexWorker?.Dispose();
         _lanShare?.Dispose();
+        _houseAdsService.Dispose();
+    }
+
+    private string ResolveHouseAdsBaseUrl() =>
+        HouseAdsService.ResolveBaseUrl(IsLunaMode ? _settings.Luna.BaseUrl : null, _settings.HouseAdsBaseUrl);
+
+    private void StartHouseAdsPolling()
+    {
+        _ = RefreshHouseAdsAsync();
+        if (_houseAdsRefreshTimer is null)
+        {
+            _houseAdsRefreshTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMinutes(30)
+            };
+            _houseAdsRefreshTimer.Tick += (_, _) => _ = RefreshHouseAdsAsync();
+            _houseAdsRefreshTimer.Start();
+        }
+    }
+
+    private async Task RefreshHouseAdsAsync()
+    {
+        if (!ShowFiziboxNews && !ShowServiceNotices)
+        {
+            HasActiveFiziboxAd = false;
+            HasActiveServiceNotice = false;
+            return;
+        }
+
+        string baseUrl = ResolveHouseAdsBaseUrl();
+        bool isSignedInLuna = IsLunaMode && !string.IsNullOrWhiteSpace(_settings.Luna.TenantSlug) && !string.IsNullOrWhiteSpace(_secretStore.Get("luna.access_token"));
+        HashSet<string> dismissed = _settings.DismissedNoticeIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        HouseAdsFetchResult result = await _houseAdsService.FetchAsync(
+            baseUrl: baseUrl,
+            showFiziboxNews: ShowFiziboxNews && !_adsHiddenForSession,
+            showServiceNotices: ShowServiceNotices,
+            isProTier: isSignedInLuna,
+            lang: _settings.Language,
+            tenantSlugIfSignedIn: isSignedInLuna ? _settings.Luna.TenantSlug : null,
+            dismissedNoticeIds: dismissed);
+
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            _loadedAds = result.Ads.ToList();
+            _loadedNotices = result.Notices.ToList();
+            _activeAdIndex = 0;
+
+            ShowCurrentNotice();
+            ShowCurrentAd();
+
+            _adRotateTimer?.Stop();
+            if (_loadedAds.Count > 1 && ShowFiziboxNews && !_adsHiddenForSession)
+            {
+                _adRotateTimer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromSeconds(result.RotateSeconds)
+                };
+                _adRotateTimer.Tick += (_, _) =>
+                {
+                    if (_loadedAds.Count == 0 || _adsHiddenForSession || !ShowFiziboxNews)
+                    {
+                        _adRotateTimer?.Stop();
+                        return;
+                    }
+                    _activeAdIndex = (_activeAdIndex + 1) % _loadedAds.Count;
+                    ShowCurrentAd();
+                };
+                _adRotateTimer.Start();
+            }
+        });
+    }
+
+    private void ShowCurrentAd()
+    {
+        if (_adsHiddenForSession || !ShowFiziboxNews || _loadedAds.Count == 0)
+        {
+            _currentAd = null;
+            HasActiveFiziboxAd = false;
+            HasActiveFiziboxAdImage = false;
+            ActiveFiziboxAdImage = null;
+            return;
+        }
+
+        HouseAdItem ad = _loadedAds[_activeAdIndex % _loadedAds.Count];
+        _currentAd = ad;
+        ActiveFiziboxAdTitle = ad.Title;
+        ActiveFiziboxAdText = ad.Text;
+        HasActiveFiziboxAd = true;
+        HasActiveFiziboxAdImage = false;
+        ActiveFiziboxAdImage = null;
+
+        string baseUrl = ResolveHouseAdsBaseUrl();
+        _ = _houseAdsService.TrackImpressionOnceAsync(baseUrl, ad.Id);
+
+        if (!string.IsNullOrWhiteSpace(ad.ImageUrl))
+        {
+            string capturedId = ad.Id;
+            string capturedUrl = ad.ImageUrl;
+            _ = Task.Run(async () =>
+            {
+                byte[]? bytes = await _houseAdsService.DownloadImageBytesAsync(capturedUrl);
+                if (bytes is null || bytes.Length == 0) return;
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+                {
+                    if (_currentAd?.Id != capturedId) return;
+                    try
+                    {
+                        System.Windows.Media.Imaging.BitmapImage bmp = new();
+                        bmp.BeginInit();
+                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmp.StreamSource = new MemoryStream(bytes);
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        ActiveFiziboxAdImage = bmp;
+                        HasActiveFiziboxAdImage = true;
+                    }
+                    catch
+                    {
+                        HasActiveFiziboxAdImage = false;
+                    }
+                });
+            });
+        }
+    }
+
+    private void ShowCurrentNotice()
+    {
+        if (!ShowServiceNotices || _loadedNotices.Count == 0)
+        {
+            _currentNotice = null;
+            HasActiveServiceNotice = false;
+            ActiveServiceNoticeActions.Clear();
+            return;
+        }
+
+        HouseAdItem notice = _loadedNotices[0];
+        _currentNotice = notice;
+        ActiveServiceNoticeTitle = notice.Title;
+        ActiveServiceNoticeText = notice.Text;
+        ActiveServiceNoticeDismissible = notice.Dismissible;
+        (ActiveServiceNoticeBorderColor, ActiveServiceNoticeBgColor) = notice.Severity switch
+        {
+            "danger" => ("#DC2626", "#FEF2F2"),
+            "warning" => ("#D97706", "#FFFBEB"),
+            "success" => ("#16A34A", "#F0FDF4"),
+            _ => ("#7E5394", "#F3ECF8")
+        };
+
+        ActiveServiceNoticeActions.Clear();
+        if (notice.Actions is not null)
+        {
+            foreach (HouseAdAction a in notice.Actions.Take(HouseAdsService.MaxNoticeActions))
+            {
+                ActiveServiceNoticeActions.Add(new ServiceNoticeActionItem(a.Label, a.Kind, a.Url));
+            }
+        }
+
+        HasActiveServiceNotice = true;
+        _ = _houseAdsService.TrackImpressionOnceAsync(ResolveHouseAdsBaseUrl(), notice.Id);
+    }
+
+    [RelayCommand]
+    private void OpenActiveFiziboxAd()
+    {
+        if (_currentAd is null) return;
+        _ = _houseAdsService.TrackEventAsync(ResolveHouseAdsBaseUrl(), _currentAd.Id, "click");
+        if (!string.IsNullOrWhiteSpace(_currentAd.Link))
+        {
+            OpenExternalUrl(_currentAd.Link);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissFiziboxAdForSession()
+    {
+        _adsHiddenForSession = true;
+        HasActiveFiziboxAd = false;
+        _adRotateTimer?.Stop();
+    }
+
+    [RelayCommand]
+    private void InvokeServiceNoticeAction(ServiceNoticeActionItem? action)
+    {
+        if (action is null || _currentNotice is null) return;
+        string baseUrl = ResolveHouseAdsBaseUrl();
+        if (string.Equals(action.Kind, "ack", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = _houseAdsService.TrackEventAsync(baseUrl, _currentNotice.Id, "ack");
+            PersistDismissedNotice(_currentNotice.Id);
+        }
+        else if (!string.IsNullOrWhiteSpace(action.Url))
+        {
+            _ = _houseAdsService.TrackEventAsync(baseUrl, _currentNotice.Id, "click");
+            OpenExternalUrl(action.Url);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissActiveServiceNotice()
+    {
+        if (_currentNotice is null) return;
+        _ = _houseAdsService.TrackEventAsync(ResolveHouseAdsBaseUrl(), _currentNotice.Id, "dismiss");
+        PersistDismissedNotice(_currentNotice.Id);
+    }
+
+    private void PersistDismissedNotice(string noticeId)
+    {
+        if (!_settings.DismissedNoticeIds.Contains(noticeId, StringComparer.OrdinalIgnoreCase))
+        {
+            _settings.DismissedNoticeIds.Add(noticeId);
+            _settingsStore.Save(_settings);
+        }
+        _loadedNotices.RemoveAll(n => string.Equals(n.Id, noticeId, StringComparison.OrdinalIgnoreCase));
+        ShowCurrentNotice();
     }
 
     private LimLanShareService EnsureLanShareService()
@@ -3729,4 +4010,6 @@ public sealed class LanReceivedFileRowItem
         Subtitle = $"Từ {rec.SenderAlias} · {sizeText} · {rec.ReceivedAtUtc.ToLocalTime():HH:mm:ss}";
     }
 }
+
+public sealed record ServiceNoticeActionItem(string Label, string Kind, string? Url);
 

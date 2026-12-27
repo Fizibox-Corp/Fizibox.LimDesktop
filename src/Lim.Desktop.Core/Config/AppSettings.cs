@@ -118,6 +118,10 @@ public sealed class AppSettings
     public List<string> IndexedFolders { get; set; } = [];
     public int MeetingReminderMinutesBefore { get; set; } = 5;
     public MascotShortcutSettings MascotShortcuts { get; set; } = new();
+    public bool ShowFiziboxNews { get; set; } = true;
+    public bool ShowServiceNotices { get; set; } = true;
+    public string HouseAdsBaseUrl { get; set; } = "https://luna.fizibox.com";
+    public List<string> DismissedNoticeIds { get; set; } = [];
 
     public ByomProfile GetActiveByomProfile()
     {

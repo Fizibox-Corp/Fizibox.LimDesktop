@@ -270,3 +270,5 @@ Quản trị viên IT có thể khoá cứng các tính năng nâng cao tại kh
   Ứng dụng chỉ chạy một phiên bản duy nhất (Single-Instance); lần mở sau sẽ tự đánh thức cửa sổ đang chạy.
 - **Lim có tự gửi ảnh chụp hay clipboard của tôi đi khi chưa hỏi không?**
   Không. Mọi thao tác chụp vùng, ghi hình, sao chép 2 lần hay chạy công cụ có tác động đều chờ bạn xác nhận rõ ràng trước khi thực hiện.
+- **Mục «Tin Fizibox» và «Thông báo dịch vụ» gửi thông tin gì ra ngoài?**
+  Chỉ gọi endpoint công khai `GET https://luna.fizibox.com/house-ads?placement=lim-desktop&tier={free|pro}&lang={vi|en}` (chỉ thêm `&tenant={slug}` khi bạn đang đăng nhập Fizibox Luna) — tuyệt đối không gửi token, email, mã máy, DPoP hay cookie. Bạn có thể tắt **Hiện Tin Fizibox** hoặc **Thông báo dịch vụ** ngay trên thanh đầu mục **Cài đặt**.

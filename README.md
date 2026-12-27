@@ -187,6 +187,10 @@ Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.i
 - `logs\*.jsonl` — nhật ký thực thi công cụ cục bộ
 - `models\sherpa-voice\` — các model giọng nói offline tải về theo nhu cầu
 
+### Minh bạch về «Tin Fizibox» & Thông báo dịch vụ
+- Khi bật (mặc định), ứng dụng gọi endpoint công khai `GET https://luna.fizibox.com/house-ads?placement=lim-desktop&tier={free|pro}&lang={vi|en}` (chỉ kèm `&tenant={slug}` nếu bạn đang đăng nhập Fizibox Luna) mỗi 30 phút để hiển thị thẻ nhỏ **Tin Fizibox** (gắn nhãn *Tài trợ · Fizibox*) hoặc **Thông báo dịch vụ**.
+- **Không gửi** token, email, mã máy, DPoP hay cookie. Bạn có thể tắt **«Hiện Tin Fizibox»** (không gọi mạng cho quảng cáo) hoặc tắt hẳn **«Thông báo dịch vụ»** ngay trong mục **Cài đặt**.
+
 ---
 
 ## Tài liệu

@@ -97,5 +97,6 @@ See the complete step-by-step table with example Model IDs in [USER_GUIDE.md](./
 
 ## Documentation & Licensing
 
+- **Fizibox News & Service Notices Transparency**: when enabled (default), the app calls the public endpoint `GET https://luna.fizibox.com/house-ads?placement=lim-desktop&tier={free|pro}&lang={vi|en}` (adding `&tenant={slug}` only when signed in to Fizibox Luna) every 30 minutes to show a small sponsored **Tin Fizibox** card or service notices. It sends **no** tokens, emails, device IDs, DPoP proofs, or cookies. You can disable **Hiện Tin Fizibox** (stops all `kind=ad` network calls) or **Thông báo dịch vụ** anytime in **Settings**.
 - [User Guide (Vietnamese)](./USER_GUIDE.md) · [Security Policy](./SECURITY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [Contributing & DCO](./CONTRIBUTING.md) · [Trademarks](./TRADEMARKS.md)
 - Source code is licensed under [MPL-2.0](./LICENSE). Official Fizibox trademarks and branding are governed by [TRADEMARKS.md](./TRADEMARKS.md) and origin attribution by [NOTICE](./NOTICE).
