@@ -1486,7 +1486,9 @@ public sealed partial class MainViewModel : ObservableObject
                 _streamCts?.Cancel();
                 System.Media.SystemSounds.Asterisk.Play();
                 StatusSummary = "Lim đang nghe bạn nói…";
-                MascotSpeechRequested?.Invoke("Dạ, Lim đang nghe nè! Bạn nói đi…", MascotMood.Happy, 8);
+                MascotSpeechRequested?.Invoke(
+                    Lim.Desktop.App.Localization.AppLocalization.T("Dạ, Lim đang nghe nè! Bạn nói đi…", "Yes, Lim is listening! Go ahead…"),
+                    MascotMood.Happy, 8);
             });
         _speechEngine.CommandRecognized += cmd =>
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
@@ -1494,7 +1496,9 @@ public sealed partial class MainViewModel : ObservableObject
                 VoiceStatusText = cmd.SpeakerSimilarity.HasValue
                     ? $"Đã nhận lệnh (khớp giọng chủ {cmd.SpeakerSimilarity.Value:P0}): \"{cmd.CommandText}\""
                     : $"Đã nhận lệnh: \"{cmd.CommandText}\"";
-                MascotSpeechRequested?.Invoke($"Đang xử lý: \"{cmd.CommandText}\"…", MascotMood.Thinking, 12);
+                MascotSpeechRequested?.Invoke(
+                    Lim.Desktop.App.Localization.AppLocalization.T($"Đang xử lý: \"{cmd.CommandText}\"…", $"Processing: \"{cmd.CommandText}\"…"),
+                    MascotMood.Thinking, 12);
                 if (!IsSending)
                 {
                     _pendingVoiceReply = true;
@@ -1797,14 +1801,18 @@ public sealed partial class MainViewModel : ObservableObject
             if (!IsLunaMode && workingHistory.All(m => m.Role != AiRole.System))
             {
                 // Official Fizibox Lim Desktop brand context (forks distributing modified builds must rebrand per TRADEMARKS.md while keeping NOTICE)
-                string baseSystemPrompt =
-                    "Bạn là Lim (Fizibox Lim Desktop), trợ lý AI tiếng Việt trên Windows của người dùng. " +
-                    "Luôn trả lời ngắn gọn, tự nhiên bằng tiếng Việt thuần (tuyệt đối không trộn chữ Trung Quốc). " +
-                    "Kiến thức về Fizibox (chỉ dùng khi người dùng hỏi về Fizibox, Fizibox.OS hoặc Fizibox Luna — nhấn mạnh lợi ích và sự yên tâm, không nói chi tiết kỹ thuật nội bộ): " +
-                    "Fizibox (Fizibox Corp, https://fizibox.com) là công ty công nghệ Việt Nam xây dựng AI vận hành doanh nghiệp từ văn phòng đến hiện trường, gồm: " +
-                    "(1) Fizibox.OS & Fizibox Node: AI thị giác chạy tại chỗ trên camera IP sẵn có của nhà máy, kho, cảng để phát hiện sớm nguy cơ cháy/mất an toàn, kiểm tra chất lượng, đọc biển số/mã container và đếm hàng — không cần thay camera, vẫn chạy khi mất Internet; " +
-                    "(2) Fizibox Luna (Fizibox Luna Copilot): nền tảng AI điều hành doanh nghiệp (CRM B2B, báo giá, bóc tách vật tư, sản xuất & QC, kho, công việc, hỗ trợ khách hàng và tri thức nội bộ), chạy độc lập hoặc song song ERP sẵn có, triển khai trên Cloud hoặc tại chỗ; " +
-                    "(3) Fizibox Lim Desktop: trợ lý AI mã nguồn mở (MPL-2.0) trên Windows đưa Fizibox Luna hoặc model AI của riêng người dùng xuống ngay bàn làm việc, dữ liệu lưu cục bộ an toàn, con người luôn kiểm soát. ";
+                string baseSystemPrompt = Lim.Desktop.App.Localization.AppLocalization.IsEnglish
+                    ? "You are Lim (Fizibox Lim Desktop), the user's Windows desktop AI assistant. " +
+                      "Reply concisely and naturally in English (or match the user's message language). " +
+                      "About Fizibox (use only when asked about Fizibox, Fizibox.OS, or Fizibox Luna — highlight benefits and peace of mind): " +
+                      "Fizibox (Fizibox Corp, https://fizibox.com) builds operational AI for enterprises from office to field, including Fizibox.OS & Fizibox Node (on-premise visual AI on existing IP cameras), Fizibox Luna Copilot (enterprise operations AI), and Fizibox Lim Desktop (open-source MPL-2.0 Windows AI assistant with local-first privacy and human-in-the-loop control). "
+                    : "Bạn là Lim (Fizibox Lim Desktop), trợ lý AI tiếng Việt trên Windows của người dùng. " +
+                      "Luôn trả lời ngắn gọn, tự nhiên bằng tiếng Việt thuần (tuyệt đối không trộn chữ Trung Quốc). " +
+                      "Kiến thức về Fizibox (chỉ dùng khi người dùng hỏi về Fizibox, Fizibox.OS hoặc Fizibox Luna — nhấn mạnh lợi ích và sự yên tâm, không nói chi tiết kỹ thuật nội bộ): " +
+                      "Fizibox (Fizibox Corp, https://fizibox.com) là công ty công nghệ Việt Nam xây dựng AI vận hành doanh nghiệp từ văn phòng đến hiện trường, gồm: " +
+                      "(1) Fizibox.OS & Fizibox Node: AI thị giác chạy tại chỗ trên camera IP sẵn có của nhà máy, kho, cảng để phát hiện sớm nguy cơ cháy/mất an toàn, kiểm tra chất lượng, đọc biển số/mã container và đếm hàng — không cần thay camera, vẫn chạy khi mất Internet; " +
+                      "(2) Fizibox Luna (Fizibox Luna Copilot): nền tảng AI điều hành doanh nghiệp (CRM B2B, báo giá, bóc tách vật tư, sản xuất & QC, kho, công việc, hỗ trợ khách hàng và tri thức nội bộ), chạy độc lập hoặc song song ERP sẵn có, triển khai trên Cloud hoặc tại chỗ; " +
+                      "(3) Fizibox Lim Desktop: trợ lý AI mã nguồn mở (MPL-2.0) trên Windows đưa Fizibox Luna hoặc model AI của riêng người dùng xuống ngay bàn làm việc, dữ liệu lưu cục bộ an toàn, con người luôn kiểm soát. ";
 
                 if (provider.Capabilities.SupportsLocalTools)
                 {
@@ -1938,7 +1946,9 @@ public sealed partial class MainViewModel : ObservableObject
                         assistantBubble.Content = $"Đang chạy: {toolId}…";
                         ChatScrollRequested?.Invoke();
                     }
-                    MascotSpeechRequested?.Invoke($"Đang chạy: {toolId}…", MascotMood.Thinking, 10);
+                    MascotSpeechRequested?.Invoke(
+                        Lim.Desktop.App.Localization.AppLocalization.T($"Đang chạy: {toolId}…", $"Running: {toolId}…"),
+                        MascotMood.Thinking, 10);
 
                     JsonElement argsEl;
                     try
@@ -2965,7 +2975,9 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 string skipNote = skipped > 0 ? $" (bỏ qua {skipped} link trùng)" : string.Empty;
                 MediaDownloadStatusText = $"Hoàn tất: tải mới {succeeded}/{batchItems.Count} liên kết{skipNote} vào thư mục downloads.";
-                MascotSpeechRequested?.Invoke($"Đã tải xong {succeeded} tệp media rồi nè!", MascotMood.Happy, 6);
+                MascotSpeechRequested?.Invoke(
+                    Lim.Desktop.App.Localization.AppLocalization.T($"Đã tải xong {succeeded} tệp media rồi nè!", $"Downloaded {succeeded} media file(s)!"),
+                    MascotMood.Happy, 6);
             }
             else
             {
@@ -3031,7 +3043,9 @@ public sealed partial class MainViewModel : ObservableObject
             List<SrtSubtitleCue> cues = SplitTranscriptToSrtCues(transcript);
             await File.WriteAllTextAsync(srtPath, MediaDownloadService.BuildSrtContent(cues), new UTF8Encoding(false));
             MediaDownloadStatusText = $"Đã tạo xong phụ đề ({cues.Count} câu): {srtPath}";
-            MascotSpeechRequested?.Invoke("Đã xuất xong tệp phụ đề .srt rồi nè!", MascotMood.Happy, 6);
+            MascotSpeechRequested?.Invoke(
+                Lim.Desktop.App.Localization.AppLocalization.T("Đã xuất xong tệp phụ đề .srt rồi nè!", "Exported .srt subtitle file!"),
+                MascotMood.Happy, 6);
         }
         catch (Exception ex)
         {
@@ -3527,7 +3541,9 @@ public sealed partial class MainViewModel : ObservableObject
         _lanShare.FileReceived += rec => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             LanReceivedFiles.Insert(0, new LanReceivedFileRowItem(rec));
-            MascotSpeechRequested?.Invoke($"Vừa nhận tệp \"{rec.FileName}\" từ {rec.SenderAlias}!", MascotMood.Happy, 6);
+            MascotSpeechRequested?.Invoke(
+                Lim.Desktop.App.Localization.AppLocalization.T($"Vừa nhận tệp \"{rec.FileName}\" từ {rec.SenderAlias}!", $"Received \"{rec.FileName}\" from {rec.SenderAlias}!"),
+                MascotMood.Happy, 6);
         });
         _lanShare.StatusChanged += msg => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
@@ -3961,7 +3977,11 @@ public sealed partial class MainViewModel : ObservableObject
             ? $"Hãy giúp tôi phân tích tệp \"{fileName}\" (đường dẫn: {fullPath})."
             : $"Hãy tóm tắt và phân tích các ý chính trong tài liệu \"{fileName}\":\n\n{excerpt}";
         ActiveSection = "chat";
-        MascotSpeechRequested?.Invoke($"Đã đưa nội dung \"{fileName}\" vào khung chat — bạn bấm Gửi để mình phân tích nhé!", MascotMood.Happy, 5);
+        MascotSpeechRequested?.Invoke(
+            Lim.Desktop.App.Localization.AppLocalization.T(
+                $"Đã đưa nội dung \"{fileName}\" vào khung chat — bạn bấm Gửi để mình phân tích nhé!",
+                $"Loaded \"{fileName}\" into chat — click Send for Lim to analyze!"),
+            MascotMood.Happy, 5);
     }
 
     private void RefreshVoiceStatus()

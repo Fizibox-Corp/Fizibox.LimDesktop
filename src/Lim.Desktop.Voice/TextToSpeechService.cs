@@ -250,7 +250,7 @@ public sealed partial class TextToSpeechService : IDisposable
                 NumSteps = 5,
                 SilenceScale = 0.2f
             };
-            genCfg.Extra["lang"] = "vi";
+            genCfg.Extra["lang"] = DetectSpokenLanguage(sentence);
 
             OfflineTtsGeneratedAudio audio = tts.GenerateWithConfig(sentence, genCfg, null);
             if (audio.Samples is not { Length: > 0 })
@@ -264,6 +264,23 @@ public sealed partial class TextToSpeechService : IDisposable
         {
             return null;
         }
+    }
+
+    private static string DetectSpokenLanguage(string text)
+    {
+        int asciiLetters = 0;
+        foreach (char c in text)
+        {
+            if (c > 127 && char.IsLetter(c))
+            {
+                return "vi";
+            }
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+            {
+                asciiLetters++;
+            }
+        }
+        return asciiLetters >= 3 ? "en" : "vi";
     }
 
     private void PlayLoop(CancellationToken ct)
