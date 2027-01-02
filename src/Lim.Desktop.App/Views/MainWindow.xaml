@@ -2526,7 +2526,7 @@
                                Content="{DynamicResource Str_SecurityPolicy}"
                                Command="{Binding OpenExternalUrlCommand}"
 
-                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/SECURITY.md"
+                               CommandParameter="https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md"
 
                                Height="28"
 
@@ -2541,7 +2541,7 @@
                                Content="{DynamicResource Str_TrademarksPolicy}"
                                Command="{Binding OpenExternalUrlCommand}"
 
-                               CommandParameter="https://github.com/Fizibox-Corp/Fizibox.LimDesktop/blob/main/TRADEMARKS.md"
+                               CommandParameter="https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md"
 
                                Height="28"
 

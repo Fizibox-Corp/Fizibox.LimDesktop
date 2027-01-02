@@ -49,24 +49,15 @@
 
 ---
 
-## Về Fizibox và Fizibox Luna
-
-**Fizibox** (Fizibox Corp) là công ty công nghệ Việt Nam xây dựng AI vận hành doanh nghiệp — *từ văn phòng đến hiện trường*:
-
-- **Fizibox.OS & Fizibox Node** — AI thị giác chạy tại chỗ trên camera IP sẵn có của nhà máy, kho, cảng: phát hiện sớm nguy cơ cháy và mất an toàn, kiểm tra chất lượng trên dây chuyền, đọc biển số, mã container và đếm hàng ở cổng kho. Không cần thay camera hay đầu ghi, vẫn chạy khi mất Internet.
-- **Fizibox Luna Copilot** — nền tảng AI điều hành doanh nghiệp: CRM B2B, báo giá và bóc tách vật tư, sản xuất & QC, kho, công việc, ticket hỗ trợ và tri thức nội bộ. Dùng thay Excel/Zalo/giấy tờ, hoặc chạy song song ERP sẵn có (SAP, Bravo, Odoo…) mà không làm bẩn dữ liệu lõi. Triển khai trên Cloud hoặc hoàn toàn tại chỗ (on-premise).
-
-**Fizibox Lim Desktop** đưa Fizibox Luna xuống máy tính của từng nhân viên: hỏi đáp trên dữ liệu và quy trình của chính tổ chức, dịch và tóm tắt ngay tại chỗ đang làm việc, phụ đề cuộc họp — mà không phải mở trình duyệt.
-
-### Vì sao bạn có thể yên tâm
+## Vì sao bạn có thể yên tâm
 
 - **Mã nguồn công khai** theo MPL-2.0 — ai cũng đọc và kiểm tra được ứng dụng làm gì trên máy mình.
 - **Bạn chọn nơi AI chạy** — kết nối Fizibox Luna của tổ chức, dùng khoá API của nhà cung cấp bạn tin tưởng, hoặc chạy model hoàn toàn trên máy (Ollama / LM Studio). Không có máy chủ trung gian ẩn.
 - **Dữ liệu nằm trên máy bạn** — hội thoại, cấu hình và model giọng nói lưu cục bộ; khoá API, token và giọng mẫu được mã hoá bằng Windows DPAPI theo tài khoản người dùng.
 - **Con người luôn quyết định** — thao tác có rủi ro phải được bạn duyệt (hoặc xác thực Windows Hello), có nút dừng khẩn cấp, nhật ký kiểm toán cục bộ; các công cụ nhạy cảm tắt sẵn và quản trị viên có thể khoá cứng bằng GPO.
-- **Báo lỗi bảo mật có kênh riêng** — xem [Chính sách bảo mật](./SECURITY.md).
+- **Báo lỗi bảo mật có kênh riêng** — xem [Chính sách bảo mật](https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md).
 
-Doanh nghiệp, đối tác tích hợp muốn triển khai Fizibox Luna hoặc Fizibox.OS: liên hệ qua [fizibox.com](https://fizibox.com).
+Tìm hiểu thêm về hệ sinh thái **Fizibox Luna & Fizibox.OS** tại [Trang tổ chức Fizibox](https://github.com/Fizibox-Corp/.github/blob/main/README.vi.md) hoặc [fizibox.com](https://fizibox.com/vi).
 
 ---
 
@@ -198,12 +189,13 @@ Toàn bộ cấu hình, lịch sử trò chuyện, việc cần làm, lịch `.i
 
 ## Tài liệu
 
+- [Về Fizibox & Hệ sinh thái](https://github.com/Fizibox-Corp/.github/blob/main/README.vi.md)
 - [Hướng dẫn sử dụng (User Guide)](./USER_GUIDE.md)
-- [Chính sách bảo mật](./SECURITY.md)
+- [Chính sách bảo mật](https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md)
 - [Thông báo thành phần bên thứ ba (Third-Party Notices)](./THIRD_PARTY_NOTICES.md)
-- [Giấy phép tài sản thương hiệu (Logo / Icon / Lim)](./src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md) — © Fizibox Corp, all rights reserved, sử dụng theo [TRADEMARKS.md](./TRADEMARKS.md)
+- [Giấy phép tài sản thương hiệu (Logo / Icon / Lim)](./src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md) — © Fizibox Corp, all rights reserved, sử dụng theo [TRADEMARKS.md](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md)
 - [Hướng dẫn đóng góp & DCO](./CONTRIBUTING.md)
-- [Chính sách nhãn hiệu (Trademarks)](./TRADEMARKS.md)
+- [Chính sách nhãn hiệu (Trademarks)](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md)
 
 ---
 
@@ -222,4 +214,4 @@ Dự án sử dụng các thư viện và tài nguyên mã nguồn mở công kh
 
 Mã nguồn phát hành theo [Mozilla Public License 2.0](./LICENSE) (MPL-2.0): bạn được dùng, sửa, phân phối và ghép **Fizibox Lim Desktop** với mã đóng; tệp nào của **Fizibox Lim Desktop** bạn sửa và phân phối thì phải công bố mã nguồn của tệp đó theo MPL-2.0. Thư viện bên thứ ba giữ giấy phép riêng của chúng.
 
-Giấy phép mã nguồn **không** bao gồm quyền dùng nhãn hiệu. Các nhãn hiệu có tiền tố **Fizibox** (*Fizibox*, *Fizibox Lim*, *Fizibox Lim Desktop*, *Fizibox Luna*, *Fizibox Luna Copilot*, *Fizibox.OS*…) và logo thuộc Fizibox Corp — bản fork phân phối lại phải bỏ các nhãn hiệu này, đổi tên và logo, xem [Chính sách nhãn hiệu](./TRADEMARKS.md).
+Giấy phép mã nguồn **không** bao gồm quyền dùng nhãn hiệu. Các nhãn hiệu có tiền tố **Fizibox** (*Fizibox*, *Fizibox Lim*, *Fizibox Lim Desktop*, *Fizibox Luna*, *Fizibox Luna Copilot*, *Fizibox.OS*…) và logo thuộc Fizibox Corp — bản fork phân phối lại phải bỏ các nhãn hiệu này, đổi tên và logo, xem [Chính sách nhãn hiệu](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md).

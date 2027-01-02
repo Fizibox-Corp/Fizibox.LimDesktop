@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to **Lim Desktop**!
 
-By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+By participating you agree to follow our [Code of Conduct](https://github.com/Fizibox-Corp/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Developer Certificate of Origin (DCO)
 
@@ -30,7 +30,7 @@ Do not change the license header of third-party files.
 
 ## Trademarks
 
-The code license does not cover Fizibox trademarks — all of them carry the **Fizibox** prefix (Fizibox, Fizibox Lim, Fizibox Luna, Fizibox.OS) — nor their logos. Contributions must not add new uses of those marks outside the official product, and forks must follow [TRADEMARKS.md](./TRADEMARKS.md).
+The code license does not cover Fizibox trademarks — all of them carry the **Fizibox** prefix (Fizibox, Fizibox Lim, Fizibox Luna, Fizibox.OS) — nor their logos. Contributions must not add new uses of those marks outside the official product, and forks must follow [TRADEMARKS.md](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md).
 
 ## Clean-Room & Public-Ready Rules
 
@@ -64,4 +64,4 @@ This GitHub repository is the canonical home of the public Lim Desktop source. P
 - **Merge**: maintainers merge with squash (one commit per PR) once checks and review are green. Your authorship and `Signed-off-by` are kept.
 - **Releases**: official builds, signed update catalogs and GitHub Releases are produced only by Fizibox. A merged change ships in the next official release.
 
-Security issues must not be reported in public issues or PRs; follow [SECURITY.md](./SECURITY.md).
+Security issues must not be reported in public issues or PRs; follow [SECURITY.md](https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md).

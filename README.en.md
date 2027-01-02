@@ -34,14 +34,7 @@
 
 ---
 
-## About Fizibox & Fizibox Luna
-
-**Fizibox** (Fizibox Corp) builds operational AI for enterprises — *from the office to the field*:
-- **Fizibox.OS & Fizibox Node**: on-premise visual AI running directly on existing IP cameras in factories, warehouses, and ports (safety & fire early detection, quality inspection, license plate & container reading, gate counting) — works even without Internet.
-- **Fizibox Luna Copilot**: enterprise operations AI covering B2B CRM, quoting, production & QC, inventory, tasks, support tickets, and internal knowledge — deployable on Cloud or fully on-premise.
-- **Fizibox Lim Desktop**: brings Fizibox Luna — or your own AI provider / local Ollama model — directly to every employee's Windows desktop without switching to a browser.
-
-### Why You Can Trust It
+## Why You Can Trust It
 
 | Aspect | Fizibox Lim Desktop | Cloud-Only AI Tools |
 | --- | --- | --- |
@@ -50,6 +43,8 @@
 | **AI backend choice** | You choose: **Fizibox Luna**, your own API provider, or **local Ollama** | Locked to one vendor |
 | **Human-in-the-loop safety** | Explicit confirmation, Windows Hello, Dry-run/Guide, `Esc × 2` stop, GPO | Limited endpoint governance |
 | **Transparency** | Open-source **MPL-2.0** — inspect every line | Closed source |
+
+Learn more about the broader **Fizibox Luna & Fizibox.OS** ecosystem on the [Fizibox Organization Page](https://github.com/Fizibox-Corp) or [fizibox.com](https://fizibox.com).
 
 ---
 
@@ -103,5 +98,5 @@ See the complete step-by-step table with example Model IDs in [USER_GUIDE.md](./
 ## Documentation & Licensing
 
 - **Fizibox News & Service Notices Transparency**: when enabled (default), the app calls the public endpoint `GET https://luna.fizibox.com/house-ads?placement=lim-desktop&tier={free|pro}&lang={vi|en}` (adding `&tenant={slug}` only when signed in to Fizibox Luna) every 30 minutes to show a small sponsored **Tin Fizibox** card or service notices. It sends **no** tokens, emails, device IDs, DPoP proofs, or cookies. You can disable **Hiện Tin Fizibox** (stops all `kind=ad` network calls) or **Thông báo dịch vụ** anytime in **Settings**.
-- [User Guide (Vietnamese)](./USER_GUIDE.md) · [Security Policy](./SECURITY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [Contributing & DCO](./CONTRIBUTING.md) · [Trademarks](./TRADEMARKS.md)
-- Source code is licensed under [MPL-2.0](./LICENSE). Official Fizibox trademarks and branding are governed by [TRADEMARKS.md](./TRADEMARKS.md), brand artwork/logos/icons by [Assets/LICENSE-ASSETS.md](./src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md) (© Fizibox Corp, all rights reserved), and origin attribution by [NOTICE](./NOTICE).
+- [About Fizibox & Ecosystem](https://github.com/Fizibox-Corp) · [User Guide (Vietnamese)](./USER_GUIDE.md) · [Security Policy](https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [Contributing & DCO](./CONTRIBUTING.md) · [Trademarks](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md)
+- Source code is licensed under [MPL-2.0](./LICENSE). Official Fizibox trademarks and branding are governed by [TRADEMARKS.md](https://github.com/Fizibox-Corp/.github/blob/main/TRADEMARKS.md), brand artwork/logos/icons by [Assets/LICENSE-ASSETS.md](./src/Lim.Desktop.App/Assets/LICENSE-ASSETS.md) (© Fizibox Corp, all rights reserved), and origin attribution by [NOTICE](./NOTICE).

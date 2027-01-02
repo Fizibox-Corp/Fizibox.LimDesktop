@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Đừng dán khóa API, token hay dữ liệu riêng tư vào issue. Lỗ hổng bảo mật xin báo theo SECURITY.md.
-        Do not paste API keys, tokens or private data. Report security vulnerabilities via SECURITY.md.
+        Đừng dán khóa API, token hay dữ liệu riêng tư vào issue. Lỗ hổng bảo mật xin báo theo https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md.
+        Do not paste API keys, tokens or private data. Report security vulnerabilities via https://github.com/Fizibox-Corp/.github/blob/main/SECURITY.md.
   - type: input
     id: version
     attributes:
